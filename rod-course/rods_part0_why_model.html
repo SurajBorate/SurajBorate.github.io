@@ -117,19 +117,21 @@ footer{font-size:14px;color:var(--ink2)}
 <p class="small" style="color:var(--ink2);margin:0 0 8px">Rods from first principles · an interactive course for undergraduates</p>
 <h1>Part 0 · Why model a rod?</h1>
 <p class="small" style="color:var(--ink2);margin:6px 0 12px"><b>Authors:</b> Suraj Borate, Madhu Vadali, Claude</p>
-<p style="font-size:18px;color:var(--ink2)">Before any equation: what question are we trying to answer, why can't we just measure or learn the answer, and what does a "model" buy us? This short part sets up the whole course around one robot, which we will follow from the first curve in Part 1 to the vibrating, rubbing, wall-touching robot of Part 8.</p>
-<div class="roadmap" aria-label="course roadmap"><a href="rods_course_index.html">Contents</a><a href="rods_part0_why_model.html" class="on" aria-current="page">0 Why model</a><a href="rods_part1_curves.html">1a Curves</a><a href="rods_part1b_frames.html">1b Frames</a><a href="rods_part2_strains.html">2 Strains</a><a href="rods_part3_internal_forces.html">3 Internal forces</a><a href="rods_part4_material_law.html">4 Material law</a><a href="rods_part5_cosserat_rod.html">5 Cosserat rod</a><a href="rods_part6_actuation.html">6 Actuation</a><a href="rods_part7_simpler_theories.html">7 Simpler theories</a><a href="rods_part8_dynamics.html">8 Motion, contact, friction</a></div>
+<p style="font-size:18px;color:var(--ink2)">Why build a mathematical model at all, and why is it so hard, and so worthwhile, for soft robots? This short part answers those questions before any equations. It also introduces one robot that we follow through the whole course, from the first curve in Part 1 to the swinging, rubbing, wall-touching robot of Part 8.</p>
+<div class="roadmap" aria-label="course roadmap"><a href="rods_course_index.html">Contents</a><a href="rods_part0_why_model.html" class="on" aria-current="page">0 Why model</a><a href="rods_part1_curves.html">1a Curves</a><a href="rods_part1b_frames.html">1b Frames</a><a href="rods_part2_strains.html">2 Strains</a><a href="rods_part3_internal_forces.html">3 Internal forces</a><a href="rods_part4_material_law.html">4 Material law</a><a href="rods_part5_cosserat_rod.html">5 Cosserat rod</a><a href="rods_part6_actuation.html">6 Actuation</a><a href="rods_part7_simpler_theories.html">7 Simpler theories</a><a href="rods_part8_dynamics.html">8 Motion, contact, friction</a><a href="rods_python_examples.ipynb" download>9 Python notebook ⤓</a></div>
 </div></header>
 
 <nav class="toc" aria-label="sections"><div class="scroll">
-<a href="#obj">Goals</a><a href="#s01">0.1 The question</a><a href="#s02">0.2 Three ways to answer</a><a href="#s03">0.3 What a model is</a><a href="#s04">0.4 Why rods</a><a href="#s05">0.5 The course robot</a><a href="#sum">Summary</a><a href="#ex">Exercises</a>
+<a href="#obj">Goals</a><a href="#s01">0.1 Why model?</a><a href="#s02">0.2 Soft robots</a><a href="#s03">0.3 Three ways to answer</a><a href="#s04">0.4 What a model is</a><a href="#s05">0.5 Why rods</a><a href="#s06">0.6 The course robot</a><a href="#sum">Summary</a><a href="#ex">Exercises</a>
 </div></nav>
 
 <main>
 <section class="band" id="obj"><div class="wrap prose">
 <h2>What you will be able to do</h2>
 <ul class="objectives">
-<li>State what a model of a robot is for, in terms of its inputs, outputs, parameters and assumptions.</li>
+<li>Say what models are for in any field (prediction, design, control, estimation, understanding) and what they cost.</li>
+<li>Explain why soft and continuum robots are hard to model, and why it is worth doing.</li>
+<li>State what a model of a robot is, in terms of its inputs, outputs, parameters and assumptions.</li>
 <li>Compare measuring, learning from data and modelling from physics, and say when each fails.</li>
 <li>Explain what makes a body a "rod", and why one-dimensional rod models describe so many soft and continuum robots.</li>
 <li>Describe the course robot that every later part returns to.</li>
@@ -138,22 +140,46 @@ footer{font-size:14px;color:var(--ink2)}
 
 <section class="band" id="s01"><div class="wrap prose">
 <span class="num">0.1</span>
-<h2>A question you cannot answer by looking</h2>
-<p>Here is a robot: a thin flexible wire standing up from a base, with small disks threaded along it and four strings (tendons) running through holes in the disks, tied off at the top. Pull one tendon and the robot bends toward it. Robots like this steer catheters and endoscopes inside the body, inspect jet engines through a borescope port, and reach into places a rigid arm cannot.</p>
-<p>A surgeon at the controls, or the computer helping her, keeps asking the same kinds of questions:</p>
+<h2>Why model anything?</h2>
+<p>A <b>model</b> is a description of a system, written in mathematics, that predicts what the system will do without our having to try it. Engineers model a bridge before they build it. Weather services model the atmosphere to forecast tomorrow's rain. An aircraft's autopilot runs on a model of how the plane responds to its controls. Doctors choose drug doses with models of how the body absorbs and clears a drug.</p>
+<p>In every case the model does a few jobs that experiments alone cannot do well:</p>
 <ul>
-<li><b>Where?</b> If I pull this tendon with 2 N, where does the tip go? (<i>kinematics and statics</i>)</li>
-<li><b>How hard?</b> How much must I pull to reach that target, and will the wire survive the bend? (<i>inverse problem, strength</i>)</li>
-<li><b>What if?</b> What happens when the tip picks up a 5 g instrument, or presses on tissue? (<i>external loads, contact</i>)</li>
-<li><b>How fast?</b> If I pull quickly, does it swing past the target? (<i>dynamics</i>)</li>
-<li><b>Which design?</b> Would a thicker wire, more disks, or tendons farther out be better? (<i>design</i>)</li>
+<li><b>Predict.</b> What will happen if I do this? A model answers before anything is built, broken or put at risk.</li>
+<li><b>Design.</b> Which of a hundred possible designs is best? Trying them on paper is far cheaper than building them.</li>
+<li><b>Control.</b> What input gives the output I want? Most controllers contain a model, explicitly or hidden in their tuning.</li>
+<li><b>Estimate.</b> What is happening where I cannot measure? A model turns the few quantities we can measure into the ones we care about.</li>
+<li><b>Understand.</b> Which parameters matter, and which do not? A model shows why a system behaves as it does, not only what it does.</li>
 </ul>
-<p>The answer to each is a <b>shape</b>: the curve the robot takes. Unlike a rigid arm, whose shape is fixed by a few joint angles that we can read off encoders, a flexible robot's shape is decided by a contest between the pull of the tendons, its own elasticity, gravity and whatever it touches. You cannot read it off; you have to <i>predict</i> it.</p>
+<p>The price is that every model rests on <b>assumptions</b>, and it is trustworthy only where those assumptions hold. The statistician George Box put it memorably: all models are wrong, but some are useful. A large part of this course is learning which assumptions a rod model makes, and when they can be trusted.</p>
 </div></section>
 
 <section class="band" id="s02"><div class="wrap prose">
 <span class="num">0.2</span>
+<h2>Soft robots: hard to model, and worth the effort</h2>
+<p>For a conventional robot arm, modelling is comparatively easy. The arm is a chain of rigid links, and a handful of joint angles, read directly from encoders, fix its entire shape. Its kinematics is pure geometry.</p>
+<p>A soft or continuum robot has no such joints: the whole body bends. Picture a thin flexible wire standing up from a base, with small disks threaded along it and four tendons running through holes in the disks, tied off at the top. Pull one tendon and the robot bends toward it. Robots like this steer catheters and endoscopes inside the body and inspect jet engines through small ports. Their shape is set by a balance between the pull of the tendons, the elasticity of the body, gravity and anything the robot touches. It cannot be read off a sensor; it has to be predicted. That is what makes these robots hard to model:</p>
+<ul>
+<li><b>Infinitely many degrees of freedom.</b> The shape is a whole curve, not a few angles. We need continuum mechanics, and then a way to describe the curve with a manageable number of variables.</li>
+<li><b>Large deformations.</b> The robot bends through 90° or more, far beyond the small-deflection beam theory of a first mechanics course.</li>
+<li><b>Difficult materials.</b> Silicone stiffens as it stretches and creeps over time; superelastic NiTi has its own nonlinear behaviour; properties vary from batch to batch.</li>
+<li><b>Indirect actuation.</b> Tendons slide and rub in their holes, pressure chambers bulge, magnets pull with forces that depend on position. What the motor does is not what the body feels.</li>
+<li><b>Contact and unknown loads.</b> The robot leans on tissue, walls and objects, and each contact changes its shape.</li>
+<li><b>Hard to sense.</b> With no joint encoders, the shape itself must usually be estimated.</li>
+<li><b>Lively dynamics.</b> Light, flexible bodies swing and settle slowly when moved quickly.</li>
+</ul>
+<p>So why put in the effort? Because the same flexibility that makes these robots hard to model is what makes them valuable:</p>
+<ul>
+<li><b>Safe interaction.</b> A compliant body yields instead of injuring, which matters next to people, in surgery and rehabilitation, and when handling fragile objects.</li>
+<li><b>Access.</b> A thin bending body can follow narrow, curved paths that no rigid arm can enter: blood vessels, airways, pipes and engines.</li>
+<li><b>Simplicity and robustness.</b> Few parts, low cost, and a body that survives impacts.</li>
+</ul>
+<p>Without a model, such a robot can only be steered by trial and error. With one, we can plan its motion, control it precisely, estimate its shape and even the forces on it from the tendon tensions, and design better robots before building them. Modelling soft robots is also a young research field with open problems: models fast enough for real-time control, reliable contact and friction, materials that are hard to characterise, and the combination of physics with learning from data. Good models are still a research contribution. And the tools carry over: the rod models of this course describe cables, catheters, plant stems, hair and DNA as well.</p>
+</div></section>
+
+<section class="band" id="s03"><div class="wrap prose">
+<span class="num">0.3</span>
 <h2>Three ways to answer</h2>
+<p>Take the simplest question about the tendon robot: if I pull one tendon with 2 N, where does the tip go? There are three ways to answer it.</p>
 <ol>
 <li><b>Try it and measure.</b> Build the robot, pull, and photograph the tip. Honest and exact, but only for this robot, these loads and these tensions. You cannot do it before the robot exists, you cannot do it inside a patient, and every design change means new experiments.</li>
 <li><b>Learn from data.</b> Measure the tip for many tensions and fit a curve (or train a neural network) from tension to tip position. Fast to evaluate and often very accurate, <i>inside the conditions you measured</i>. Outside them (a larger pull, a payload, the robot turned on its side) the fit has no reason to be right, and it does not know that it is wrong.</li>
@@ -174,8 +200,8 @@ footer{font-size:14px;color:var(--ink2)}
 </div>
 </div></section>
 
-<section class="band" id="s03"><div class="wrap prose">
-<span class="num">0.3</span>
+<section class="band" id="s04"><div class="wrap prose">
+<span class="num">0.4</span>
 <h2>What a model is</h2>
 <p>A model is a machine that turns <b>inputs</b> into <b>outputs</b> using <b>parameters</b>, and it is valid only where its <b>assumptions</b> hold. For our robot:</p>
 <div class="scroll"><table><thead><tr><th>part of the model</th><th>for the tendon robot</th></tr></thead><tbody>
@@ -199,8 +225,8 @@ footer{font-size:14px;color:var(--ink2)}
 </svg></figure>
 </div></section>
 
-<section class="band" id="s04"><div class="wrap prose">
-<span class="num">0.4</span>
+<section class="band" id="s05"><div class="wrap prose">
+<span class="num">0.5</span>
 <h2>Why rods?</h2>
 <p>The robot is a 3D solid, and in principle we could model every cubic millimetre of it (finite elements do exactly that). But it is <b>slender</b>: 200 mm long and 1 mm thick. Its cross-sections are tiny compared with its length, so each cross-section moves almost like a rigid coin. That suggests a big simplification: describe the body by a <b>curve</b> (where the coins' centres are) and a small <b>frame</b> on each coin (how it is turned). Instead of a function of three coordinates we need functions of one, the distance $s$ along the rod. That is a <b>rod model</b>, and the most general one, which allows the coins to bend, twist, stretch and shear, is the <b>Cosserat rod</b> (Part 5).</p>
 <p>Rods are everywhere slender things bend: tendon-driven and concentric-tube robots, soft pneumatic arms, catheters and guidewires, magnetic microrobots, snake robots, cables and ropes, drill strings and offshore risers, plant stems, hair and DNA. Learning the rod once pays off across all of them.</p>
@@ -208,8 +234,8 @@ footer{font-size:14px;color:var(--ink2)}
 <details><summary>Open the answer</summary><div class="a">The guidewire (length/thickness = 150) certainly; the silicone arm (10) usually, if shear and stretch are kept (Part 2, Part 7); the stubby finger joint (1.5) is not a rod: its cross-sections do not move like rigid coins, and a 3D model (finite elements) is the honest choice.</div></details></div>
 </div></section>
 
-<section class="band" id="s05"><div class="wrap prose">
-<span class="num">0.5</span>
+<section class="band" id="s06"><div class="wrap prose">
+<span class="num">0.6</span>
 <h2>The course robot</h2>
 <p>We follow one robot through the whole course. Its numbers are those of a typical laboratory tendon-driven continuum robot; every part has a box labelled <b>"Course robot"</b> that applies the part's new idea to it.</p>
 <div class="scroll"><table><thead><tr><th>property</th><th>value</th></tr></thead><tbody>
@@ -231,9 +257,10 @@ footer{font-size:14px;color:var(--ink2)}
 </div></section>
 
 <section class="band" id="sum"><div class="wrap prose">
-<h2>Part 0 in four lines</h2>
+<h2>Part 0 in five lines</h2>
 <ol>
-<li>A flexible robot's shape cannot be read off its actuators; it has to be predicted.</li>
+<li>Models let us predict, design, control, estimate and understand a system without trying everything; their price is assumptions.</li>
+<li>A soft robot's shape cannot be read off its actuators; it has to be predicted, which is hard (large, continuous deformation, difficult materials, friction, contact) and worth it (safety, access, simplicity).</li>
 <li>Measuring and learning from data are exact or accurate only inside the conditions tried; a physics model generalizes because it encodes why.</li>
 <li>A model has inputs, outputs, parameters and assumptions; the assumptions set where it can be trusted.</li>
 <li>Slender bodies are rods: a curve plus a frame on each cross-section, functions of one coordinate $s$.</li>
@@ -243,7 +270,7 @@ footer{font-size:14px;color:var(--ink2)}
 
 <section class="band" id="ex"><div class="wrap prose">
 <h2>Exercises</h2>
-<div class="exlist"><ol><li>A pneumatic soft finger bends when its chamber is pressurized. List its inputs, outputs, parameters and two assumptions a first model would make.<details><summary>Show the solution</summary><div class="a">Inputs: chamber pressure, contact forces, gravity. Outputs: the finger's shape and tip position (and contact force). Parameters: length, wall thicknesses, material stiffness, chamber geometry. Typical first assumptions: the material is linearly elastic; the finger bends in one plane with constant curvature; it moves slowly (quasi-static).</div></details></li><li>A guidewire is 1.5 m long and 0.4 mm in diameter. Is a rod model appropriate? What about a 30 mm long, 25 mm wide soft gripper finger?<details><summary>Show the solution</summary><div class="a">The guidewire's length is 3750 times its diameter: an excellent rod. The finger's length is only 1.2 times its width; its cross-sections do not move like rigid coins, so a 3D (finite element) model is the honest choice.</div></details></li><li>The data fit of 0.2 is accurate up to 2 N. Suggest two ways to make a data-driven predictor trustworthy at 4 N.<details><summary>Show the solution</summary><div class="a">(1) Measure there: extend the data to cover the conditions of use. (2) Combine with physics: let a physics model (Parts 5–6) do the extrapolation and train the data-driven part only on its residual error, which is smaller and smoother, so it extrapolates more safely.</div></details></li></ol></div>
+<div class="exlist"><ol><li>A pneumatic soft finger bends when its chamber is pressurized. List its inputs, outputs, parameters and two assumptions a first model would make.<details><summary>Show the solution</summary><div class="a">Inputs: chamber pressure, contact forces, gravity. Outputs: the finger's shape and tip position (and contact force). Parameters: length, wall thicknesses, material stiffness, chamber geometry. Typical first assumptions: the material is linearly elastic; the finger bends in one plane with constant curvature; it moves slowly (quasi-static).</div></details></li><li>A guidewire is 1.5 m long and 0.4 mm in diameter. Is a rod model appropriate? What about a 30 mm long, 25 mm wide soft gripper finger?<details><summary>Show the solution</summary><div class="a">The guidewire's length is 3750 times its diameter: an excellent rod. The finger's length is only 1.2 times its width; its cross-sections do not move like rigid coins, so a 3D (finite element) model is the honest choice.</div></details></li><li>The data fit of 0.3 is accurate up to 2 N. Suggest two ways to make a data-driven predictor trustworthy at 4 N.<details><summary>Show the solution</summary><div class="a">(1) Measure there: extend the data to cover the conditions of use. (2) Combine with physics: let a physics model (Parts 5–6) do the extrapolation and train the data-driven part only on its residual error, which is smaller and smoother, so it extrapolates more safely.</div></details></li></ol></div>
 </div></section>
 
 <section class="band" id="refs"><div class="wrap prose">

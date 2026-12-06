@@ -139,7 +139,7 @@ footer{font-size:14px;color:var(--ink2)}
 <p class="small" style="color:var(--ink2);margin:6px 0 12px"><b>Authors:</b> Suraj Borate, Madhu Vadali, Claude</p>
 <p style="font-size:18px;color:var(--ink2)">Ten interactive pages that build the Cosserat rod model from scratch, starting with why we model at all and what a curve is, through the classical beam theories it contains, to robots that move, touch walls and fight friction. One course robot, a tendon-driven NiTi continuum robot, is followed through every part. Every idea comes with an experiment you can play with, a question to answer before you look. A companion Jupyter notebook holds the Python version of every computation.</p>
 <nav class="flow" aria-label="course path">
-<a href="#part0">0 Why model</a><span>→</span><a href="#part1">1a Curves</a><span>→</span><a href="#part1b">1b Frames</a><span>→</span><a href="#part2">2 Strains</a><span>→</span><a href="#part3">3 Forces</a><span>→</span><a href="#part4">4 Material</a><span>→</span><a href="#part5">5 Cosserat</a><span>→</span><a href="#part6">6 Actuation</a><span>→</span><a href="#part7">7 Simpler theories</a><span>→</span><a href="#part8">8 Motion</a>
+<a href="#part0">0 Why model</a><span>→</span><a href="#part1">1a Curves</a><span>→</span><a href="#part1b">1b Frames</a><span>→</span><a href="#part2">2 Strains</a><span>→</span><a href="#part3">3 Forces</a><span>→</span><a href="#part4">4 Material</a><span>→</span><a href="#part5">5 Cosserat</a><span>→</span><a href="#part6">6 Actuation</a><span>→</span><a href="#part7">7 Simpler theories</a><span>→</span><a href="#part8">8 Motion</a><span>→</span><a href="#part9">9 Python notebook</a>
 </nav>
 </div></header>
 <main>
@@ -178,8 +178,8 @@ footer{font-size:14px;color:var(--ink2)}
 <div class="parts">
 <article class="part" id="part0">
 <div class="ph"><span class="pn">0</span><div><h3><a class="go" data-local="rods_part0_why_model.html" data-online="https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi" href="rods_part0_why_model.html">Why model a rod?</a></h3><p class="eq">question → model → prediction</p></div></div>
-<p>What a model is for, why measuring or fitting data is not enough, why slender bodies are rods, and the course robot that every part returns to.</p>
-<details><summary>5 sections</summary><ol class="secs"><li>0.1 A question you cannot answer by looking</li><li>0.2 Three ways to answer (data fit vs physics)</li><li>0.3 What a model is</li><li>0.4 Why rods?</li><li>0.5 The course robot</li></ol></details>
+<p>Why we model any system, why soft robots are hard to model and worth it, why measuring or fitting data is not enough, why slender bodies are rods, and the course robot that every part returns to.</p>
+<details><summary>6 sections</summary><ol class="secs"><li>0.1 Why model anything?</li><li>0.2 Soft robots: hard to model, and worth the effort</li><li>0.3 Three ways to answer (data fit vs physics)</li><li>0.4 What a model is</li><li>0.5 Why rods?</li><li>0.6 The course robot</li></ol></details>
 <p class="small need"><b>Builds on:</b> nothing: start here</p>
 <p class="links"><a class="btn go" data-local="rods_part0_why_model.html" data-online="https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi" href="rods_part0_why_model.html">Open Part 0 →</a> <a class="small alt" data-local="rods_part0_why_model.html" data-online="https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi" href="rods_part0_why_model.html"></a></p>
 </article><article class="part" id="part1">
@@ -236,6 +236,12 @@ footer{font-size:14px;color:var(--ink2)}
 <details><summary>7 sections</summary><ol class="secs"><li>8.1 Newton for a thin slice: the dynamic Cosserat rod</li><li>8.2 From equations to a simulation</li><li>8.3 A tendon robot in motion: when is statics enough?</li><li>8.4 Contact: leaning on a wall</li><li>8.5 Friction in the tendon</li><li>8.6 The models used in control papers</li><li>8.7 Real data: test the theory on a rod you can hold</li></ol></details>
 <p class="small need"><b>Builds on:</b> Parts 5–7</p>
 <p class="links"><a class="btn go" data-local="rods_part8_dynamics.html" data-online="https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw" href="rods_part8_dynamics.html">Open Part 8 →</a> <a class="small alt" data-local="rods_part8_dynamics.html" data-online="https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw" href="rods_part8_dynamics.html"></a></p>
+</article>
+<article class="part" id="part9">
+<div class="ph"><span class="pn">9</span><div><h3><a href="rods_python_examples.ipynb" download>Download the Python notebook</a></h3><p class="eq">numpy + matplotlib</p></div></div>
+<p>Every computation behind the experiments, in Python, ordered by part and section, with a link from each cell back to its page: 43 code cells, saved with their outputs so you can read the results before running anything. Use it after a part, to change the numbers, add loads, plot new quantities or reuse a solver in your own project.</p>
+<p class="small need"><b>Needs:</b> Python 3 with numpy and matplotlib; open it in Jupyter, JupyterLab, VS Code or Google Colab.</p>
+<p class="links"><a class="btn" href="rods_python_examples.ipynb" download>Download rods_python_examples.ipynb</a></p>
 </article>
 </div>
 </div></section>
