@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rods from first principles · Part 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<style>
+/*
+VOICE: a patient lab notebook: every idea is something you can grab and move.
+IDEA: a drafting table with a bent wire on it: curves, rulers, little frames riding along.
+PICTURE: each section is built around one live drawing that you drag, scrub or play.
+COLOUR and TYPE: paper white / ink, frame colours fixed everywhere (d1/x red, d2/y teal, d3/z and tangent blue; checked for colour-blind separation), one warm accent; IBM Plex.
+LAYOUT: reading column 820px; rigs widen to 1180px; sticky section links above 900px.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1218);--panel:light-dark(#f4f5f7,#171b24);--panel2:light-dark(#e9ebf0,#202634);
+--ink:light-dark(#141821,#e7eaf0);--ink2:light-dark(#4d5466,#a3abbb);--rule:light-dark(#d7dae2,#2d3445);
+--x:light-dark(#d8322a,#ff6b5e);--y:light-dark(#0f9d8a,#22b89b);--z:light-dark(#1f66d1,#5c9dff);
+--acc:light-dark(#c96a00,#ffa53a);--vio:light-dark(#8f2f8f,#d27fd2);--curve:light-dark(#141821,#e7eaf0);
+--q:light-dark(#fff6ea,#2a2216);--qr:light-dark(#e8a23a,#a8741e);--ans:light-dark(#eef5ff,#15202f);--look:light-dark(#eef8f1,#14251a);--lookr:light-dark(#3aa364,#2f8a54)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;font-weight:600;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px);margin:0 0 .3em}h2{font-size:clamp(26px,3.2vw,36px);margin:0 0 .4em}h3{font-size:21px;margin:1.5em 0 .4em}h4{font-size:17px;margin:0 0 .4em}
+p,li{max-width:72ch}a{color:var(--z)}
+code,.mono{font-family:"IBM Plex Mono",monospace;font-size:.92em}
+.band{padding:clamp(28px,4.5vw,60px) max(4.5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}.prose{max-width:820px}
+section.band:nth-of-type(even){background:var(--panel)}
+section.band:nth-of-type(even) .rig{background:var(--bg)}
+.num{font-family:"IBM Plex Mono",monospace;color:var(--acc);font-size:15px;display:block;margin-bottom:4px}
+nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 93%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px max(4.5vw,16px);overflow-x:auto}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink2);font-size:14px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+nav.toc a:hover{background:var(--panel2);color:var(--ink)}
+@media(max-width:900px){nav.toc{position:static}}
+.roadmap{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.roadmap span{font-size:13.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);color:var(--ink2)}
+.roadmap span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.need{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 14px;font-size:14px;color:var(--ink2)}
+.need details{display:inline-block}
+.need summary{list-style:none;cursor:pointer;border:1px dashed var(--ink2);border-radius:20px;padding:2px 10px;color:var(--ink)}
+.need summary::-webkit-details-marker{display:none}
+.need details[open]{display:block;width:100%}
+.need details[open] summary{display:inline-block;margin-bottom:6px}
+.need .ref{background:var(--panel2);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:15px}
+.q{border-left:4px solid var(--qr);background:var(--q);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;max-width:820px}
+.q>b:first-child{display:block;font-family:"IBM Plex Sans Condensed";font-size:15px;color:light-dark(#8a5300,#f0b860)}
+.q summary{cursor:pointer;font-weight:600;color:var(--z);min-height:32px;display:flex;align-items:center}
+.q .a{background:var(--ans);padding:10px 14px;border-radius:8px;margin-top:6px}
+.look{border-left:4px solid var(--lookr);background:var(--look);padding:10px 16px;border-radius:0 10px 10px 0;margin:4px 0 14px}
+.look .then{margin:.4em 0 0;font-size:15px}
+.key{font-size:14px;line-height:1.5;color:var(--ink2);margin:8px 2px 0}
+.key b{color:var(--ink);font-weight:600}
+.key .sw{width:12px;height:12px}
+.cc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media(max-width:700px){.cc{grid-template-columns:minmax(0,1fr)}}
+.cc>div{border:1px solid var(--rule);border-radius:10px;padding:10px 14px;background:var(--bg)}
+.cc h4{margin:0 0 4px}.cc ul{margin:.2em 0;padding-left:1.1em}.cc li{font-size:15px;margin:.2em 0}
+.look>b:first-child{display:block;margin-bottom:2px;letter-spacing:.01em}
+.look ol{margin:.3em 0;padding-left:1.2em}.look li{margin:.25em 0}
+.eqbox{border:1px solid var(--rule);border-radius:10px;padding:4px 16px;margin:14px 0;max-width:820px;overflow-x:auto}
+.rig{border:1px solid var(--rule);border-radius:14px;padding:16px;margin:22px 0;background:var(--panel)}
+.rig>h4{margin-bottom:8px}
+.riggrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.riggrid{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;min-height:360px;border-radius:10px;background:var(--bg);border:1px solid var(--rule)}
+.fig.short{min-height:170px}.fig.tall{min-height:440px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.fig .hint{position:absolute;right:8px;top:6px;font-size:12px;color:var(--ink2);pointer-events:none}
+.ctl{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.2em;gap:8px;align-items:center;margin:3px 0;font-size:14.5px}
+.ctl output{font-family:"IBM Plex Mono",monospace;font-size:13.5px;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:30px;accent-color:var(--z)}
+button,select{font:inherit;font-size:14.5px;min-height:38px;padding:5px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button.play{background:var(--z);color:#fff;border-color:transparent;min-width:6.5em}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--z);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.row .lab{font-size:13.5px;color:var(--ink2);margin-right:2px}
+.readout{font-family:"IBM Plex Mono",monospace;font-size:13.5px;background:var(--panel2);border-radius:8px;padding:9px 12px;line-height:1.6;overflow-x:auto;margin-top:8px}
+.ok{color:var(--lookr);font-weight:600}.bad{color:var(--x);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13.5px;color:var(--ink2);margin:6px 0}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.mat{display:inline-grid;grid-template-columns:repeat(3,auto);gap:2px 14px;font-family:"IBM Plex Mono",monospace;font-size:13.5px;padding:6px 12px;border-left:2px solid var(--ink2);border-right:2px solid var(--ink2);border-radius:6px}
+.mat span{text-align:right}
+.py{margin-top:12px}
+.py>summary{cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px;border:1px solid var(--rule);border-radius:8px;padding:6px 12px;background:var(--bg)}
+.py textarea{width:100%;min-height:220px;font:13.5px/1.5 "IBM Plex Mono",monospace;background:light-dark(#fbfbfc,#0b0e14);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:10px;margin-top:8px;tab-size:4;white-space:pre;overflow:auto}
+.py .pyout{font:13px/1.5 "IBM Plex Mono",monospace;white-space:pre-wrap;background:var(--panel2);border-radius:8px;padding:8px 10px;margin-top:6px;min-height:1.5em}
+.py .pyimg img{max-width:100%;background:#fff;border-radius:8px;margin-top:6px}
+.conv{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:600px){.conv{grid-template-columns:minmax(0,1fr)}.ctl{grid-template-columns:7em minmax(0,1fr) 4.6em;font-size:13.5px}}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-family:"IBM Plex Sans Condensed";font-weight:600}
+.scroll{overflow-x:auto}
+mjx-container[jax="SVG"]:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+footer{font-size:14px;color:var(--ink2)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}@media(max-width:560px){.pair{grid-template-columns:minmax(0,1fr)}.pair .fig{min-height:300px}}
+.robotbox{border-left:4px solid var(--z);background:var(--ans);padding:12px 16px;border-radius:0 10px 10px 0;margin:12px 0;max-width:820px} .robotbox>b:first-child{display:block;font-family:"IBM Plex Sans Condensed";font-size:16px;margin-bottom:4px} .objectives li{margin:.25em 0} .look details.ans{margin-top:6px}.look details.ans summary{cursor:pointer;color:var(--z);font-weight:600;font-size:14.5px;min-height:30px;display:flex;align-items:center} .look details.ans .a{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;margin-top:4px;font-size:15px} .exlist ol>li{margin:.9em 0}.exlist details summary{cursor:pointer;color:var(--z);font-weight:600;min-height:30px;display:flex;align-items:center} .exlist details .a{background:var(--ans);border-radius:8px;padding:10px 14px;margin-top:4px} .labin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px}.labin input{width:100%;font:inherit;min-height:34px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)} .roadmap a{font-size:13.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);color:var(--ink2);text-decoration:none} .roadmap a:hover{background:var(--panel2);color:var(--ink)} .roadmap a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)} .small{font-size:14px} 
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:28px">
+<div class="wrap prose">
+<p class="small" style="color:var(--ink2);margin:0 0 8px">Rods from first principles · an interactive course for undergraduates</p>
+<h1>Part 4 · The material law: how stiff is a rod?</h1>
+<p class="small" style="color:var(--ink2);margin:6px 0 12px"><b>Authors:</b> Suraj Borate, Madhu Vadali, Claude</p>
+<p style="font-size:18px;color:var(--ink2)">Part 3 ended with 12 equations for 18 unknowns. The six missing equations say how hard the material pushes back when it is strained. In this part we start from a single fibre obeying Hooke's law, add up the fibres over a cross-section, and arrive at the four stiffnesses of a rod: <b>EA</b> for stretch, <b>GA</b> for shear, <b>EI</b> for bending and <b>GJ</b> for twist. Along the way you will design cross-sections, see why a ruler only bends one way, and solve your first large deflection of a rod exactly.</p>
+<div class="roadmap" aria-label="course roadmap"><a href="rods_course_index.html">Contents</a><a href="rods_part0_why_model.html">0 Why model</a><a href="rods_part1_curves.html">1a Curves</a><a href="rods_part1b_frames.html">1b Frames</a><a href="rods_part2_strains.html">2 Strains</a><a href="rods_part3_internal_forces.html">3 Internal forces</a><a href="rods_part4_material_law.html" class="on" aria-current="page">4 Material law</a><a href="rods_part5_cosserat_rod.html">5 Cosserat rod</a><a href="rods_part6_actuation.html">6 Actuation</a><a href="rods_part7_simpler_theories.html">7 Simpler theories</a><a href="rods_part8_dynamics.html">8 Motion, contact, friction</a></div>
+</div></header>
+
+<nav class="toc" aria-label="sections"><div class="scroll">
+<a href="#obj">Goals</a><a href="#use">How to use</a><a href="#nota">Notation</a><a href="#s41">4.1 Hooke's law</a><a href="#s42">4.2 Stretch and bending</a><a href="#s43">4.3 Shear and twist</a><a href="#s44">4.4 The rod's law</a><a href="#s45">4.5 First solution</a><a href="#s46">4.6 Limits</a><a href="#robot">Course robot</a><a href="#ex">Exercises</a><a href="#sum">Summary</a>
+</div></nav>
+
+<main>
+<section class="band" id="obj"><div class="wrap prose">
+<h2>What you will be able to do</h2>
+<ul class="objectives"><li>State Hooke's law for one fibre, and say where it stops being accurate for rubber-like materials.</li><li>Add up fibres to get the stiffnesses $EA$, $EI$, $GA$ and $GJ$ of any cross-section.</li><li>Write the rod's linear material law $\mathbf n_b=\mathbf K_{se}(\mathbf v-\mathbf v^*)$, $\mathbf m_b=\mathbf K_{bt}(\mathbf u-\mathbf u^*)$.</li><li>Solve your first exact problem: a rod bent into an arc by a tip moment, and check the strain it causes.</li></ul>
+</div></section>
+
+<section class="band" id="use"><div class="wrap prose">
+<h2>How to use this page</h2>
+<p>As before: each experiment opens with a green <b>"Start here"</b> box of exact settings, every figure has a <b>key</b>, orange boxes ask you to <b>predict first</b>, "You need" chips open refreshers. Python versions of every computation are in the companion Jupyter notebook linked at the end of the page. Cross-section sizes are in millimetres (mm); everything else is in SI units.</p>
+</div></section>
+
+<section class="band" id="nota"><div class="wrap prose">
+<span class="num">notation</span>
+<h2>Symbols in this part</h2>
+<div class="scroll"><table><thead><tr><th>symbol</th><th>meaning</th><th>units</th></tr></thead><tbody>
+<tr><td>$\varepsilon$</td><td>axial (normal) strain of a fibre: relative change of length (Part 2, 2.4)</td><td>none</td></tr>
+<tr><td>$\gamma$</td><td>shear strain: change of a right angle, in radians (Part 2, 2.2)</td><td>none</td></tr>
+<tr><td>$\sigma$</td><td><b>normal stress</b>: force per unit area acting perpendicular to a face (pull or push)</td><td>Pa = N/m²</td></tr>
+<tr><td>$\tau_s$</td><td><b>shear stress</b>: force per unit area acting along a face (we add the subscript s so it is not confused with torsion $\tau$ of Part 1)</td><td>Pa</td></tr>
+<tr><td>$E$, $G$, $\nu$</td><td>Young's modulus, shear modulus, Poisson's ratio; for an isotropic material $G=E/(2(1+\nu))$</td><td>Pa, Pa, none</td></tr>
+<tr><td>$x_1,x_2$</td><td>coordinates in the cross-section along $\mathbf d_1,\mathbf d_2$, measured from the centreline; $\rho=\sqrt{x_1^2+x_2^2}$ is the distance from it</td><td>m</td></tr>
+<tr><td>$A$</td><td>cross-section area, $\int dA$</td><td>m²</td></tr>
+<tr><td>$I_1,\ I_2$</td><td><b>second moments of area</b>: $I_1=\int x_2^2\,dA$ (bending about $\mathbf d_1$), $I_2=\int x_1^2\,dA$ (bending about $\mathbf d_2$)</td><td>m⁴</td></tr>
+<tr><td>$J$</td><td><b>torsion constant</b> (for a circle or tube, the polar moment $\int\rho^2dA$)</td><td>m⁴</td></tr>
+<tr><td>$EA,\ GA,\ EI,\ GJ$</td><td>axial, shear, bending and torsional <b>stiffness</b></td><td>N, N, N·m², N·m²</td></tr>
+<tr><td>$\mathbf K_{se},\ \mathbf K_{bt}$</td><td>stiffness matrices for shear/extension and bending/torsion (4.4)</td><td></td></tr></tbody></table></div>
+<p>The prime still means $d/ds$ along the rod; there is no time in this part.</p>
+</div></section>
+
+<!-- 4.1 -->
+<section class="band" id="s41"><div class="wrap prose">
+<span class="num">4.1</span>
+<h2>One fibre: Hooke's law, and where it stops</h2>
+<div class="need">You need: <details><summary>fibre strain (Part 2, 2.4)</summary><div class="ref">$\varepsilon=$ (new length − old length) / old length of a thin fibre running along the rod.</div></details><details><summary>spring law</summary><div class="ref">A spring of stiffness $k$ stretched by $\delta$ pulls back with force $k\delta$.</div></details></div>
+<p>Pull a thin bar of cross-section area $A_0$ with a force $P$. Thicker bars need proportionally more force for the same stretch, and longer bars stretch proportionally more, so the natural quantities are force per area, the <b>stress</b> $\sigma=P/A_0$, and stretch per length, the <b>strain</b> $\varepsilon$. For small strains almost every solid obeys <b>Hooke's law</b>:</p>
+<div class="eqbox">\[\sigma=E\,\varepsilon\qquad\text{(a spring law per unit area and per unit length).}\]</div>
+<p>$E$ is <b>Young's modulus</b>, the material's stiffness. It spans an enormous range: roughly 0.05–1 MPa for soft silicones, 1–4 GPa for 3D-printing plastics such as PLA or nylon, 40–80 GPa for nickel–titanium (NiTi) wire depending on its phase, and 200 GPa for steel. A silicone robot is about a million times more compliant than a steel one of the same shape.</p>
+<p>While the bar stretches it also gets thinner. The ratio of sideways to lengthwise strain is <b>Poisson's ratio</b> $\nu$; rubber-like materials keep their volume, which gives $\nu\approx0.5$. A rod model ignores this thinning (Part 2, 2.3: rigid cross-sections), which is one reason it needs small strains.</p>
+<p>Soft robots often reach strains where the straight line $\sigma=E\varepsilon$ is no longer accurate. A standard model for rubber that keeps its volume is the <b>neo-Hookean</b> law. For a bar stretched by the factor $\lambda=1+\varepsilon$ it gives the force per original area</p>
+<div class="eqbox">\[\sigma=\frac{E}{3}\Big(\lambda-\frac{1}{\lambda^{2}}\Big),\]</div>
+<p>which agrees with Hooke's law for small $\varepsilon$ (try a Taylor expansion) but bends away for large ones.</p>
+<div class="rig"><h4>Hooke's law vs. a rubber law</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Set <b>strain ε = 0.05</b> (5%). The two curves almost overlap: the linear law is off by about 5%.</li>
+<li>Set <b>ε = 0.10</b>. The error is about 9%. A common rule of thumb is to trust linear elasticity up to roughly 10% strain.</li>
+<li>Set <b>ε = 0.5</b>. The linear law over-predicts the stress by about 42% (the rubber law gives 30% less). Note the bar also gets thinner.</li>
+<li>Set <b>ε = −0.2</b> (compression). Now the error flips: the rubber is about 27% stiffer than the line.</li>
+</ol><p class="then"><b>Then explore:</b> at what compression does the rubber law give twice the linear stress?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">This rubber law gives the engineering stress $\sigma=\tfrac E3(\lambda-\lambda^{-2})$ with $\lambda=1+\varepsilon$. It reaches twice the linear stress $E\varepsilon$ at $\varepsilon\approx-0.44$: 44% compression. Rubber stiffens steeply in compression because the material resists being squeezed into nothing.</div></details></div>
+<div class="riggrid">
+<div><div class="fig short" id="fBar" style="min-height:190px"><canvas></canvas></div><div class="fig" id="fSS" style="margin-top:8px;min-height:280px"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Upper: a bar at rest (faint outline) and stretched by λ = 1 + ε (shaded), keeping its volume, so its width shrinks by $1/\sqrt\lambda$. Lower: stress divided by $E$ against strain ε. <span class="sw" style="background:var(--ink)"></span>black = Hooke's law, $\sigma/E=\varepsilon$; <span class="sw" style="background:var(--acc)"></span>orange = neo-Hookean rubber; dashed red = your strain.</p></div>
+<div><div id="cSS"></div><div class="readout" id="oSS"></div></div></div>
+</div>
+</div></section>
+
+<!-- 4.2 -->
+<section class="band" id="s42"><div class="wrap prose">
+<span class="num">4.2</span>
+<h2>Add up the fibres: axial stiffness EA and bending stiffness EI</h2>
+<div class="need">You need: <details><summary>fibre strain in a rod (Part 2, 2.4)</summary><div class="ref">$\varepsilon(x_1,x_2)=(v_3-1)+u_1x_2-u_2x_1$ for a straight rod at rest.</div></details><details><summary>internal loads in the body frame (Part 3, 3.3)</summary><div class="ref">$n_{b3}$ axial force, $m_{b1},m_{b2}$ bending moments.</div></details><details><summary>integral over an area</summary><div class="ref">$\int f\,dA$: cut the area into tiny pieces $\Delta A$, multiply each by the value of $f$ there, and add up.</div></details></div>
+<p>Each fibre at $(x_1,x_2)$ carries the stress $\sigma=E\varepsilon(x_1,x_2)$ along $\mathbf d_3$. The cross-section's axial force is the sum of these, and its bending moments are the sums of stress × lever arm. With $\varepsilon$ from Part 2:</p>
+<div class="eqbox">\[n_{b3}=\int\sigma\,dA=EA\,(v_3-1),\qquad m_{b1}=\int x_2\,\sigma\,dA=EI_1\,u_1,\qquad m_{b2}=-\int x_1\,\sigma\,dA=EI_2\,u_2 .\]</div>
+<p>Three facts make these so simple. The centreline passes through the <b>centroid</b> (the area's balance point), so $\int x_1dA=\int x_2dA=0$ and stretch does not create a moment. The axes $\mathbf d_1,\mathbf d_2$ are chosen along the section's <b>principal axes</b>, so $\int x_1x_2\,dA=0$ and bending about one axis does not create a moment about the other. And the material is uniform, so $E$ comes outside the integral.</p>
+<p>The number that matters for bending is the <b>second moment of area</b>: how much area sits far from the bending axis, weighted by distance squared. For common sections:</p>
+<div class="scroll"><table><thead><tr><th>section</th><th>$A$</th><th>$I_1$ and $I_2$</th></tr></thead><tbody>
+<tr><td>solid circle, radius $r$</td><td>$\pi r^2$</td><td>$\pi r^4/4$ (both)</td></tr>
+<tr><td>tube, radii $r_o$ (outer) and $r_i$ (inner)</td><td>$\pi(r_o^2-r_i^2)$</td><td>$\pi(r_o^4-r_i^4)/4$ (both)</td></tr>
+<tr><td>strip, width $b$ (along $\mathbf d_1$), thickness $t$ (along $\mathbf d_2$)</td><td>$bt$</td><td>$I_1=bt^3/12$, $I_2=tb^3/12$</td></tr></tbody></table></div>
+<div class="rig"><h4>Design a cross-section and bend it</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Choose <b>solid circle</b>, radius 10 mm. The readout gives I = 7854 mm⁴, both from adding up the grid of fibres and from πr⁴/4. Turn the <b>bending direction</b> knob: the stress pattern turns with it, and I does not change.</li>
+<li>Choose <b>tube</b> with outer radius 10 mm and inner radius 8 mm. It keeps 59% of the bending stiffness with only 36% of the material, because the removed core was near the neutral axis, where fibres carry little stress.</li>
+<li>Choose <b>flat strip</b>, 20 mm wide along d₁ and 2 mm thick along d₂. At direction 0° (bending toward d₁, along the width) I = 1333 mm⁴; turn the direction to 90° (bending across the 2 mm thickness) and I = 13 mm⁴, a hundred times less. This is why a ruler bends easily one way and hardly at all the other, and why a model of a flat section needs a material frame.</li>
+<li>Choose <b>three chambers</b>, like a pneumatic soft arm. Turn the bending direction: I stays the same. Any section with three or more evenly spaced identical features bends equally in every direction.</li>
+</ol><p class="then"><b>Then explore:</b> with the tube, how thin can the wall get before the bending stiffness drops below half of the solid's?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">$I_{\text{tube}}/I_{\text{solid}}=1-(r_i/r_o)^4$, which equals ½ when $r_i/r_o=2^{-1/4}=0.841$. With $r_o=10$ mm the inner radius can grow to 8.4 mm, a wall of 1.6 mm, which keeps half the stiffness with only 29% of the material.</div></details></div>
+<div class="riggrid">
+<div><div class="fig" id="fSec"><canvas></canvas></div>
+<p class="key"><b>Key.</b> The cross-section seen from the tip, with <span class="sw" style="background:var(--x)"></span>$\mathbf d_1$ right and <span class="sw" style="background:var(--y)"></span>$\mathbf d_2$ up. Colour = bending stress per unit curvature, $\sigma/(E\kappa)$, i.e. the lever arm of each fibre, scaled to the largest value in this section: <span class="sw" style="background:var(--acc)"></span>orange = stretched, <span class="sw" style="background:var(--vio)"></span>purple = compressed. Black dashed = neutral axis, which is also the axis the section turns about. Grey arrow = the direction the rod bends toward (the bending direction). Grid squares are 1 mm.</p></div>
+<div><div class="row"><span class="lab">section:</span><select id="secKind" aria-label="cross-section"><option value="circle">solid circle</option><option value="tube">tube</option><option value="strip">flat strip</option><option value="cham">three chambers</option></select></div>
+<div id="cSec"></div><div class="readout" id="oSec"></div></div></div>
+</div>
+<div class="q"><b>Pause and predict</b>Doubling the radius of a solid rod multiplies its axial stiffness EA by 4. What does it do to the bending stiffness EI?
+<details><summary>Open the answer</summary><div class="a">It multiplies it by 16, since $I\propto r^4$. Thickness is by far the strongest design knob for bending: a soft arm twice as thick needs sixteen times the moment to reach the same curvature. Stretch, by contrast, only grows as $r^2$, so thick rods become relatively easier to stretch than to bend, which is the $(r/L)^2$ scaling you met in Part 2, 2.6.</div></details></div>
+</div></section>
+
+<!-- 4.3 -->
+<section class="band" id="s43"><div class="wrap prose">
+<span class="num">4.3</span>
+<h2>Shear and twist: GA and GJ</h2>
+<div class="need">You need: <details><summary>shear strain</summary><div class="ref">The change of an originally right angle, in radians; Part 2, 2.2 (shear) and 2.4 (twist shears fibres in proportion to their distance from the centre).</div></details></div>
+<p>Shear is resisted by the <b>shear modulus</b> $G$: shear stress $\tau_s=G\gamma$, Hooke's law for sliding. For an isotropic material $G=E/(2(1+\nu))$, about $E/3$ for rubber.</p>
+<p><b>Twist.</b> When a circular rod twists at the rate $u_3$, a fibre at distance $\rho$ from the centre is sheared by $\gamma=u_3\rho$ (Part 2, 2.4), so it carries the shear stress $\tau_s=Gu_3\rho$, pointing around the circle. Adding up stress × lever arm:</p>
+<div class="eqbox">\[m_{b3}=\int\rho\,\tau_s\,dA=G\,u_3\int\rho^2\,dA=GJ\,u_3,\qquad J_{\text{circle}}=\frac{\pi r^4}{2},\qquad J_{\text{tube}}=\frac{\pi(r_o^4-r_i^4)}{2}.\]</div>
+<p>For circles and tubes, $J$ is simply the polar moment $\int\rho^2dA=I_1+I_2$. Other shapes <b>warp</b> out of their plane when twisted (rectangular sections curl like a propeller), which makes them softer in twist than the polar moment suggests. Their $J$ comes from a more detailed torsion analysis; for a thin strip it is about $bt^3/3$, tiny compared with its polar moment.</p>
+<p><b>Transverse shear.</b> A shear force $n_{b1}$ produces shear strain $v_1$ with $n_{b1}=kGA\,v_1$. The <b>shear correction factor</b> $k$ (about 0.9 for a solid circle) accounts for the shear stress not being uniform over the section (Part 2, 2.6).</p>
+<div class="rig"><h4>Twist a section and watch the shear stress</h4>
+<div class="look"><b>Start here</b><ol>
+<li>With the <b>solid circle</b> (r = 10 mm), the arrows circulate around the centre and grow linearly with distance: zero at the centre, largest at the surface.</li>
+<li>Choose <b>tube</b> (10/8 mm). It keeps 59% of the solid's twist stiffness with 36% of the material, for the same reason as in bending: the core carried little.</li>
+<li>Choose <b>flat strip</b> (20 × 2 mm). The stress now runs up one long face and down the other; J ≈ 50 mm⁴, about 300 times less than the solid circle. Open sections are very easy to twist.</li>
+</ol><p class="then"><b>Then explore:</b> compare GJ with EI for the solid circle. Why is the ratio $GJ/EI=1/(1+\nu)$, and what is it for silicone?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">For a circle $J=2I$ and $G=E/(2(1+\nu))$, so $GJ/EI=2G/E=1/(1+\nu)$. Silicone is nearly incompressible, $\nu\approx0.5$, so the ratio is about 2/3; for metals ($\nu\approx0.3$) it is about 0.77.</div></details></div>
+<div class="riggrid">
+<div><div class="fig" id="fTor"><canvas></canvas></div>
+<p class="key"><b>Key.</b> The cross-section seen from the tip, twisted anticlockwise ($u_3&gt;0$). Arrows = direction of the shear stress τ<sub>s</sub>, which acts in the plane of the section; their length is proportional to its size within each section, and the shading darkens where it is larger. The readout gives the largest value. Grid squares are 1 mm.</p></div>
+<div><div class="row"><span class="lab">section:</span><select id="torKind" aria-label="cross-section"><option value="circle">solid circle</option><option value="tube">tube</option><option value="strip">flat strip</option></select></div>
+<div class="readout" id="oTor"></div></div></div>
+</div>
+</div></section>
+
+<!-- 4.4 -->
+<section class="band" id="s44"><div class="wrap prose">
+<span class="num">4.4</span>
+<h2>The rod's material law</h2>
+<p>Collect the four results. For a uniform, linearly elastic rod whose centreline runs through the centroids and whose $\mathbf d_1,\mathbf d_2$ follow the principal axes:</p>
+<div class="eqbox">\[\boxed{\ \mathbf n_b=\mathbf K_{se}\,(\mathbf v-\mathbf v^*),\qquad \mathbf m_b=\mathbf K_{bt}\,(\mathbf u-\mathbf u^*)\ }\]
+\[\mathbf K_{se}=\begin{bmatrix}kGA&0&0\\0&kGA&0\\0&0&EA\end{bmatrix},\qquad \mathbf K_{bt}=\begin{bmatrix}EI_1&0&0\\0&EI_2&0\\0&0&GJ\end{bmatrix}.\]</div>
+<p>Each line says the same thing: <b>load = stiffness × (strain now − strain at rest)</b>, one stiffness per kind of deformation. The rest strains $\mathbf v^*,\mathbf u^*$ are those of Part 2, 2.5 ($\mathbf v^*=(0,0,1)$, $\mathbf u^*=\mathbf 0$ for a straight rod). Remember that $\mathbf n_b=\mathbf R^\top\mathbf n$ and $\mathbf m_b=\mathbf R^\top\mathbf m$ are the internal loads in the section's own frame (Part 3, 3.3). This is the form used by Rucker &amp; Webster (2011) and Till et al. (2019), among many others.</p>
+<div class="scroll"><table><thead><tr><th>stiffness</th><th>resists</th><th>silicone rod, E = 1 MPa, ν = 0.5, r = 10 mm</th><th>NiTi wire, E = 60 GPa, ν = 0.33, r = 0.5 mm</th></tr></thead><tbody>
+<tr><td>$EA$</td><td>stretch $v_3$</td><td>314 N</td><td>47 kN</td></tr>
+<tr><td>$kGA$</td><td>shear $v_1,v_2$</td><td>94 N</td><td>16 kN</td></tr>
+<tr><td>$EI$</td><td>bending $u_1,u_2$</td><td>0.0079 N·m²</td><td>0.0029 N·m²</td></tr>
+<tr><td>$GJ$</td><td>twist $u_3$</td><td>0.0052 N·m²</td><td>0.0022 N·m²</td></tr></tbody></table></div>
+<p>Notice the units: $EA$ and $GA$ are forces (strain has no units), while $EI$ and $GJ$ are force × length² (curvature is per metre). Comparing them needs a length: a rod of length $L$ is about $EA\,L^2/EI$ times harder to stretch than to bend by "the same amount". For the silicone rod above with $L=0.5$ m that factor is 10 000, which is why bending dominates the shape of slender rods.</p>
+<div class="q"><b>Pause and predict</b>A soft arm and a NiTi backbone have almost the same $EI$ (0.008 vs 0.003 N·m²), yet one is a 20 mm thick silicone body and the other a 1 mm wire. What does this tell you about choosing between them?
+<details><summary>Open the answer</summary><div class="a">Bending stiffness can be designed either with material ($E$) or with geometry ($r^4$). The thick soft arm reaches the same $EI$ with a 60 000 times softer material because it is 20 times thicker ($20^4=160\,000$). Their other properties differ hugely: the silicone arm is far easier to stretch and shear, much safer to touch, but heavier and prone to large strains; the wire is nearly inextensible and thin enough to pass through the body, as in catheters and concentric-tube robots.</div></details></div>
+</div></section>
+
+<!-- 4.5 -->
+<section class="band" id="s45"><div class="wrap prose">
+<span class="num">4.5</span>
+<h2>Your first exact solution: a rod bent by a moment at its tip</h2>
+<p>We can now solve a real problem with every piece in place. A straight rod ($\mathbf u^*=\mathbf 0$) carries only a moment $M$ about y at its tip. From Part 3: there is no force anywhere, so $\mathbf n=\mathbf 0$, and then $\mathbf m'=\mathbf 0$: the internal moment is the same at every cut, $\mathbf m=(0,M,0)$. If the rod bends in the x–z plane, $\mathbf d_2=\mathbf e_y$ stays put, so $m_{b2}=M$ everywhere. The material law gives</p>
+<div class="eqbox">\[u_2=\frac{M}{EI}\quad\text{at every }s\qquad\Longrightarrow\qquad\text{a circular arc of curvature }\kappa=\frac{M}{EI},\ \text{bent through the angle }\frac{ML}{EI}.\]</div>
+<p>This is exact, even for very large deflections: no small-angle approximation was used. It is the mechanical basis of the constant-curvature model (Part 1b, 1.9; Part 3, 3.4). It also tells us the moment needed to curl the rod into a full circle: $M=2\pi EI/L$.</p>
+<div class="rig"><h4>Bend a rod with a tip moment</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Material <b>silicone (1 MPa)</b>, radius 10 mm, length 0.5 m. Raise <b>M</b> to about <b>0.05 N·m</b>: the rod bends through about 180°.</li>
+<li>Raise M to <b>0.099 N·m</b>: a full circle (2πEI/L). The readout warns that the surface strain is now about 13%, past the roughly 10% range of the linear law (4.1). The shape is still an arc, but the moment needed would differ somewhat from this prediction.</li>
+<li>Switch to <b>NiTi wire</b> (the radius jumps to 0.5 mm). Its EI is 2.7 times smaller (4.4), so bring M down to <b>0.037 N·m</b> for a full circle. The surface strain is only about 0.6%: thin wires bend into tight shapes while their material barely notices.</li>
+<li>Back to silicone, halve the <b>radius</b> to 5 mm with the same M. The curvature jumps 16 times.</li>
+</ol><p class="then"><b>Then explore:</b> for silicone, which radius lets the rod curl into a full circle while keeping the surface strain below 5%?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">A full circle needs $\kappa=2\pi/L$, and the surface strain is $\kappa r=2\pi r/L$. With $L=0.5$ m, staying below 5% needs $r<0.05\times0.5/(2\pi)=4.0$ mm.</div></details></div>
+<div class="riggrid">
+<div><div class="fig" id="fMom"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Dashed grey = the rod at rest. Black = the bent rod, an arc of curvature $M/EI$, drawn with its true thickness. Black curved arrow at the tip = the applied moment $M$ (positive bends toward +x). Grey bar = base.</p></div>
+<div><div class="row"><span class="lab">material:</span><select id="momMat" aria-label="material"><option value="1e6,0.5">silicone (1 MPa)</option><option value="0.1e6,0.5">very soft silicone (0.1 MPa)</option><option value="3e9,0.35">PLA plastic (3 GPa)</option><option value="60e9,0.33">NiTi wire (60 GPa)</option><option value="200e9,0.3">spring steel (200 GPa)</option></select></div>
+<div id="cMom"></div><div class="readout" id="oMom"></div></div></div>
+</div>
+<div class="q"><b>Pause and predict</b>Replace the tip moment by a sideways tip force. Can you still solve it this simply?
+<details><summary>Open the answer</summary><div class="a">No. With a tip force, the internal moment at each cut depends on the lever arm to the tip, which depends on the bent shape, which depends on the moment. Shape and loads must be found together: geometry, equilibrium and the material law have to be solved simultaneously as a boundary value problem. That is the full Cosserat rod model of Part 5.</div></details></div>
+</div></section>
+
+<!-- 4.6 -->
+<section class="band" id="s46"><div class="wrap prose">
+<span class="num">4.6</span>
+<h2>When this simple law is not enough</h2>
+<p>The diagonal, linear law of 4.4 is the workhorse of continuum-robot modelling. Each of its assumptions can fail on a real soft robot, and it helps to know which one you are breaking:</p>
+<div class="cc">
+<div><h4>Material assumptions</h4><ul>
+<li><b>Linear elasticity.</b> Fails past roughly 10% strain; replace $\sigma=E\varepsilon$ by a hyperelastic law (neo-Hookean, Mooney–Rivlin, Ogden) and the stiffnesses become strain-dependent.</li>
+<li><b>Elasticity at all.</b> Silicones are <b>viscoelastic</b>: stiffer when loaded quickly, they creep and show hysteresis. Static models can be off after fast motions.</li>
+<li><b>Isotropy.</b> Fibre-reinforced actuators are deliberately stiffer in some directions; $G=E/(2(1+\nu))$ no longer holds.</li>
+</ul></div>
+<div><h4>Geometric assumptions</h4><ul>
+<li><b>Uniform section.</b> Tapered or segmented bodies have $\mathbf K(s)$ varying along the rod; the law still holds point by point.</li>
+<li><b>Centreline at the centroid, axes on the principal axes.</b> If not (say the reference line is an off-centre backbone), $\mathbf K$ gains off-diagonal terms that couple stretch with bending.</li>
+<li><b>Several materials.</b> A stiff backbone inside a soft body bends about the <i>stiffness-weighted</i> centroid, and $EI=\sum E_iI_i$ about that point.</li>
+<li><b>Hollow chambers under pressure</b> change shape, which a rigid-section rod cannot see; their effect enters as an actuation load (Part 6).</li>
+</ul></div></div>
+</div></section>
+
+<section class="band" id="robot"><div class="wrap prose">
+<div class="robotbox"><b>Course robot</b>
+<p>The wire's section is a solid circle of diameter 1 mm, so</p>
+<div class="eqbox">\[EI=60\times10^{9}\cdot\frac{\pi(0.5\times10^{-3})^4}{4}=2.95\times10^{-3}\ \text{N·m}^2,\qquad GJ=\frac{EI}{1+\nu}=2.21\times10^{-3}\ \text{N·m}^2,\qquad EA=47\ \text{kN}.\]</div>
+<p>With the material law, the tendon moment of Part 3 gives the curvature directly: $\kappa=T r_d/EI=2.72$ m⁻¹ per newton of tension, so 2.89 N gives the 7.85 m⁻¹ of the 90° bend. Notice how lopsided the stiffnesses are: stretching the wire by 1% takes 470 N, while bending it into a circle takes a moment of only 0.09 N·m. That is why the rod models treat it as inextensible.</p>
+</div>
+</div></section>
+
+<section class="band" id="ex"><div class="wrap prose">
+<h2>Exercises</h2>
+<div class="exlist"><ol><li>A steel tube has outer radius 2 mm and inner radius 1.6 mm. Find $EI$ ($E=200$ GPa).<details><summary>Show the solution</summary><div class="a">$I=\pi(r_o^4-r_i^4)/4=\pi(16-6.55)/4=7.42$ mm⁴ $=7.42\times10^{-12}$ m⁴, so $EI=1.48\times10^{-3}$ N·m², half the course robot's wire.</div></details></li><li>What moment and tendon tension bend the course robot through 180°, and what strain results?<details><summary>Show the solution</summary><div class="a">$\kappa=\pi/0.2=15.7$ m⁻¹, $M=EI\kappa=0.0463$ N·m, $T=M/r_d=5.78$ N, surface strain $\kappa r=0.79\%$.</div></details></li><li>Why can a flat steel strip 20 mm wide and 2 mm thick be twisted so easily, even though bending it across its width is hard?<details><summary>Show the solution</summary><div class="a">Its torsion constant is about $\tfrac13bt^3=53$ mm⁴, comparable to its weak-way $I=bt^3/12=13$ mm⁴ and a hundred times less than its strong-way $I=1333$ mm⁴. Open, thin sections carry torsion only through shear across their thickness, so $J$ scales with $t^3$.</div></details></li></ol></div>
+</div></section>
+
+<section class="band" id="sum"><div class="wrap prose">
+<h2>Part 4 in five lines</h2>
+<ol>
+<li>Each fibre obeys Hooke's law $\sigma=E\varepsilon$ (and $\tau_s=G\gamma$ in shear), reliable to roughly 10% strain.</li>
+<li>Adding fibres over the section: $n_{b3}=EA(v_3-1)$, $m_{b1}=EI_1u_1$, $m_{b2}=EI_2u_2$, $m_{b3}=GJu_3$, and $n_{b1,2}=kGA\,v_{1,2}$.</li>
+<li>Bending stiffness grows as $r^4$; a flat strip is a hundred times stiffer one way than the other; three or more symmetric chambers bend equally every way.</li>
+<li>The rod's material law: $\mathbf n_b=\mathbf K_{se}(\mathbf v-\mathbf v^*)$, $\mathbf m_b=\mathbf K_{bt}(\mathbf u-\mathbf u^*)$: load = stiffness × (strain − rest strain).</li>
+<li>With it, a tip moment bends a straight rod into an exact arc, $\kappa=M/EI$. Tip forces need the full model.</li>
+</ol>
+<p><b>Explore further in Python.</b> Every computation of this part is in the companion Jupyter notebook, <a href="rods_python_examples.ipynb" download>rods_python_examples.ipynb</a>, under "Part 4". Open it in Jupyter, VS Code or Google Colab, change the numbers, and take the models beyond what the sliders allow.</p>
+<p><b>Next, Part 5:</b> put geometry, equilibrium and the material law together into the Cosserat rod equations, and solve them with the shooting method for tip forces and weight.</p>
+<h3>References for Part 4</h3>
+<ul class="small">
+<li>Gere, J. M., &amp; Goodno, B. J. (2013). <i>Mechanics of Materials</i>, 8th ed. Cengage Learning.</li>
+<li>Timoshenko, S. P., &amp; Goodier, J. N. (1970). <i>Theory of Elasticity</i>, 3rd ed. McGraw-Hill (torsion of non-circular sections).</li>
+<li>Antman, S. S. (2005). <i>Nonlinear Problems of Elasticity</i>, 2nd ed. Springer.</li>
+<li>Rucker, D. C., &amp; Webster, R. J. (2011). Statics and dynamics of continuum robots with general tendon routing and external loading. <i>IEEE Transactions on Robotics</i> 27(6), 1033–1044.</li>
+<li>Till, J., Aloi, V., &amp; Rucker, C. (2019). Real-time dynamics of soft and continuum robots based on Cosserat rod models. <i>International Journal of Robotics Research</i> 38(6), 723–746.</li>
+<li>Marechal, L., Balland, P., Lindenroth, L., Petrou, F., Kontovounisios, C., &amp; Bello, F. (2021). Toward a common framework and database of materials for soft robotics. <i>Soft Robotics</i> 8(3), 284–297.</li>
+</ul>
+<footer><p>© 2026 Suraj Borate and Madhu Vadali. Authors: Suraj Borate, Madhu Vadali, Claude.</p><p>Every interactive figure is computed live in your browser. Each was checked against exact formulas before publishing. The same computations are available in Python in the companion notebook.</p></footer>
+</div></section>
+</main>
+<script>{
+// ===== math core (no DOM) =====
+const M = (() => {
+  const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, k) => a.map(v => v * k);
+  const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), norm = a => Math.sqrt(dot(a, a));
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = a => { const n = norm(a); return n > 1e-300 ? mul(a, 1 / n) : a.slice(); };
+  const I3 = () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const mm = (A, B) => A.map((r, i) => B[0].map((_, j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+  const mv = (A, v) => A.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+  const T = A => A[0].map((_, j) => A.map(r => r[j]));
+  const hat = u => [[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]];
+  const det = A => A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+  const Rx = a => { const c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, -s], [0, s, c]]; };
+  const Ry = a => { const c = Math.cos(a), s = Math.sin(a); return [[c, 0, s], [0, 1, 0], [-s, 0, c]]; };
+  const Rz = a => { const c = Math.cos(a), s = Math.sin(a); return [[c, -s, 0], [s, c, 0], [0, 0, 1]]; };
+  const col = (A, j) => [A[0][j], A[1][j], A[2][j]];
+  // exact step of p' = R e3, R' = R hat(u) for constant u over length h (exponential map of SE(3))
+  function stepSE3(R, p, u, h, v = [0, 0, 1]) {
+    const w = mul(u, h), th = norm(w), W = hat(w), W2 = mm(W, W);
+    let A, B, C;
+    if (th < 1e-8) { A = 1 - th * th / 6; B = 0.5 - th * th / 24; C = 1 / 6 - th * th / 120; }
+    else { A = Math.sin(th) / th; B = (1 - Math.cos(th)) / (th * th); C = (th - Math.sin(th)) / (th * th * th); }
+    const E = I3().map((r, i) => r.map((v, j) => v + A * W[i][j] + B * W2[i][j]));     // Rodrigues: exp(W)
+    const V = I3().map((r, i) => r.map((v, j) => v + B * W[i][j] + C * W2[i][j]));
+    const dp = mv(R, mv(V, mul(v, h)));
+    return [mm(R, E), add(p, dp)];
+  }
+  // integrate a rod from body curvature u(s) (midpoint value per step); returns arrays of s, p, R
+  function rodFromU(uFun, L, N) {
+    let R = I3(), p = [0, 0, 0]; const S = [0], P = [p], RR = [R], h = L / N;
+    for (let i = 0; i < N; i++) { [R, p] = stepSE3(R, p, uFun((i + 0.5) * h), h); S.push((i + 1) * h); P.push(p); RR.push(R); }
+    return { S, P, R: RR };
+  }
+  // integrate a rod from body strains: u(s) angular, v(s) linear (p' = R v, R' = R hat(u)); vFun optional
+  function rodFromUV(uFun, vFun, L, N, R0, p0) {
+    let R = R0 || I3(), p = p0 || [0, 0, 0]; const S = [0], P = [p], RR = [R], h = L / N;
+    for (let i = 0; i < N; i++) { const s = (i + 0.5) * h; [R, p] = stepSE3(R, p, uFun(s), h, vFun ? vFun(s) : [0, 0, 1]); S.push((i + 1) * h); P.push(p); RR.push(R); }
+    return { S, P, R: RR };
+  }
+  // plane curve in the x-z plane from curvature k(s): theta from +z toward +x, x' = sin(theta), z' = cos(theta)
+  function planeFromKappa(kFun, L, N) {
+    let x = 0, z = 0, th = 0; const out = [{ s: 0, x, z, th, k: kFun(0) }], h = L / N;
+    for (let i = 0; i < N; i++) {
+      const s0 = i * h, k0 = kFun(s0), km = kFun(s0 + h / 2), k1 = kFun(s0 + h);
+      const thm = th + h / 2 * (k0 + km) / 2, th1 = th + h * (k0 + 4 * km + k1) / 6;   // Simpson for theta
+      x += h / 6 * (Math.sin(th) + 4 * Math.sin(thm) + Math.sin(th1)); z += h / 6 * (Math.cos(th) + 4 * Math.cos(thm) + Math.cos(th1));
+      th = th1; out.push({ s: s0 + h, x, z, th, k: k1 });
+    }
+    return out;
+  }
+  // curvature and torsion of a sampled 3D curve by central differences
+  function kappaTau(P, h, i) {
+    const d1 = mul(sub(P[i + 1], P[i - 1]), 1 / (2 * h));
+    const d2 = mul(add(sub(P[i + 1], mul(P[i], 2)), P[i - 1]), 1 / (h * h));
+    const d3 = mul(add(sub(sub(P[i + 2], mul(P[i + 1], 2)), P[i - 2]), mul(P[i - 1], 2)), 1 / (2 * h * h * h));
+    const c = cross(d1, d2), nc = norm(c);
+    return { k: nc / Math.pow(norm(d1), 3), t: nc > 1e-12 ? dot(c, d3) / (nc * nc) : 0 };
+  }
+  return { add, sub, mul, dot, norm, cross, unit, I3, mm, mv, T, hat, det, Rx, Ry, Rz, col, stepSE3, rodFromU, rodFromUV, planeFromKappa, kappaTau };
+})();
+if (typeof module !== 'undefined') module.exports = M;
+// ===== UI helpers =====
+const $ = id => document.getElementById(id);
+const DEG = 180 / Math.PI;
+const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
+const C = {};
+function readC() { for (const n of ['ink', 'ink2', 'rule', 'panel', 'panel2', 'bg', 'x', 'y', 'z', 'acc', 'vio', 'curve', 'lookr']) { probe.style.color = `var(--${n})`; C[n] = getComputedStyle(probe).color; } }
+readC();
+const REDRAW = [];
+const redrawAll = () => { readC(); REDRAW.forEach(f => { try { f(); } catch (e) { console.error(e); } }); };
+new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const alpha = (col, a) => col.replace('rgb(', 'rgba(').replace(')', `,${a})`);
+const fmt = (v, d = 3) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d);
+
+function canv(fig) {
+  const cv = fig.querySelector('canvas'), r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
+  const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+  if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d; }
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  return { g, W, H, cv };
+}
+function onResize(fig, draw) { new ResizeObserver(() => draw()).observe(fig); REDRAW.push(draw); }
+
+// 2D world (x right, z up) -> screen, keeping aspect ratio
+function view2d(W, H, b, pad = 28) {
+  const k = Math.min((W - 2 * pad) / (b.x1 - b.x0), (H - 2 * pad) / (b.z1 - b.z0));
+  const ox = W / 2 - k * (b.x0 + b.x1) / 2, oy = H / 2 + k * (b.z0 + b.z1) / 2;
+  return { k, S: (x, z) => [ox + k * x, oy - k * z], inv: (px, py) => [(px - ox) / k, (oy - py) / k] };
+}
+function arrow(g, p0, p1, col, w = 2.5, hs = 9, dash) {
+  const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy); if (L < 1e-6) return;
+  const ux = dx / L, uy = dy / L, h = Math.min(hs, L * 0.45);
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = w; g.setLineDash(dash || []);
+  g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0] - ux * h * 0.7, p1[1] - uy * h * 0.7); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p1[0] - ux * h - uy * h * 0.5, p1[1] - uy * h + ux * h * 0.5); g.lineTo(p1[0] - ux * h + uy * h * 0.5, p1[1] - uy * h - ux * h * 0.5); g.closePath(); g.fill();
+}
+function poly(g, pts, col, w = 2, dash) { if (!pts.length) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]); }
+function dotP(g, p, r, col) { g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], r, 0, 2 * Math.PI); g.fill(); }
+function label(g, txt, p, col, size = 13, align = 'left') { g.fillStyle = col; g.font = `${size}px "IBM Plex Sans", system-ui, sans-serif`; g.textAlign = align; g.fillText(txt, p[0], p[1]); g.textAlign = 'left'; }
+function badge2d(g, W, H) {
+  const o = [16, H - 14];
+  arrow(g, o, [o[0] + 30, o[1]], C.x, 2, 6); arrow(g, o, [o[0], o[1] - 30], C.z, 2, 6);
+  label(g, 'x', [o[0] + 33, o[1] + 4], C.x, 12); label(g, 'z', [o[0] - 4, o[1] - 34], C.z, 12);
+  g.strokeStyle = C.y; g.lineWidth = 1.4; g.beginPath(); g.arc(o[0], o[1], 4.5, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(o[0] - 3, o[1] - 3); g.lineTo(o[0] + 3, o[1] + 3); g.moveTo(o[0] + 3, o[1] - 3); g.lineTo(o[0] - 3, o[1] + 3); g.stroke();
+}
+
+// 3D orthographic view: at yaw = pitch = 0 we look along +y (x right, z up), as in 2D
+class View3D {
+  constructor(fig, draw, yaw = -0.55, pitch = 0.32) {
+    this.yaw = yaw; this.pitch = pitch; this.fig = fig; this.draw = draw;
+    const cv = fig.querySelector('canvas'); let d = null;
+    cv.addEventListener('pointerdown', e => { d = [e.clientX, e.clientY, this.yaw, this.pitch]; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!d) return; this.yaw = d[2] - (e.clientX - d[0]) * 0.01; this.pitch = Math.max(-1.45, Math.min(1.45, d[3] + (e.clientY - d[1]) * 0.01)); draw(); });
+    cv.addEventListener('pointerup', () => d = null); cv.addEventListener('pointercancel', () => d = null);
+    onResize(fig, draw);
+  }
+  rot(p) { const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    const x1 = p[0] * cy + p[1] * sy, y1 = -p[0] * sy + p[1] * cy; return [x1, y1 * sp + p[2] * cp, y1 * cp - p[2] * sp]; }
+  frame(W, H, center, radius) { this.W = W; this.H = H; this.c = center; this.k = Math.min(W, H) * 0.42 / radius; }
+  P(p) { const q = this.rot(M.sub(p, this.c)); return [this.W / 2 + this.k * q[0], this.H / 2 - this.k * q[1], q[2]]; }
+  badge(g) {
+    const o = [34, this.H - 34];
+    [[1, 0, 0, C.x, 'x'], [0, 1, 0, C.y, 'y'], [0, 0, 1, C.z, 'z']].forEach(([a, b, c, col, n]) => {
+      const q = this.rot([a, b, c]); const e = [o[0] + 24 * q[0], o[1] - 24 * q[1]]; arrow(g, o, e, col, 2, 6); label(g, n, [e[0] + 3, e[1] - 2], col, 12);
+    });
+  }
+}
+function bounds(P) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; P.forEach(p => p.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }));
+  const c = lo.map((v, i) => (v + hi[i]) / 2); const r = Math.max(0.05, ...hi.map((v, i) => (v - lo[i]) / 2)); return { c, r: r * 1.15 }; }
+
+// a simple line chart on a canvas; series: [{x:[],y:[],col,w}], cursor x, labels
+function chart(fig, o) {
+  const { g, W, H } = canv(fig); const m = { l: 52, r: 12, t: 12, b: 30 };
+  const xs = o.series.flatMap(s => s.x), ys = o.series.flatMap(s => s.y).filter(isFinite);
+  let x0 = o.x0 ?? Math.min(...xs), x1 = o.x1 ?? Math.max(...xs), y0 = o.y0 ?? Math.min(0, ...ys), y1 = o.y1 ?? Math.max(...ys);
+  if (o.logy) { y0 = Math.log10(Math.max(o.y0 ?? Math.min(...ys), 1e-300)); y1 = Math.log10(Math.max(...ys)); y0 = Math.floor(y0); y1 = Math.ceil(y1); }
+  if (y1 - y0 < 1e-9) { y1 += 1; y0 -= 1; }
+  const tx = o.logx ? Math.log10 : (v => v); const X0 = tx(x0), X1 = tx(x1);
+  const X = v => m.l + (tx(v) - X0) / (X1 - X0) * (W - m.l - m.r), Y = v => H - m.b - ((o.logy ? Math.log10(Math.max(v, 1e-300)) : v) - y0) / (y1 - y0) * (H - m.t - m.b);
+  g.font = '11.5px "IBM Plex Sans", sans-serif'; g.fillStyle = C.ink2; g.strokeStyle = C.rule; g.lineWidth = 1;
+  const ticks = o.logy ? Array.from({ length: y1 - y0 + 1 }, (_, i) => 10 ** (y0 + i)) : niceTicks(y0, y1, 4);
+  ticks.forEach(v => { const yy = Y(v); g.beginPath(); g.moveTo(m.l, yy); g.lineTo(W - m.r, yy); g.stroke(); g.textAlign = 'right'; g.fillText(o.logy ? '1e' + Math.round(Math.log10(v)) : +v.toFixed(3), m.l - 5, yy + 4); });
+  (o.xticks || niceTicks(x0, x1, 5)).forEach(v => { g.textAlign = 'center'; g.fillText(+v.toFixed(3), X(v), H - m.b + 15); });
+  g.textAlign = 'center'; g.fillText(o.xlabel || '', (m.l + W - m.r) / 2, H - 2);
+  g.save(); g.translate(12, (m.t + H - m.b) / 2); g.rotate(-Math.PI / 2); g.fillText(o.ylabel || '', 0, 0); g.restore(); g.textAlign = 'left';
+  if (!o.logy && y0 < 0 && y1 > 0) { g.strokeStyle = C.ink2; g.beginPath(); g.moveTo(m.l, Y(0)); g.lineTo(W - m.r, Y(0)); g.stroke(); }
+  for (const s of o.series) { if (!s.noline) poly(g, s.x.map((x, i) => [X(x), Y(s.y[i])]).filter(p => isFinite(p[1])), s.col, s.w || 2, s.dash); if (s.marks) s.x.forEach((x, i) => dotP(g, [X(x), Y(s.y[i])], 3.5, s.col)); }
+  if (o.cursor != null) { g.strokeStyle = C.x; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(o.cursor), m.t); g.lineTo(X(o.cursor), H - m.b); g.stroke(); g.setLineDash([]); if (o.cursorY != null) dotP(g, [X(o.cursor), Y(o.cursorY)], 5, C.x); }
+}
+function niceTicks(a, b, n) { const r = (b - a) / n, p = 10 ** Math.floor(Math.log10(r || 1)), f = r / p, st = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9 * st; v += st) out.push(+v.toFixed(10)); return out; }
+
+function slider(host, o) {
+  const row = document.createElement('div'); row.className = 'ctl';
+  row.innerHTML = `<label for="${o.id}">${o.label}</label><input type="range" id="${o.id}" min="${o.min}" max="${o.max}" step="${o.step}" value="${o.value}"><output for="${o.id}"></output>`;
+  host.appendChild(row);
+  const inp = row.querySelector('input'), out = row.querySelector('output');
+  const show = () => out.textContent = o.fmt ? o.fmt(+inp.value) : inp.value;
+  inp.addEventListener('input', () => { show(); o.on && o.on(+inp.value); }); show();
+  return { get v() { return +inp.value; }, set(x) { inp.value = x; show(); }, row, inp };
+}
+// play / pause animation helper: f(progress 0..1) is called each frame
+function player(btn, dur, f, done) {
+  let raf = 0, t0 = 0, running = false, prog = 0;
+  const stop = () => { running = false; cancelAnimationFrame(raf); btn.textContent = '▶ ' + (btn.dataset.lab || 'Play'); };
+  btn.dataset.lab = btn.textContent.replace('▶ ', '');
+  const tick = now => { prog = Math.max(0, Math.min(1, (now - t0) / dur)); f(prog); if (prog < 1 && running) raf = requestAnimationFrame(tick); else { stop(); done && done(); } };
+  btn.addEventListener('click', () => {
+    if (running) { stop(); return; }
+    running = true; btn.textContent = '❚❚ Pause'; t0 = performance.now() - (prog >= 1 ? 0 : prog * dur); if (prog >= 1) prog = 0; raf = requestAnimationFrame(tick);
+  });
+  return { stop, reset() { stop(); prog = 0; } };
+}
+
+// ===== in-browser Python (Pyodide), loaded on first Run =====
+const PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/';
+let pyReady = null;
+function getPy(status) {
+  if (!pyReady) pyReady = (async () => {
+    status('downloading Python (first run only, about 20 MB)…');
+    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = PYODIDE_URL + 'pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not load Pyodide')); document.head.appendChild(s); });
+    const py = await loadPyodide({ indexURL: PYODIDE_URL });
+    status('loading numpy and matplotlib…');
+    await py.loadPackage(['numpy', 'matplotlib'], { messageCallback: () => {} });
+    await py.runPythonAsync(`
+import io, base64, warnings
+warnings.filterwarnings('ignore')
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+plt.show = lambda *a, **k: None
+def _grab_figures():
+    out = []
+    for n in plt.get_fignums():
+        b = io.BytesIO(); plt.figure(n).savefig(b, format='png', dpi=90, bbox_inches='tight')
+        out.append(base64.b64encode(b.getvalue()).decode())
+    plt.close('all')
+    return out
+`);
+    return py;
+  })();
+  return pyReady;
+}
+document.querySelectorAll('button[data-run]').forEach(btn => {
+  const box = btn.closest('details'), ta = $(btn.dataset.run), out = box.querySelector('.pyout'), img = box.querySelector('.pyimg'), st = box.querySelector('.pystat');
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; out.textContent = ''; img.innerHTML = '';
+    const status = s => st.textContent = s;
+    try {
+      const py = await getPy(status); status('running…');
+      const lines = []; py.setStdout({ batched: s => lines.push(s) }); py.setStderr({ batched: s => lines.push(s) });
+      try { await py.loadPackagesFromImports(ta.value, { messageCallback: () => {} }); await py.runPythonAsync(ta.value); }
+      catch (e) { lines.push(String(e.message || e).split('\n').slice(-6).join('\n')); }
+      out.textContent = lines.join('\n') || '(no printed output)';
+      const figs = py.runPython('_grab_figures()').toJs();
+      figs.forEach(b64 => { const im = document.createElement('img'); im.alt = 'figure produced by the Python code'; im.src = 'data:image/png;base64,' + b64; img.appendChild(im); });
+      status('done');
+    } catch (e) { status(''); out.textContent = 'Python could not start: ' + e.message + '\nYou can still copy this code into Jupyter or Colab.'; pyReady = null; }
+    btn.disabled = false;
+  });
+});
+// ===== accessibility: give every figure a text alternative (rig title + its key) and announce readouts =====
+document.querySelectorAll('.rig').forEach(rig => {
+  const title = (rig.querySelector('h4') || {}).textContent || 'Interactive figure';
+  const key = ((rig.querySelector('.key') || {}).textContent || '').replace(/\s+/g, ' ').trim();
+  rig.querySelectorAll('.fig canvas').forEach((cv, i, all) => {
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('aria-label', `${title}${all.length > 1 ? ` (panel ${i + 1} of ${all.length})` : ''}. ${key} The numbers shown are also given in the text readout next to the figure.`);
+  });
+  rig.querySelectorAll('.readout').forEach(r => { r.setAttribute('aria-live', 'polite'); r.setAttribute('role', 'status'); });
+});
+// ===== shared helpers =====
+const rgbOf = c => c.match(/[\d.]+/g).slice(0, 3).map(Number);
+function divCol(t, a = 1) {   // t in [-1,1]: orange (+) / purple (-) / grey (0)
+  t = Math.max(-1, Math.min(1, t)); const g0 = rgbOf(C.ink2).map((v, i) => 0.45 * v + 0.55 * rgbOf(C.bg)[i]);
+  const end = rgbOf(t >= 0 ? C.acc : C.vio), f = Math.abs(t); const c = g0.map((v, i) => Math.round(v + (end[i] - v) * f));
+  return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+}
+function momentArc(g, c, m, col, r = 20, w = 2.5) {
+  if (Math.abs(m) < 1e-9) return;
+  const a0 = -0.8 * Math.PI, span = 1.4 * Math.PI, cw = m > 0, a1 = cw ? a0 + span : a0 - span;
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = w; g.setLineDash([]);
+  g.beginPath(); g.arc(c[0], c[1], r, a0, a1, !cw); g.stroke();
+  const e = [c[0] + r * Math.cos(a1), c[1] + r * Math.sin(a1)], t = cw ? [-Math.sin(a1), Math.cos(a1)] : [Math.sin(a1), -Math.cos(a1)], h = 8;
+  g.beginPath(); g.moveTo(e[0] + t[0] * h * 0.6, e[1] + t[1] * h * 0.6); g.lineTo(e[0] - t[0] * h * 0.5 - t[1] * h * 0.55, e[1] - t[1] * h * 0.5 + t[0] * h * 0.55); g.lineTo(e[0] - t[0] * h * 0.5 + t[1] * h * 0.55, e[1] - t[1] * h * 0.5 - t[0] * h * 0.55); g.closePath(); g.fill();
+}
+// cross-section picture frame: returns mapping mm -> px, centred
+function secFrame(fig, half = 16) {
+  const { g, W, H } = canv(fig); const k = Math.min(W, H) * 0.46 / half, cx = W / 2, cy = H / 2;
+  const S = (x1, x2) => [cx + k * x1, cy - k * x2];
+  g.strokeStyle = alpha(C.ink2, 0.12); g.lineWidth = 1;
+  for (let v = -half; v <= half; v++) { g.beginPath(); g.moveTo(...S(v, -half)); g.lineTo(...S(v, half)); g.stroke(); g.beginPath(); g.moveTo(...S(-half, v)); g.lineTo(...S(half, v)); g.stroke(); }
+  return { g, W, H, k, S };
+}
+function secAxes(g, S, k) {
+  const o = S(-13.5, -13.5); arrow(g, o, [o[0] + 34, o[1]], C.x, 2, 6); arrow(g, o, [o[0], o[1] - 34], C.y, 2, 6);
+  label(g, 'd₁', [o[0] + 37, o[1] + 4], C.x, 12); label(g, 'd₂', [o[0] - 4, o[1] - 38], C.y, 12);
+}
+
+// ===== 4.1 Hooke vs neo-Hookean =====
+(() => {
+  const figB = $('fBar'), figS = $('fSS'), host = $('cSS');
+  const e = slider(host, { id: 'sse', label: 'strain ε', min: -0.5, max: 1, step: 0.01, value: 0.05, fmt: v => fmt(v, 2), on: () => draw() });
+  const neo = x => { const l = 1 + x; return (l - 1 / (l * l)) / 3; };
+  function draw() {
+    const x = e.v, l = 1 + x, wd = 0.22 / Math.sqrt(l);
+    const { g, W, H } = canv(figB); const V = view2d(W, H, { x0: -0.06, x1: 2.06, z0: -0.2, z1: 0.2 }, 14);
+    g.fillStyle = alpha(C.z, 0.18); const a = V.S(0, wd / 2), b = V.S(l, -wd / 2); g.fillRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+    g.strokeStyle = C.z; g.lineWidth = 1.5; g.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]);
+    g.setLineDash([5, 4]); g.strokeStyle = C.ink2; const c = V.S(0, 0.11), d = V.S(1, -0.11); g.strokeRect(c[0], c[1], d[0] - c[0], d[1] - c[1]); g.setLineDash([]);
+    g.fillStyle = C.ink2; g.fillRect(V.S(-0.05, 0.16)[0], V.S(0, 0.16)[1], V.S(0, 0)[0] - V.S(-0.05, 0)[0], V.S(0, -0.16)[1] - V.S(0, 0.16)[1]);
+    if (Math.abs(x) > 1e-9) arrow(g, V.S(l, 0), V.S(l + 0.18 * Math.sign(x), 0), C.ink, 2.5);
+    label(g, 'at rest', [V.S(0.5, 0)[0], V.S(0, 0.15)[1]], C.ink2, 12, 'center');
+    const xs = Array.from({ length: 151 }, (_, i) => -0.5 + i * 0.01);
+    chart(figS, { series: [{ x: xs, y: xs, col: C.ink, w: 2 }, { x: xs, y: xs.map(neo), col: C.acc, w: 2.5 }], cursor: x, cursorY: neo(x), xlabel: 'strain ε', ylabel: 'stress / E' });
+    const dif = Math.abs(x) < 1e-9 ? 0 : 100 * (neo(x) / x - 1);
+    $('oSS').innerHTML = `ε = ${fmt(x, 2)}, stretch λ = ${fmt(l, 2)}<br>Hooke: σ/E = ${fmt(x, 4)}<br>rubber: σ/E = ${fmt(neo(x), 4)}<br>rubber / Hooke − 1 = ${(dif >= 0 ? '+' : '') + fmt(dif, 1)}%<br>width now ${fmt(1 / Math.sqrt(l), 3)} × original (volume kept)`;
+  }
+  onResize(figB, draw); onResize(figS, draw);
+})();
+
+// ===== 4.2 cross-section designer =====
+(() => {
+  const fig = $('fSec'), host = $('cSec'), sel = $('secKind'); const o = {};
+  const up = () => draw();
+  o.r = slider(host, { id: 'sr', label: 'radius r (mm)', min: 2, max: 15, step: 0.5, value: 10, fmt: v => fmt(v, 1), on: up });
+  o.ri = slider(host, { id: 'sri', label: 'inner radius rᵢ (mm)', min: 0, max: 14.5, step: 0.5, value: 8, fmt: v => fmt(v, 1), on: up });
+  o.b = slider(host, { id: 'sb', label: 'width b (mm)', min: 2, max: 30, step: 0.5, value: 20, fmt: v => fmt(v, 1), on: up });
+  o.t = slider(host, { id: 'st', label: 'thickness t (mm)', min: 0.5, max: 12, step: 0.5, value: 2, fmt: v => fmt(v, 1), on: up });
+  o.a = slider(host, { id: 'sa', label: 'chamber radius a (mm)', min: 0.5, max: 5, step: 0.25, value: 3, fmt: v => fmt(v, 2), on: up });
+  o.d = slider(host, { id: 'sd', label: 'chamber offset d (mm)', min: 0, max: 12, step: 0.25, value: 5, fmt: v => fmt(v, 2), on: up });
+  o.psi = slider(host, { id: 'spsi', label: 'bending direction', min: 0, max: 180, step: 1, value: 0, fmt: v => v + '°', on: up });
+  sel.addEventListener('change', up);
+  const holes = () => [90, 210, 330].map(a => [o.d.v * Math.cos(a / DEG), o.d.v * Math.sin(a / DEG)]);
+  function inside(x1, x2) {
+    const k = sel.value, rr = x1 * x1 + x2 * x2;
+    if (k === 'circle') return rr <= o.r.v ** 2;
+    if (k === 'tube') return rr <= o.r.v ** 2 && rr >= Math.min(o.ri.v, o.r.v - 0.5) ** 2;
+    if (k === 'strip') return Math.abs(x1) <= o.b.v / 2 && Math.abs(x2) <= o.t.v / 2;
+    if (rr > o.r.v ** 2) return false;
+    return !holes().some(h => (x1 - h[0]) ** 2 + (x2 - h[1]) ** 2 <= o.a.v ** 2);
+  }
+  function draw() {
+    const k = sel.value; const show = { circle: ['r'], tube: ['r', 'ri'], strip: ['b', 't'], cham: ['r', 'a', 'd'] }[k];
+    ['r', 'ri', 'b', 't', 'a', 'd'].forEach(n => o[n].row.style.display = show.includes(n) ? '' : 'none');
+    const psi = o.psi.v / DEG, bh = [Math.cos(psi), Math.sin(psi)];
+    // numerical properties on a 0.1 mm grid
+    const h = 0.1; let A = 0, I1 = 0, I2 = 0, I12 = 0, c1 = 0, c2 = 0;
+    for (let x1 = -16 + h / 2; x1 < 16; x1 += h) for (let x2 = -16 + h / 2; x2 < 16; x2 += h) if (inside(x1, x2)) { A += h * h; I1 += x2 * x2 * h * h; I2 += x1 * x1 * h * h; I12 += x1 * x2 * h * h; c1 += x1 * h * h; c2 += x2 * h * h; }
+    const Ipsi = bh[0] ** 2 * I2 + bh[1] ** 2 * I1 + 2 * bh[0] * bh[1] * I12;
+    const { g, k: kp, S } = secFrame(fig);
+    const ext = 16, cs = 0.4; let mx = 1e-6;
+    for (let x1 = -ext + cs / 2; x1 < ext; x1 += cs) for (let x2 = -ext + cs / 2; x2 < ext; x2 += cs) if (inside(x1, x2)) mx = Math.max(mx, Math.abs(bh[0] * x1 + bh[1] * x2));
+    for (let x1 = -ext + cs / 2; x1 < ext; x1 += cs) for (let x2 = -ext + cs / 2; x2 < ext; x2 += cs) if (inside(x1, x2)) { g.fillStyle = divCol(-(bh[0] * x1 + bh[1] * x2) / mx); const p = S(x1 - cs / 2, x2 + cs / 2); g.fillRect(p[0], p[1], cs * kp + 0.6, cs * kp + 0.6); }
+    const na = [-bh[1], bh[0]]; poly(g, [S(-16 * na[0], -16 * na[1]), S(16 * na[0], 16 * na[1])], C.ink, 2, [7, 5]);
+    arrow(g, S(0, 0), S(9 * bh[0], 9 * bh[1]), alpha(C.ink, 0.6), 3);
+    secAxes(g, S, kp);
+    let f = '', Ic = Math.PI * o.r.v ** 4 / 4;
+    if (k === 'circle') f = `formula πr⁴/4 = ${fmt(Ic, 0)} mm⁴`;
+    if (k === 'tube') { const ri = Math.min(o.ri.v, o.r.v - 0.5), It = Math.PI * (o.r.v ** 4 - ri ** 4) / 4; f = `formula π(r⁴ − rᵢ⁴)/4 = ${fmt(It, 0)} mm⁴<br>vs solid circle: ${fmt(100 * It / Ic, 0)}% of the stiffness, ${fmt(100 * (1 - (ri / o.r.v) ** 2), 0)}% of the area`; }
+    if (k === 'strip') f = `formulas: bt³/12 = ${fmt(o.b.v * o.t.v ** 3 / 12, 1)}, tb³/12 = ${fmt(o.t.v * o.b.v ** 3 / 12, 1)} mm⁴<br>stiffest / softest direction = ${fmt(Math.max(I1, I2) / Math.min(I1, I2), 0)}×`;
+    if (k === 'cham') { const a = o.a.v, d = o.d.v, Ih = Ic - 3 * Math.PI * a ** 4 / 4 - 1.5 * Math.PI * a * a * d * d; f = `formula πr⁴/4 − 3πa⁴/4 − (3/2)πa²d² = ${fmt(Ih, 0)} mm⁴ (same in every direction)` + (d + a > o.r.v - 0.5 ? '<br><span class="bad">chambers break through the wall</span>' : ''); }
+    $('oSec').innerHTML = `area A = ${fmt(A, 1)} mm²<br>I in the bending direction = ${fmt(Ipsi, 0)} mm⁴<br>I₁ = ∫x₂²dA = ${fmt(I1, 0)}, I₂ = ∫x₁²dA = ${fmt(I2, 0)} mm⁴<br>${f}<br>centroid offset (${fmt(c1 / A, 2)}, ${fmt(c2 / A, 2)}) mm, ∫x₁x₂dA = ${fmt(I12, 1)}<br>EI for silicone (E = 1 MPa): ${(1e6 * Ipsi * 1e-12).toExponential(2)} N·m²`;
+  }
+  onResize(fig, draw);
+})();
+
+// ===== 4.3 torsion shear stress =====
+(() => {
+  const fig = $('fTor'), sel = $('torKind');
+  sel.addEventListener('change', () => draw());
+  function draw() {
+    const k = sel.value; const { g, k: kp, S } = secFrame(fig);
+    const r = 10, ri = 8, b = 20, t = 2;
+    let J, Jtxt, tmax;
+    if (k === 'strip') {
+      const p0 = S(-b / 2, t / 2), p1 = S(b / 2, -t / 2); g.fillStyle = alpha(C.ink2, 0.15); g.fillRect(p0[0], p0[1], p1[0] - p0[0], p1[1] - p0[1]);
+      for (let x2 = -0.75; x2 <= 0.76; x2 += 0.5) { g.fillStyle = alpha(C.acc, 0.15 + 0.7 * Math.abs(x2) / 1); const q0 = S(-b / 2 + 0.3, x2 + 0.25), q1 = S(b / 2 - 0.3, x2 - 0.25); g.fillRect(q0[0], q0[1], q1[0] - q0[0], q1[1] - q0[1]);
+        for (let x1 = -8; x1 <= 8; x1 += 2) { const tau = -2 * x2, Lp = 9 * tau; const p = S(x1, x2); arrow(g, [p[0] - Lp / 2, p[1]], [p[0] + Lp / 2, p[1]], C.ink, 1.8, 6); } }
+      J = b * t ** 3 / 3 * (1 - 0.63 * t / b); tmax = t; Jtxt = `J ≈ bt³/3 (1 − 0.63 t/b) = ${fmt(J, 1)} mm⁴`;
+    } else {
+      const rin = k === 'tube' ? ri : 0;
+      for (let rho = rin + 0.25; rho < r; rho += 0.5) { g.strokeStyle = alpha(C.acc, 0.1 + 0.75 * rho / r); g.lineWidth = 0.5 * kp + 0.6; g.beginPath(); g.arc(...S(0, 0), rho * kp, 0, 7); g.stroke(); }
+      g.strokeStyle = C.ink2; g.lineWidth = 1.2; g.beginPath(); g.arc(...S(0, 0), r * kp, 0, 7); g.stroke(); if (rin) { g.beginPath(); g.arc(...S(0, 0), rin * kp, 0, 7); g.stroke(); }
+      for (let x1 = -9; x1 <= 9; x1 += 2) for (let x2 = -9; x2 <= 9; x2 += 2) { const rho = Math.hypot(x1, x2); if (rho > r - 0.3 || rho < rin + 0.3 || rho < 0.5) continue;
+        const d = [-x2 / rho, x1 / rho], Lp = 1.9 * rho, p = S(x1, x2); arrow(g, [p[0] - d[0] * Lp / 2, p[1] + d[1] * Lp / 2], [p[0] + d[0] * Lp / 2, p[1] - d[1] * Lp / 2], C.ink, 1.8, 6); }
+      J = Math.PI * (r ** 4 - rin ** 4) / 2; tmax = r; Jtxt = `J = π(r⁴${rin ? ' − rᵢ⁴' : ''})/2 = ${fmt(J, 0)} mm⁴`;
+    }
+    secAxes(g, S, kp);
+    const Jc = Math.PI * r ** 4 / 2, G = 1e6 / 3, Ic = Math.PI * r ** 4 / 4;
+    $('oTor').innerHTML = `${Jtxt}<br>compared with the solid circle: ${fmt(100 * J / Jc, 1)}%<br>largest shear stress per unit twist: τ<sub>s</sub>/(G u₃) = ${fmt(tmax, 1)} mm<br>GJ for silicone (G = E/3, E = 1 MPa): ${(G * J * 1e-12).toExponential(2)} N·m²` + (k === 'circle' ? `<br>GJ / EI = 1/(1+ν) = ${fmt(G * J / (1e6 * Ic), 3)}` : '');
+  }
+  onResize(fig, draw);
+})();
+
+// ===== 4.5 tip moment: exact arc =====
+(() => {
+  const fig = $('fMom'), host = $('cMom'), sel = $('momMat'); const o = {};
+  const up = () => draw();
+  o.r = slider(host, { id: 'mr', label: 'radius r (mm)', min: 0.2, max: 15, step: 0.1, value: 10, fmt: v => fmt(v, 1), on: up });
+  o.L = slider(host, { id: 'mL', label: 'length L (m)', min: 0.1, max: 1, step: 0.01, value: 0.5, fmt: v => fmt(v, 2), on: up });
+  o.M = slider(host, { id: 'mM', label: 'tip moment M (N·m)', min: 0, max: 0.2, step: 0.0005, value: 0.02, fmt: v => fmt(v, 4), on: up });
+  const R0 = { '1e6,0.5': 10, '0.1e6,0.5': 10, '3e9,0.35': 2, '60e9,0.33': 0.5, '200e9,0.3': 0.5 };
+  sel.addEventListener('change', () => { o.r.set(R0[sel.value]); draw(); });
+  function draw() {
+    const E = +sel.value.split(',')[0], r = o.r.v / 1000, L = o.L.v, M = o.M.v, EI = E * Math.PI * r ** 4 / 4, k = M / EI;
+    const N = 240, P = Array.from({ length: N + 1 }, (_, i) => { const s = L * i / N, th = k * s; return { x: k < 1e-9 ? 0 : (1 - Math.cos(th)) / k, z: k < 1e-9 ? s : Math.sin(th) / k, th }; });
+    const xs = P.map(q => q.x).concat([-r, r]), zs = P.map(q => q.z).concat([0, L]);
+    const { g, W, H } = canv(fig); const V = view2d(W, H, { x0: Math.min(...xs) - 0.05 * L - r, x1: Math.max(...xs) + 0.05 * L + r, z0: Math.min(...zs) - 0.05 * L - r, z1: Math.max(...zs) + 0.06 * L + r });
+    poly(g, [V.S(0, 0), V.S(0, L)], C.ink2, 1.5, [6, 5]);
+    const e1 = P.map(q => V.S(q.x + r * Math.cos(q.th), q.z - r * Math.sin(q.th))), e2 = P.map(q => V.S(q.x - r * Math.cos(q.th), q.z + r * Math.sin(q.th)));
+    g.fillStyle = alpha(C.z, 0.15); g.beginPath(); e1.concat(e2.slice().reverse()).forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath(); g.fill();
+    poly(g, P.map(q => V.S(q.x, q.z)), C.ink, 2.5);
+    momentArc(g, V.S(P[N].x, P[N].z), M, C.ink, 18, 2.5);
+    const b0 = V.S(-Math.max(2 * r, 0.04 * L), 0), b1 = V.S(Math.max(2 * r, 0.04 * L), 0); g.fillStyle = C.ink2; g.fillRect(b0[0], b0[1], b1[0] - b0[0], 5);
+    badge2d(g, W, H);
+    const surf = 100 * k * r, Mc = 2 * Math.PI * EI / L;
+    $('oMom').innerHTML = `EI = ${EI.toExponential(3)} N·m²<br>curvature κ = M/EI = ${fmt(k, 3)} 1/m (radius ${k > 1e-9 ? fmt(1 / k, 3) + ' m' : '∞'})<br>bend angle κL = ${fmt(k * L * DEG, 1)}°<br>tip = (${fmt(P[N].x, 3)}, ${fmt(P[N].z, 3)}) m<br>surface strain κr = ${fmt(surf, 2)}% ${surf > 10 ? '<span class="bad">past ~10%: linear law questionable</span>' : '<span class="ok">✓ within the linear range</span>'}<br>moment for a full circle 2πEI/L = ${fmt(Mc, 4)} N·m`;
+  }
+  onResize(fig, draw);
+})();
+}</script>
+<script>
+
+/* Companion-notebook download: plain links work offline and on a normal website; in the published viewer the file is offered through the downloads capability as a .zip. */
+(function(){
+  // only inside the Claude artifact viewer (an iframe with the claude runtime); on a normal website or from a folder the plain link works
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;
+  var links = Array.prototype.slice.call(document.querySelectorAll('a[href$="rods_python_examples.ipynb"]'));
+  if (!links.length) return;
+
+  function crc32(u){var t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}}
+    var x=0xFFFFFFFF;for(var i=0;i<u.length;i++)x=t[(x^u[i])&255]^(x>>>8);return (x^0xFFFFFFFF)>>>0;}
+  function makeZip(name,data){ /* single stored (uncompressed) entry */
+    var nm=new TextEncoder().encode(name), crc=crc32(data), sz=data.length;
+    var d=new Date(), dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,
+        dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+    var L=new DataView(new ArrayBuffer(30)), C=new DataView(new ArrayBuffer(46)), E=new DataView(new ArrayBuffer(22));
+    L.setUint32(0,0x04034b50,true);L.setUint16(4,20,true);L.setUint16(6,0x0800,true);L.setUint16(8,0,true);
+    L.setUint16(10,dt,true);L.setUint16(12,dd,true);L.setUint32(14,crc,true);L.setUint32(18,sz,true);L.setUint32(22,sz,true);
+    L.setUint16(26,nm.length,true);L.setUint16(28,0,true);
+    C.setUint32(0,0x02014b50,true);C.setUint16(4,20,true);C.setUint16(6,20,true);C.setUint16(8,0x0800,true);C.setUint16(10,0,true);
+    C.setUint16(12,dt,true);C.setUint16(14,dd,true);C.setUint32(16,crc,true);C.setUint32(20,sz,true);C.setUint32(24,sz,true);
+    C.setUint16(28,nm.length,true);C.setUint32(42,0,true);
+    var cdOff=30+nm.length+sz, cdSize=46+nm.length;
+    E.setUint32(0,0x06054b50,true);E.setUint16(8,1,true);E.setUint16(10,1,true);E.setUint32(12,cdSize,true);E.setUint32(16,cdOff,true);
+    return new Blob([L.buffer,nm,data,C.buffer,nm,E.buffer],{type:'application/zip'});
+  }
+  function note(a, text){
+    var s = a.nextElementSibling;
+    if (!s || !s.classList || !s.classList.contains('nbnote')) {
+      s = document.createElement('span'); s.className = 'nbnote small';
+      a.parentNode.insertBefore(s, a.nextSibling);
+    }
+    s.textContent = text;
+  }
+  links.forEach(function(a){ a.removeAttribute('download'); });
+  var ready = (window.claude && typeof window.claude.use === 'function')
+    ? window.claude.use('downloads') : Promise.resolve(null);
+  ready.then(function(dl){
+    links.forEach(function(a){
+      if (!dl) {
+        a.addEventListener('click', function(e){ e.preventDefault(); });
+        note(a, ' (downloading is not available in this view; open the course page in a web browser to get the notebook)');
+        return;
+      }
+      note(a, ' (saved as rods_python_examples.zip; unzip it to get the .ipynb)');
+      a.addEventListener('click', function(e){
+        e.preventDefault();
+        note(a, ' (preparing the file…)');
+        fetch('rods_python_examples.json').then(function(r){
+          if (!r.ok) throw {code:'fetch', message:'HTTP ' + r.status};
+          return r.arrayBuffer();
+        }).then(function(b){
+          return dl.save({filename:'rods_python_examples.zip', data:makeZip('rods_python_examples.ipynb', new Uint8Array(b))});
+        }).then(function(){
+          note(a, ' (saved: unzip rods_python_examples.zip to get the .ipynb)');
+        }).catch(function(err){
+          var c = err && err.code;
+          note(a, c === 'declined' ? ' (download cancelled; click again to retry)'
+            : c === 'rate_limited' ? ' (a download prompt is already open; try again in a moment)'
+            : c === 'host_unavailable' ? ' (this app cannot save files; open the page in a web browser)'
+            : ' (download is not available here; open the page in a web browser)');
+        });
+      });
+    });
+  });
+})();
+
+// Course links: local file names work when the pages are opened from a folder; on the published pages they are mapped to each part's address.
+(function(){
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;   // folder or normal website: keep the relative file names
+  var MAP = {"rods_course_index.html": "https://claude.ai/artifact/DUgftL3zrcstMFRL2sehKi", "rods_part1_curves.html": "https://claude.ai/artifact/Poq3CCmexbXeVeirbdE646", "rods_part2_strains.html": "https://claude.ai/artifact/GGEfqs32jcJjTqhFUshsLc", "rods_part3_internal_forces.html": "https://claude.ai/artifact/MpsLhARjTui6qr3wNWMF21", "rods_part4_material_law.html": "https://claude.ai/artifact/217bsFGfpxqbZ1NADnZg4X", "rods_part5_cosserat_rod.html": "https://claude.ai/artifact/EmxvYJHdpprJaw4ya4ZGUu", "rods_part6_actuation.html": "https://claude.ai/artifact/39GHAwsZfrCLHVP7JLFXfQ", "rods_part7_simpler_theories.html": "https://claude.ai/artifact/4Na6GJe4qJyKhbABkzcWLP", "rods_part0_why_model.html": "https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi", "rods_part1b_frames.html": "https://claude.ai/artifact/SuWDam6nLAvgGUqVuFSnH1", "rods_part8_dynamics.html": "https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw"};
+  document.querySelectorAll('a[href]').forEach(function(a){
+    var h = a.getAttribute('href'), m = h.match(/^(rods_[a-z0-9_]+\.html)(#.*)?$/);
+    if (m && MAP[m[1]]) { a.setAttribute('href', MAP[m[1]]); a.setAttribute('target', '_top'); }
+  });
+})();
+</script>
+</body></html>

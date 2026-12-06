@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rods from first principles · Part 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<style>
+/*
+VOICE: a patient lab notebook: every idea is something you can grab and move.
+IDEA: a drafting table with a bent wire on it: curves, rulers, little frames riding along.
+PICTURE: each section is built around one live drawing that you drag, scrub or play.
+COLOUR and TYPE: paper white / ink, frame colours fixed everywhere (d1/x red, d2/y teal, d3/z and tangent blue; checked for colour-blind separation), one warm accent; IBM Plex.
+LAYOUT: reading column 820px; rigs widen to 1180px; sticky section links above 900px.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1218);--panel:light-dark(#f4f5f7,#171b24);--panel2:light-dark(#e9ebf0,#202634);
+--ink:light-dark(#141821,#e7eaf0);--ink2:light-dark(#4d5466,#a3abbb);--rule:light-dark(#d7dae2,#2d3445);
+--x:light-dark(#d8322a,#ff6b5e);--y:light-dark(#0f9d8a,#22b89b);--z:light-dark(#1f66d1,#5c9dff);
+--acc:light-dark(#c96a00,#ffa53a);--vio:light-dark(#8f2f8f,#d27fd2);--curve:light-dark(#141821,#e7eaf0);
+--q:light-dark(#fff6ea,#2a2216);--qr:light-dark(#e8a23a,#a8741e);--ans:light-dark(#eef5ff,#15202f);--look:light-dark(#eef8f1,#14251a);--lookr:light-dark(#3aa364,#2f8a54)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;font-weight:600;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px);margin:0 0 .3em}h2{font-size:clamp(26px,3.2vw,36px);margin:0 0 .4em}h3{font-size:21px;margin:1.5em 0 .4em}h4{font-size:17px;margin:0 0 .4em}
+p,li{max-width:72ch}a{color:var(--z)}
+code,.mono{font-family:"IBM Plex Mono",monospace;font-size:.92em}
+.band{padding:clamp(28px,4.5vw,60px) max(4.5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}.prose{max-width:820px}
+section.band:nth-of-type(even){background:var(--panel)}
+section.band:nth-of-type(even) .rig{background:var(--bg)}
+.num{font-family:"IBM Plex Mono",monospace;color:var(--acc);font-size:15px;display:block;margin-bottom:4px}
+nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 93%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px max(4.5vw,16px);overflow-x:auto}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink2);font-size:14px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+nav.toc a:hover{background:var(--panel2);color:var(--ink)}
+@media(max-width:900px){nav.toc{position:static}}
+.roadmap{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.roadmap span{font-size:13.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);color:var(--ink2)}
+.roadmap span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.need{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 14px;font-size:14px;color:var(--ink2)}
+.need details{display:inline-block}
+.need summary{list-style:none;cursor:pointer;border:1px dashed var(--ink2);border-radius:20px;padding:2px 10px;color:var(--ink)}
+.need summary::-webkit-details-marker{display:none}
+.need details[open]{display:block;width:100%}
+.need details[open] summary{display:inline-block;margin-bottom:6px}
+.need .ref{background:var(--panel2);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:15px}
+.q{border-left:4px solid var(--qr);background:var(--q);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;max-width:820px}
+.q>b:first-child{display:block;font-family:"IBM Plex Sans Condensed";font-size:15px;color:light-dark(#8a5300,#f0b860)}
+.q summary{cursor:pointer;font-weight:600;color:var(--z);min-height:32px;display:flex;align-items:center}
+.q .a{background:var(--ans);padding:10px 14px;border-radius:8px;margin-top:6px}
+.look{border-left:4px solid var(--lookr);background:var(--look);padding:10px 16px;border-radius:0 10px 10px 0;margin:4px 0 14px}
+.look .then{margin:.4em 0 0;font-size:15px}
+.key{font-size:14px;line-height:1.5;color:var(--ink2);margin:8px 2px 0}
+.key b{color:var(--ink);font-weight:600}
+.key .sw{width:12px;height:12px}
+.cc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media(max-width:700px){.cc{grid-template-columns:minmax(0,1fr)}}
+.cc>div{border:1px solid var(--rule);border-radius:10px;padding:10px 14px;background:var(--bg)}
+.cc h4{margin:0 0 4px}.cc ul{margin:.2em 0;padding-left:1.1em}.cc li{font-size:15px;margin:.2em 0}
+.look>b:first-child{display:block;margin-bottom:2px;letter-spacing:.01em}
+.look ol{margin:.3em 0;padding-left:1.2em}.look li{margin:.25em 0}
+.eqbox{border:1px solid var(--rule);border-radius:10px;padding:4px 16px;margin:14px 0;max-width:820px;overflow-x:auto}
+.rig{border:1px solid var(--rule);border-radius:14px;padding:16px;margin:22px 0;background:var(--panel)}
+.rig>h4{margin-bottom:8px}
+.riggrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.riggrid{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;min-height:360px;border-radius:10px;background:var(--bg);border:1px solid var(--rule)}
+.fig.short{min-height:170px}.fig.tall{min-height:440px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.fig .hint{position:absolute;right:8px;top:6px;font-size:12px;color:var(--ink2);pointer-events:none}
+.ctl{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.2em;gap:8px;align-items:center;margin:3px 0;font-size:14.5px}
+.ctl output{font-family:"IBM Plex Mono",monospace;font-size:13.5px;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:30px;accent-color:var(--z)}
+button,select{font:inherit;font-size:14.5px;min-height:38px;padding:5px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button.play{background:var(--z);color:#fff;border-color:transparent;min-width:6.5em}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--z);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.row .lab{font-size:13.5px;color:var(--ink2);margin-right:2px}
+.readout{font-family:"IBM Plex Mono",monospace;font-size:13.5px;background:var(--panel2);border-radius:8px;padding:9px 12px;line-height:1.6;overflow-x:auto;margin-top:8px}
+.ok{color:var(--lookr);font-weight:600}.bad{color:var(--x);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13.5px;color:var(--ink2);margin:6px 0}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.mat{display:inline-grid;grid-template-columns:repeat(3,auto);gap:2px 14px;font-family:"IBM Plex Mono",monospace;font-size:13.5px;padding:6px 12px;border-left:2px solid var(--ink2);border-right:2px solid var(--ink2);border-radius:6px}
+.mat span{text-align:right}
+.py{margin-top:12px}
+.py>summary{cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px;border:1px solid var(--rule);border-radius:8px;padding:6px 12px;background:var(--bg)}
+.py textarea{width:100%;min-height:220px;font:13.5px/1.5 "IBM Plex Mono",monospace;background:light-dark(#fbfbfc,#0b0e14);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:10px;margin-top:8px;tab-size:4;white-space:pre;overflow:auto}
+.py .pyout{font:13px/1.5 "IBM Plex Mono",monospace;white-space:pre-wrap;background:var(--panel2);border-radius:8px;padding:8px 10px;margin-top:6px;min-height:1.5em}
+.py .pyimg img{max-width:100%;background:#fff;border-radius:8px;margin-top:6px}
+.conv{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:600px){.conv{grid-template-columns:minmax(0,1fr)}.ctl{grid-template-columns:7em minmax(0,1fr) 4.6em;font-size:13.5px}}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-family:"IBM Plex Sans Condensed";font-weight:600}
+.scroll{overflow-x:auto}
+mjx-container[jax="SVG"]:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+footer{font-size:14px;color:var(--ink2)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}@media(max-width:560px){.pair{grid-template-columns:minmax(0,1fr)}.pair .fig{min-height:300px}}
+.robotbox{border-left:4px solid var(--z);background:var(--ans);padding:12px 16px;border-radius:0 10px 10px 0;margin:12px 0;max-width:820px} .robotbox>b:first-child{display:block;font-family:"IBM Plex Sans Condensed";font-size:16px;margin-bottom:4px} .objectives li{margin:.25em 0} .look details.ans{margin-top:6px}.look details.ans summary{cursor:pointer;color:var(--z);font-weight:600;font-size:14.5px;min-height:30px;display:flex;align-items:center} .look details.ans .a{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;margin-top:4px;font-size:15px} .exlist ol>li{margin:.9em 0}.exlist details summary{cursor:pointer;color:var(--z);font-weight:600;min-height:30px;display:flex;align-items:center} .exlist details .a{background:var(--ans);border-radius:8px;padding:10px 14px;margin-top:4px} .labin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px}.labin input{width:100%;font:inherit;min-height:34px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)} .roadmap a{font-size:13.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);color:var(--ink2);text-decoration:none} .roadmap a:hover{background:var(--panel2);color:var(--ink)} .roadmap a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)} .small{font-size:14px} 
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:28px">
+<div class="wrap prose">
+<p class="small" style="color:var(--ink2);margin:0 0 8px">Rods from first principles · an interactive course for undergraduates</p>
+<h1>Part 3 · Internal forces and moments: what holds a rod in shape</h1>
+<p class="small" style="color:var(--ink2);margin:6px 0 12px"><b>Authors:</b> Suraj Borate, Madhu Vadali, Claude</p>
+<p style="font-size:18px;color:var(--ink2)">Parts 1 and 2 described <i>how</i> a rod can be deformed. Now we ask <i>why</i> it stays in a given shape. Every slice of a bent robot is being pushed, pulled and twisted by its neighbours. In this part we cut the rod open to name those internal forces and moments, see how loads such as gravity, a payload or a tendon build them up along the body, and write the two balance laws they obey.</p>
+<div class="roadmap" aria-label="course roadmap"><a href="rods_course_index.html">Contents</a><a href="rods_part0_why_model.html">0 Why model</a><a href="rods_part1_curves.html">1a Curves</a><a href="rods_part1b_frames.html">1b Frames</a><a href="rods_part2_strains.html">2 Strains</a><a href="rods_part3_internal_forces.html" class="on" aria-current="page">3 Internal forces</a><a href="rods_part4_material_law.html">4 Material law</a><a href="rods_part5_cosserat_rod.html">5 Cosserat rod</a><a href="rods_part6_actuation.html">6 Actuation</a><a href="rods_part7_simpler_theories.html">7 Simpler theories</a><a href="rods_part8_dynamics.html">8 Motion, contact, friction</a></div>
+</div></header>
+
+<nav class="toc" aria-label="sections"><div class="scroll">
+<a href="#obj">Goals</a><a href="#use">How to use</a><a href="#nota">Notation</a><a href="#s31">3.1 Cut the rod</a><a href="#s32">3.2 Balance laws</a><a href="#s33">3.3 What a section feels</a><a href="#s34">3.4 Load patterns</a><a href="#s35">3.5 What is missing</a><a href="#robot">Course robot</a><a href="#ex">Exercises</a><a href="#sum">Summary</a>
+</div></nav>
+
+<main>
+<section class="band" id="obj"><div class="wrap prose">
+<h2>What you will be able to do</h2>
+<ul class="objectives"><li>Cut a rod anywhere and find the internal force $\mathbf n$ and moment $\mathbf m$ by balancing the piece beyond the cut.</li><li>Derive the balance laws $\mathbf n'+\mathbf f=\mathbf 0$ and $\mathbf m'+\mathbf p'\times\mathbf n+\mathbf l=\mathbf 0$ from a thin slice.</li><li>Split internal loads into axial force, shear forces, bending moments and torsion in the section's own frame.</li><li>Explain from the moment pattern why tendons give arcs while gravity and payloads do not.</li></ul>
+</div></section>
+
+<section class="band" id="use"><div class="wrap prose">
+<h2>How to use this page</h2>
+<p>As before: each experiment opens with a green <b>"Start here"</b> box of exact settings, every figure has a <b>key</b>, orange boxes ask you to <b>predict first</b>, "You need" chips open refreshers. Python versions of every computation are in the companion Jupyter notebook linked at the end of the page. Axes: <span class="sw" style="background:var(--x)"></span>x right, <span class="sw" style="background:var(--z)"></span>z up, <span class="sw" style="background:var(--y)"></span>y into the screen. The robot stands on its base at the origin. In this part the rod is <b>L = 0.5 m</b> long and loads are in newtons (N).</p>
+</div></section>
+
+<section class="band" id="nota"><div class="wrap prose">
+<span class="num">notation</span>
+<h2>Symbols in this part</h2>
+<div class="scroll"><table><thead><tr><th>symbol</th><th>meaning</th><th>units</th></tr></thead><tbody>
+<tr><td>$X'$</td><td>rate of change along the rod, $dX/ds$ (never time; a time rate would be written $\dot X$)</td><td>per metre</td></tr>
+<tr><td><span class="sw" style="background:var(--vio)"></span>$\mathbf n(s)$</td><td><b>internal force</b> at the cut at $s$ (defined in 3.1), world components</td><td>N</td></tr>
+<tr><td><span class="sw" style="background:var(--acc)"></span>$\mathbf m(s)$</td><td><b>internal moment</b> at the cut at $s$, world components</td><td>N·m</td></tr>
+<tr><td>$\mathbf f(s)$</td><td><b>distributed force</b>: external force per metre of rod, e.g. weight</td><td>N/m</td></tr>
+<tr><td>$\mathbf l(s)$</td><td><b>distributed moment</b>: external moment per metre of rod</td><td>N·m/m</td></tr>
+<tr><td>$\mathbf F,\ \mathbf M$</td><td>a <b>point force</b> and a <b>point moment</b> applied at the tip</td><td>N, N·m</td></tr>
+<tr><td>$\mathbf n_b=\mathbf R^\top\mathbf n$, $\mathbf m_b=\mathbf R^\top\mathbf m$</td><td>the same vectors in the cross-section's own frame (body frame, Part 1b, 1.7)</td><td></td></tr>
+<tr><td>$w$</td><td>weight per metre of rod: $w=\rho A g$ (density × cross-section area × 9.81 m/s²)</td><td>N/m</td></tr></tbody></table></div>
+<p><b>Drawing conventions.</b> External loads are black arrows. The internal force is <span class="sw" style="background:var(--vio)"></span>purple, the internal moment <span class="sw" style="background:var(--acc)"></span>orange. In flat pictures a moment is a curved arrow; in 3D it is drawn as a vector with a <b>double arrowhead</b>, pointing along the axis it turns about (right-hand rule: thumb along the arrow, fingers curl the way it turns).</p>
+<div class="need">You need: <details><summary>moment of a force</summary><div class="ref">A force $\mathbf F$ applied at a point $\mathbf q$ turns things about a point $\mathbf o$ with the moment $(\mathbf q-\mathbf o)\times\mathbf F$ (lever arm × force). In the x–z plane the only component is about y: $M_y=a_zF_x-a_xF_z$ with $\mathbf a=\mathbf q-\mathbf o$; positive means clockwise on screen.</div></details><details><summary>equilibrium</summary><div class="ref">A body at rest has zero total force and zero total moment (about any point) acting on it.</div></details><details><summary>Newton's third law</summary><div class="ref">If A pushes on B with a force, B pushes on A with the opposite force.</div></details></div>
+</div></section>
+
+<!-- 3.1 -->
+<section class="band" id="s31"><div class="wrap prose">
+<span class="num">3.1</span>
+<h2>Cut the rod: the internal force and moment</h2>
+<p>Hold a ruler by one end and hang a weight on the other. The ruler does not fall apart, so every slice of it must be passing the load along to the next. To see that load, imagine sawing the rod at the label $s$ and ask what the tip-side part (labels greater than $s$) was doing to the base-side part (labels less than $s$) across the cut.</p>
+<p>Across the cut face the material pushes and pulls at many points. However complicated that pattern is, its total effect on the base-side part can be replaced by <b>one force acting at the centre of the cut plus one moment</b>. We name them</p>
+<div class="eqbox">\[\mathbf n(s)=\text{internal force},\qquad \mathbf m(s)=\text{internal moment}:\quad\text{what the tip side does to the base side across the cut at }s.\]</div>
+<p>By Newton's third law, the base side acts on the tip side with $-\mathbf n(s)$ and $-\mathbf m(s)$. (This sign convention follows Antman 2005 and most continuum-robot papers; always check it when reading a new paper.)</p>
+<p>Now use equilibrium on the <b>tip-side piece</b>, from $s$ to $L$. It feels the tip loads $\mathbf F,\mathbf M$, the distributed load along it, and $-\mathbf n(s)$, $-\mathbf m(s)$ from the cut. Total force zero and total moment about the cut point $\mathbf p(s)$ zero give</p>
+<div class="eqbox">\[\mathbf n(s)=\mathbf F+\int_s^L\mathbf f\,d\sigma,\qquad \mathbf m(s)=\mathbf M+\big(\mathbf p(L)-\mathbf p(s)\big)\times\mathbf F+\int_s^L\Big[\big(\mathbf p(\sigma)-\mathbf p(s)\big)\times\mathbf f(\sigma)+\mathbf l(\sigma)\Big]d\sigma .\]</div>
+<p>($\sigma$ runs over the labels of the tip-side piece.) In words: <b>the internal force at a cut is the sum of every external force beyond it, and the internal moment is the sum of their moments about the cut</b>. Two special cuts:</p>
+<ul>
+<li>At the tip, $s=L$, nothing lies beyond: $\mathbf n(L)=\mathbf F$, $\mathbf m(L)=\mathbf M$. These are the <b>tip boundary conditions</b>.</li>
+<li>At the base, $s=0$: $\mathbf n(0),\mathbf m(0)$ are what the whole robot does to its mount. The mount (or the base motor) must supply the opposite, $-\mathbf n(0),-\mathbf m(0)$.</li>
+</ul>
+<div class="rig"><h4>Saw the rod anywhere and balance the piece beyond the cut</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Default: a straight rod with a sideways tip force F<sub>x</sub> = 1 N and no weight. Drag <b>cut s</b> from the tip down to the base. The internal force stays (1, 0) N everywhere, but the moment grows linearly to <b>0.5 N·m</b> at the base: the lever arm grows.</li>
+<li>Set F<sub>x</sub> = 0 and F<sub>z</sub> = −2 N (pressing straight down on the tip). On a straight rod the moment is zero everywhere: a force along the rod has no lever arm. Now set <b>shape κ = 4</b>: the same force now makes a moment, because the bent rod moves the tip sideways.</li>
+<li>Set the force to zero and the <b>weight w = 3.4 N/m</b> (silicone, radius 1 cm). On the straight rod: only compression, growing toward the base (n<sub>z</sub> = −1.7 N at s = 0). Bend it (κ = 4) and the weight starts to make a moment too.</li>
+</ol><p class="then"><b>Then explore:</b> find a tip force that makes the base moment exactly zero on the bent rod (κ = 4). Where does the line of that force pass?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">The base moment is $(\mathbf p_{\text{tip}}-\mathbf p_{\text{base}})\times\mathbf F$, which vanishes when the force's line of action passes through the base. The tip of the $\kappa=4$ arc ($L=0.5$ m) is at (0.354, 0.227) m, so any force along that line works, for example $F_x=1$ N, $F_z=0.64$ N (pulling the tip straight away from the base) or the opposite (pushing straight toward it).</div></details></div>
+<div class="riggrid">
+<div><div class="fig tall" id="fCut"><canvas></canvas></div>
+<p class="key"><b>Key.</b> The rod is drawn in two pieces separated slightly at the cut, so you can see both sides. Black arrow at the tip = applied force $\mathbf F$. Small grey arrows = weight. On the base-side piece: <span class="sw" style="background:var(--vio)"></span>purple arrow = $\mathbf n(s)$ and <span class="sw" style="background:var(--acc)"></span>orange curved arrow = $\mathbf m(s)$ (clockwise = positive about y). On the tip-side piece: the opposite pair, $-\mathbf n(s)$ and $-\mathbf m(s)$, drawn faded. Force arrows: 6 cm per newton. Grey bar = base.</p></div>
+<div><div id="cCut"></div><div class="row"><button id="cutReset">Reset</button></div><div class="readout" id="oCut"></div></div></div>
+</div>
+<div class="q"><b>Pause and predict</b>A long soft arm held horizontally breaks under its own weight. Where does it break, and why there?
+<details><summary>Open the answer</summary><div class="a">At the base. Every cut carries the moment of all the weight beyond it, and the cut at the base has the most weight beyond it and the longest lever arms. For a uniform horizontal arm, $m=w(L-s)^2/2$: twice the length means four times the base moment. That is also why the base motor of a robot arm is the largest.</div></details></div>
+<p><b>An important honesty note.</b> In this part the rod's shape is <i>given</i>: we pretend it has already settled under the loads and only ask what forces hold it there. Finding the shape itself needs a link between moments and curvature, the material law of Part 4.</p>
+</div></section>
+
+<!-- 3.2 -->
+<section class="band" id="s32"><div class="wrap prose">
+<span class="num">3.2</span>
+<h2>The balance laws: equilibrium of a thin slice</h2>
+<div class="need">You need: <details><summary>derivative as a limit</summary><div class="ref">$X'(s)=\lim_{\Delta s\to0}\frac{X(s+\Delta s)-X(s)}{\Delta s}$.</div></details><details><summary>cut quantities (3.1)</summary><div class="ref">$\mathbf n(s),\mathbf m(s)$: what the tip side does to the base side across the cut.</div></details></div>
+<p>The formulas of 3.1 add up everything beyond a cut. The same physics can be written <b>locally</b>, as a rule for how $\mathbf n$ and $\mathbf m$ change from one slice to the next. Take a thin slice between the cuts at $s$ and $s+\Delta s$:</p>
+<div class="conv" style="grid-template-columns:220px minmax(0,1fr)">
+<svg viewBox="0 0 220 230" role="img" aria-label="free-body diagram of a thin slice of rod">
+<defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<rect x="70" y="80" width="80" height="70" rx="6" fill="var(--panel2)" stroke="var(--ink2)"/>
+<text x="158" y="86" font-size="12" fill="var(--ink2)" font-family="IBM Plex Sans">s+Δs</text><text x="158" y="152" font-size="12" fill="var(--ink2)" font-family="IBM Plex Sans">s</text>
+<line x1="110" y1="80" x2="150" y2="30" stroke="var(--vio)" stroke-width="3" marker-end="url(#ah2)"/><text x="152" y="28" font-size="13" fill="var(--vio)" font-family="IBM Plex Sans">n(s+Δs)</text>
+<line x1="110" y1="150" x2="72" y2="200" stroke="var(--vio)" stroke-width="3" marker-end="url(#ah2)" opacity=".75"/><text x="20" y="218" font-size="13" fill="var(--vio)" font-family="IBM Plex Sans">−n(s)</text>
+<line x1="110" y1="115" x2="110" y2="170" stroke="var(--ink)" stroke-width="2.5" marker-end="url(#ah2)"/><text x="116" y="182" font-size="13" fill="var(--ink)" font-family="IBM Plex Sans">f Δs</text>
+<path d="M88 62 A24 24 0 1 1 134 62" fill="none" stroke="var(--acc)" stroke-width="2.5" marker-end="url(#ah2)"/><text x="40" y="52" font-size="13" fill="var(--acc)" font-family="IBM Plex Sans">m(s+Δs)</text>
+<path d="M134 168 A24 24 0 1 1 88 168" fill="none" stroke="var(--acc)" stroke-width="2.5" marker-end="url(#ah2)" opacity=".75"/><text x="150" y="205" font-size="13" fill="var(--acc)" font-family="IBM Plex Sans">−m(s)</text>
+</svg>
+<div>
+<p style="margin-top:0">Forces on the slice: from the tip side across its top face, $\mathbf n(s+\Delta s)$; from the base side across its bottom face, $-\mathbf n(s)$; and the external load on it, $\mathbf f\,\Delta s$. They must sum to zero:</p>
+<p>$\mathbf n(s+\Delta s)-\mathbf n(s)+\mathbf f\,\Delta s=\mathbf 0$. Divide by $\Delta s$ and let it shrink.</p>
+<p style="margin-bottom:0">Moments about $\mathbf p(s)$: the two face moments, the external moment $\mathbf l\,\Delta s$, and the moment of the top-face force, whose lever arm is $\mathbf p(s+\Delta s)-\mathbf p(s)\approx\mathbf p'\Delta s$. (The moment of $\mathbf f\Delta s$ has a lever arm of order $\Delta s$ too, so it is of order $\Delta s^2$ and drops out.)</p>
+</div></div>
+<div class="eqbox">\[\boxed{\ \mathbf n'+\mathbf f=\mathbf 0,\qquad \mathbf m'+\mathbf p'\times\mathbf n+\mathbf l=\mathbf 0\ }\qquad\text{with }\ \mathbf n(L)=\mathbf F,\ \ \mathbf m(L)=\mathbf M .\]</div>
+<p>These are the <b>static balance laws of a rod</b>: three equations for force and three for moment, holding at every $s$. Read each term:</p>
+<ul>
+<li>$\mathbf n'=-\mathbf f$: the internal force changes only where external force is applied. With no distributed load, $\mathbf n$ is the same all along the rod (it equals the tip force).</li>
+<li>$\mathbf m'=-\mathbf p'\times\mathbf n-\mathbf l$: the internal moment changes for two reasons. Distributed moments $\mathbf l$ act directly. And the internal force, carried along a rod that points in the direction $\mathbf p'$, builds up moment at the rate $\mathbf p'\times\mathbf n$. Only the part of $\mathbf n$ <i>across</i> the rod does this; force along the rod has no lever arm.</li>
+<li>Integrating these laws from the tip ($s=L$) down to the base reproduces exactly the "add up everything beyond the cut" formulas of 3.1.</li>
+</ul>
+<div class="rig"><h4>Integrate the balance laws from the tip</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Press <b>arc</b> with the default tip force F<sub>x</sub> = 1 N. The plot shows n<sub>x</sub> flat at 1 N (no distributed load, so n does not change), while m<sub>y</sub> grows from 0 at the tip toward the base.</li>
+<li>Drag <b>station s</b>. The readout compares the integrated value with the cut-and-add formula of 3.1: they agree to many digits.</li>
+<li>Add the weight <b>w = 3.4 N/m</b>. Now n<sub>z</sub> slopes down toward the base (the slope is −w: each metre adds 3.4 N of weight to carry), and m<sub>y</sub> curves.</li>
+<li>Set everything to zero except the <b>tip moment M = 0.2 N·m</b>. The moment is the same at every station: with no force, nothing changes it along the rod.</li>
+</ol><p class="then"><b>Then explore:</b> on the S-shape, find a tip force for which m<sub>y</sub> changes sign along the rod. Where would a rod with such a moment bend which way?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">For a tip force, $m_y(s)$ is the force times its lever arm about the station, so it changes sign where the force's line of action crosses the rod. Choose a force whose line passes through the middle of the S (roughly along the line joining base and tip). An elastic rod with that moment would bend toward +x where $m_y>0$ and toward −x where $m_y<0$, with an inflection where the line crosses.</div></details></div>
+<div class="riggrid">
+<div><div class="fig" id="fBal"><canvas></canvas></div><div class="fig short" id="fBalPlot" style="margin-top:8px"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Upper: the given rod shape; its shading darkens with the size of the internal moment |m<sub>y</sub>|; <span class="sw" style="background:var(--vio)"></span>purple arrows = internal force $\mathbf n$ at eight stations (6 cm per N); black arrow = tip force; grey arrows = weight; <span class="sw" style="background:var(--x)"></span>red dot = your station. Lower plot, against $s$: <span class="sw" style="background:var(--x)"></span>n<sub>x</sub> (N), <span class="sw" style="background:var(--z)"></span>n<sub>z</sub> (N), <span class="sw" style="background:var(--y)"></span>m<sub>y</sub> (N·m), coloured like the axes they belong to; dashed red line = your station.</p></div>
+<div><div id="cBal"></div>
+<div class="row"><span class="lab">shape:</span><button data-bp="straight">straight</button><button data-bp="arc">arc</button><button data-bp="S">S-shape</button><button data-bp="hook">hook</button></div>
+<div class="readout" id="oBal"></div></div></div>
+</div>
+<div class="q"><b>Pause and predict</b>A rod carries only a tip force (no weight, no tip moment). At which cut is the internal moment zero?
+<details><summary>Open the answer</summary><div class="a">At every point where the line of action of $\mathbf F$ passes through the centreline, since there $(\mathbf p(L)-\mathbf p(s))\times\mathbf F=\mathbf 0$. On a straight rod pressed along its axis that is every point; on a bent rod it is only where the force's line crosses the rod (and always at the tip itself).</div></details></div>
+</div></section>
+
+<!-- 3.3 -->
+<section class="band" id="s33"><div class="wrap prose">
+<span class="num">3.3</span>
+<h2>What a cross-section feels: axial force, shear force, bending and torsion</h2>
+<div class="need">You need: <details><summary>body-frame components (Part 1b, 1.7)</summary><div class="ref">$\mathbf a_b=\mathbf R^\top\mathbf a$: the components of $\mathbf a$ along $\mathbf d_1,\mathbf d_2,\mathbf d_3$, i.e. $a_{b,i}=\mathbf d_i\cdot\mathbf a$.</div></details><details><summary>strains (Part 2)</summary><div class="ref">$v_1,v_2$ shear, $v_3$ stretch, $u_1,u_2$ bending, $u_3$ twist.</div></details></div>
+<p>World components such as $n_x$ say little about what the material experiences. The cross-section cares about loads <b>relative to itself</b>, so we write $\mathbf n$ and $\mathbf m$ in the directors: $\mathbf n_b=\mathbf R^\top\mathbf n$ and $\mathbf m_b=\mathbf R^\top\mathbf m$. Each of the six components has a name and, as Part 2 hinted, a partner strain:</p>
+<div class="scroll"><table><thead><tr><th>component</th><th>name</th><th>what it does to the cross-section</th><th>strain it produces (Part 2)</th></tr></thead><tbody>
+<tr><td>$n_{b3}=\mathbf d_3\cdot\mathbf n$</td><td><b>axial force</b> (tension if positive, compression if negative)</td><td>pulls it away from, or pushes it into, its neighbour</td><td>stretch $v_3$</td></tr>
+<tr><td>$n_{b1},\ n_{b2}$</td><td><b>shear forces</b></td><td>slides it sideways relative to its neighbour</td><td>shear $v_1,v_2$</td></tr>
+<tr><td>$m_{b1},\ m_{b2}$</td><td><b>bending moments</b></td><td>tilts it relative to its neighbour</td><td>bending $u_1,u_2$</td></tr>
+<tr><td>$m_{b3}=\mathbf d_3\cdot\mathbf m$</td><td><b>torsion</b> (twisting moment)</td><td>spins it about the rod's axis</td><td>twist $u_3$</td></tr></tbody></table></div>
+<p>That pairing is exactly what Part 4 makes quantitative: each strain is resisted by its own stiffness.</p>
+<div class="rig"><h4>Decompose the internal loads at any cross-section (drag to rotate)</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Default: an arc in the x–z plane with a tip force <b>F<sub>x</sub> = 1 N</b>. Move <b>station s</b> to 0. Near the base the section is nearly horizontal, so the 1 N sideways force is mostly <b>shear</b> (dashed purple), and the moment is a pure <b>bending</b> moment about $\mathbf d_2$.</li>
+<li>Move the station toward the tip. As the rod turns, the same world force becomes partly <b>axial</b> (solid purple): the readout's n<sub>b3</sub> grows while n<sub>b1</sub> shrinks.</li>
+<li>Set F<sub>x</sub> = 0 and <b>F<sub>y</sub> = 1 N</b> (into the screen, out of the bending plane). Now the section also feels <b>torsion</b> m<sub>b3</sub> (dashed orange), because the force acts on a lever arm that is not along the axis of this section.</li>
+<li>Set everything to zero except the <b>tip moment M<sub>z</sub></b>. On a straight rod (κ = 0) this is pure torsion everywhere.</li>
+</ol><p class="then"><b>Then explore:</b> with κ = 6 and F<sub>y</sub> = 1 N, find the station where torsion is largest.</p><details class="ans"><summary>Show a worked answer</summary><div class="a">The torsion is $m_{b3}=\mathbf d_3\cdot\big((\mathbf p_{\text{tip}}-\mathbf p)\times\mathbf F\big)$; with $\mathbf F=(0,1,0)$ N this is $\Delta x\cos\theta-\Delta z\sin\theta$. For $\kappa=6$ ($L=0.5$ m, a 172° bend) it is largest at the base, $s=0$, about 0.33 N·m: there the section's axis is vertical while the tip is 0.33 m away sideways, the longest lever arm about that axis.</div></details></div>
+<div class="riggrid">
+<div><div class="fig tall" id="fBody"><canvas></canvas><span class="hint">drag to rotate</span></div>
+<p class="key"><b>Key.</b> Black = centreline; grey rings = cross-sections; shaded disc = the section at your station, with its directors <span class="sw" style="background:var(--x)"></span>$\mathbf d_1$ <span class="sw" style="background:var(--y)"></span>$\mathbf d_2$ <span class="sw" style="background:var(--z)"></span>$\mathbf d_3$ (thin). <span class="sw" style="background:var(--vio)"></span>purple single-headed arrows = internal force: solid = axial part $n_{b3}\mathbf d_3$, dashed = shear part $n_{b1}\mathbf d_1+n_{b2}\mathbf d_2$. <span class="sw" style="background:var(--acc)"></span>orange double-headed arrows = internal moment (right-hand rule): solid = bending part, dashed = torsion part. Black arrows at the tip = applied force (single head) and moment (double head). Grey bar = base.</p></div>
+<div><div id="cBody"></div><div class="readout" id="oBody"></div></div></div>
+</div>
+</div></section>
+
+<!-- 3.4 -->
+<section class="band" id="s34"><div class="wrap prose">
+<span class="num">3.4</span>
+<h2>Load patterns: why constant curvature works for tendons but not for gravity</h2>
+<p>Here is a preview of Part 4 that explains a lot already. For an elastic rod, the bending strain is proportional to the bending moment: $u_2=m_{b2}/(EI)$, where $EI$ is the bending stiffness (Part 2, 2.4). So <b>the shape of the moment profile is the shape of the curvature profile</b>. A uniform rod has constant curvature exactly where its bending moment is constant.</p>
+<p>Which loads give a constant moment? The experiment uses a straight arm (as for small deflections) tilted by an angle α from vertical.</p>
+<div class="rig"><h4>Bending moment along an arm for three kinds of load</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Set <b>α = 90°</b> (horizontal) with only <b>own weight</b> on. The bending moment is <b>quadratic</b>: zero at the tip, 0.42 N·m at the base (w L²/2 with w = 3.4 N/m). An elastic arm would curve much more near the base: not an arc.</li>
+<li>Switch to only the <b>tip payload</b> (1 N). The moment is <b>linear</b>, P·(L − s), reaching 0.5 N·m at the base. Again not an arc.</li>
+<li>Switch to only the <b>tip moment</b> (0.2 N·m). The moment is <b>constant</b>: an elastic rod would bend into a perfect arc.</li>
+<li>Back to own weight only, set <b>α = 0°</b> (pointing straight up). No bending at all, only compression: the axial force reaches −1.7 N at the base.</li>
+</ol><p class="then"><b>Then explore:</b> turn on all three and find the tilt at which the base moment is zero. (Negative α leans the arm toward −x.)</p><details class="ans"><summary>Show a worked answer</summary><div class="a">The base moment is $M+(\tfrac12wL^2+PL)\sin\alpha=0.2+0.925\sin\alpha$ N·m. It is zero when $\sin\alpha=-0.216$, so $\alpha\approx-12.5°$: lean the arm 12.5° toward −x, and the weight and payload moments cancel the tip moment at the base.</div></details></div>
+<div class="riggrid">
+<div><div class="fig" id="fProf"><canvas></canvas></div><div class="fig short" id="fProfPlot" style="margin-top:8px"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Upper: the arm (assumed straight, L = 0.5 m) tilted by α from vertical, positive toward +x; shading darkens with |bending moment|. Black arrows = the loads that are switched on: grey small arrows = own weight, black at the tip = payload P (downward), black curved arrow = tip moment M. Lower plot, against $s$: <span class="sw" style="background:var(--y)"></span>bending moment $m_{b2}$ (N·m) and <span class="sw" style="background:var(--z)"></span>axial force $n_{b3}$ (N, negative = compression).</p></div>
+<div><div id="cProf"></div>
+<div class="row"><label class="row" style="margin:0"><input type="checkbox" id="prW" checked> own weight w = 3.4 N/m</label></div>
+<div class="row"><label class="row" style="margin:0"><input type="checkbox" id="prP"> tip payload P = 1 N</label></div>
+<div class="row"><label class="row" style="margin:0"><input type="checkbox" id="prM"> tip moment M = 0.2 N·m</label></div>
+<div class="readout" id="oProf"></div></div></div>
+</div>
+<p><b>Why tendons give arcs.</b> A tendon anchored at the tip of a segment and running parallel to the backbone pulls on the backbone only through its anchor (and its guides). Without external loads, the result is a bending moment that is the same all along the segment, so the segment bends into an arc. This is the mechanical reason behind the constant-curvature model of tendon-driven robots (Webster &amp; Jones 2010; Rucker &amp; Webster 2011); Part 6 derives it. Gravity, payloads and contact add moments that vary along the body, which is why the constant-curvature assumption degrades for long, heavy or loaded soft arms (Part 1b, 1.9).</p>
+</div></section>
+
+<!-- 3.5 -->
+<section class="band" id="s35"><div class="wrap prose">
+<span class="num">3.5</span>
+<h2>What is still missing: counting equations and unknowns</h2>
+<p>Collect what we have for a rod in equilibrium. The unknown functions of $s$ are the shape $\mathbf p$ (3 numbers), the orientation $\mathbf R$ (3 independent numbers: three angles), the internal loads $\mathbf n,\mathbf m$ (6), and the strains $\mathbf v,\mathbf u$ (6): 18 in all. The equations are:</p>
+<div class="scroll"><table><thead><tr><th>equations</th><th>from</th><th>how many</th></tr></thead><tbody>
+<tr><td>$\mathbf p'=\mathbf R\mathbf v,\quad \mathbf R'=\mathbf R\hat{\mathbf u}$</td><td>geometry (Parts 1–2)</td><td>3 + 3</td></tr>
+<tr><td>$\mathbf n'+\mathbf f=\mathbf 0,\quad \mathbf m'+\mathbf p'\times\mathbf n+\mathbf l=\mathbf 0$</td><td>equilibrium (this part)</td><td>3 + 3</td></tr>
+<tr><td>a link between the loads $(\mathbf n_b,\mathbf m_b)$ and the strains $(\mathbf v-\mathbf v^*,\ \mathbf u-\mathbf u^*)$</td><td><b>the material law (Part 4)</b></td><td>6</td></tr></tbody></table></div>
+<p>Geometry and equilibrium give 12 equations for 18 unknowns; they do not care what the rod is made of. A steel rod and a silicone rod with the same shape and loads have the same $\mathbf n$ and $\mathbf m$ but would settle into different shapes. The missing six equations say how stiff the material is: that is Part 4. With them, Part 5 assembles the full <b>Cosserat rod</b> model.</p>
+<div class="q"><b>Pause and predict</b>At the base we know the position and orientation, $\mathbf p(0)$ and $\mathbf R(0)$. At the tip we know the loads, $\mathbf n(L)$ and $\mathbf m(L)$. Can we simply integrate all the equations from the base?
+<details><summary>Open the answer</summary><div class="a">Not directly: to start at the base we would also need $\mathbf n(0)$ and $\mathbf m(0)$, which we only know after solving. Half the information sits at each end. This is a <b>boundary value problem</b>. The standard fix is to guess $\mathbf n(0),\mathbf m(0)$, integrate to the tip, compare with the known tip loads, and correct the guess: the <b>shooting method</b> of Part 5.</div></details></div>
+</div></section>
+
+<section class="band" id="robot"><div class="wrap prose">
+<div class="robotbox"><b>Course robot</b>
+<p>Cut the course robot and its tendon together (as Part 6 will do carefully). A tendon pulled with $T=2.89$ N at $r_d=8$ mm from the axis gives a bending moment $m=T\,r_d=0.0231$ N·m, the same at every station, plus a compression of 2.89 N along the wire: a constant moment, so a constant curvature (3.4).</p>
+<p>Now mount the robot sideways (pointing along +x) without pulling. Its weight bends it: the wire contributes $\tfrac12\rho Ag L^2=0.0010$ N·m at the base and the ten disks $\sum m_d g\,s_k=0.0086$ N·m, a total of 0.0096 N·m, 42% of the tendon's moment. Because this moment grows toward the base, gravity alone does not give an arc, and the tendon-plus-gravity robot is no longer constant-curvature.</p>
+</div>
+</div></section>
+
+<section class="band" id="ex"><div class="wrap prose">
+<h2>Exercises</h2>
+<div class="exlist"><ol><li>Course robot mounted horizontally, with a 5 g payload at its tip. What is the bending moment at the base?<details><summary>Show the solution</summary><div class="a">The weight of the robot gives 0.0096 N·m (Course robot box); the payload adds $0.005\times9.81\times0.2=0.0098$ N·m, a total of 0.0194 N·m, more than three-quarters of the tendon moment needed for a 90° bend (0.023 N·m).</div></details></li><li>A straight rod of length 0.5 m stands along z with a tip force $\mathbf F=(1,0,-2)$ N. Find $\mathbf n(0)$ and $\mathbf m(0)$.<details><summary>Show the solution</summary><div class="a">$\mathbf n(0)=\mathbf F=(1,0,-2)$ N. $\mathbf m(0)=(\mathbf p_{\text{tip}}-\mathbf 0)\times\mathbf F=(0,0,0.5)\times(1,0,-2)=(0,0.5,0)$ N·m: a moment about y from the sideways component only; the axial component has no lever arm.</div></details></li><li>Derive $\mathbf n'+\mathbf f=\mathbf 0$ by balancing the forces on a slice from $s$ to $s+ds$.<details><summary>Show the solution</summary><div class="a">The slice is pulled by $\mathbf n(s+ds)$ from beyond and by $-\mathbf n(s)$ from behind, and carries the load $\mathbf f\,ds$. Their sum is zero: $\mathbf n(s+ds)-\mathbf n(s)+\mathbf f\,ds=\mathbf 0$; divide by $ds$ and let it shrink.</div></details></li></ol></div>
+</div></section>
+
+<section class="band" id="sum"><div class="wrap prose">
+<h2>Part 3 in five lines</h2>
+<ol>
+<li>Cut the rod at $s$: the tip side acts on the base side with one force $\mathbf n(s)$ and one moment $\mathbf m(s)$; the base side acts back with the opposites.</li>
+<li>Internal force = sum of all external forces beyond the cut; internal moment = sum of their moments about the cut. At the tip, $\mathbf n(L)=\mathbf F$, $\mathbf m(L)=\mathbf M$.</li>
+<li>The same physics, slice by slice: $\mathbf n'+\mathbf f=\mathbf 0$ and $\mathbf m'+\mathbf p'\times\mathbf n+\mathbf l=\mathbf 0$.</li>
+<li>In the section's own frame, the six components are axial force, two shear forces, two bending moments and torsion, each partnered with one strain of Part 2.</li>
+<li>Weight gives quadratic moments, a tip force linear ones, a tip moment (or a straight tendon) constant ones; only the last gives constant curvature. Statics still needs a material law to decide the shape.</li>
+</ol>
+<p><b>Explore further in Python.</b> Every computation of this part is in the companion Jupyter notebook, <a href="rods_python_examples.ipynb" download>rods_python_examples.ipynb</a>, under "Part 3". Open it in Jupyter, VS Code or Google Colab, change the numbers, and take the models beyond what the sliders allow.</p>
+<p><b>Next, Part 4:</b> the material law. How stiff is a rod in stretch, shear, bending and twist, and where do $EA$, $GA$, $EI$ and $GJ$ come from?</p>
+<h3>References for Part 3</h3>
+<ul class="small">
+<li>Antman, S. S. (2005). <i>Nonlinear Problems of Elasticity</i>, 2nd ed. Springer.</li>
+<li>Gere, J. M., &amp; Goodno, B. J. (2013). <i>Mechanics of Materials</i>, 8th ed. Cengage Learning.</li>
+<li>Rucker, D. C., &amp; Webster, R. J. (2011). Statics and dynamics of continuum robots with general tendon routing and external loading. <i>IEEE Transactions on Robotics</i> 27(6), 1033–1044.</li>
+<li>Webster, R. J., &amp; Jones, B. A. (2010). Design and kinematic modeling of constant curvature continuum robots: a review. <i>International Journal of Robotics Research</i> 29(13), 1661–1683.</li>
+<li>Till, J., Aloi, V., &amp; Rucker, C. (2019). Real-time dynamics of soft and continuum robots based on Cosserat rod models. <i>International Journal of Robotics Research</i> 38(6), 723–746.</li>
+</ul>
+<footer><p>© 2026 Suraj Borate and Madhu Vadali. Authors: Suraj Borate, Madhu Vadali, Claude.</p><p>Every interactive figure is computed live in your browser. Each was checked against exact formulas before publishing. The same computations are available in Python in the companion notebook.</p></footer>
+</div></section>
+</main>
+<script>{
+// ===== math core (no DOM) =====
+const M = (() => {
+  const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, k) => a.map(v => v * k);
+  const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), norm = a => Math.sqrt(dot(a, a));
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = a => { const n = norm(a); return n > 1e-300 ? mul(a, 1 / n) : a.slice(); };
+  const I3 = () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const mm = (A, B) => A.map((r, i) => B[0].map((_, j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+  const mv = (A, v) => A.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+  const T = A => A[0].map((_, j) => A.map(r => r[j]));
+  const hat = u => [[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]];
+  const det = A => A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+  const Rx = a => { const c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, -s], [0, s, c]]; };
+  const Ry = a => { const c = Math.cos(a), s = Math.sin(a); return [[c, 0, s], [0, 1, 0], [-s, 0, c]]; };
+  const Rz = a => { const c = Math.cos(a), s = Math.sin(a); return [[c, -s, 0], [s, c, 0], [0, 0, 1]]; };
+  const col = (A, j) => [A[0][j], A[1][j], A[2][j]];
+  // exact step of p' = R e3, R' = R hat(u) for constant u over length h (exponential map of SE(3))
+  function stepSE3(R, p, u, h, v = [0, 0, 1]) {
+    const w = mul(u, h), th = norm(w), W = hat(w), W2 = mm(W, W);
+    let A, B, C;
+    if (th < 1e-8) { A = 1 - th * th / 6; B = 0.5 - th * th / 24; C = 1 / 6 - th * th / 120; }
+    else { A = Math.sin(th) / th; B = (1 - Math.cos(th)) / (th * th); C = (th - Math.sin(th)) / (th * th * th); }
+    const E = I3().map((r, i) => r.map((v, j) => v + A * W[i][j] + B * W2[i][j]));     // Rodrigues: exp(W)
+    const V = I3().map((r, i) => r.map((v, j) => v + B * W[i][j] + C * W2[i][j]));
+    const dp = mv(R, mv(V, mul(v, h)));
+    return [mm(R, E), add(p, dp)];
+  }
+  // integrate a rod from body curvature u(s) (midpoint value per step); returns arrays of s, p, R
+  function rodFromU(uFun, L, N) {
+    let R = I3(), p = [0, 0, 0]; const S = [0], P = [p], RR = [R], h = L / N;
+    for (let i = 0; i < N; i++) { [R, p] = stepSE3(R, p, uFun((i + 0.5) * h), h); S.push((i + 1) * h); P.push(p); RR.push(R); }
+    return { S, P, R: RR };
+  }
+  // integrate a rod from body strains: u(s) angular, v(s) linear (p' = R v, R' = R hat(u)); vFun optional
+  function rodFromUV(uFun, vFun, L, N, R0, p0) {
+    let R = R0 || I3(), p = p0 || [0, 0, 0]; const S = [0], P = [p], RR = [R], h = L / N;
+    for (let i = 0; i < N; i++) { const s = (i + 0.5) * h; [R, p] = stepSE3(R, p, uFun(s), h, vFun ? vFun(s) : [0, 0, 1]); S.push((i + 1) * h); P.push(p); RR.push(R); }
+    return { S, P, R: RR };
+  }
+  // plane curve in the x-z plane from curvature k(s): theta from +z toward +x, x' = sin(theta), z' = cos(theta)
+  function planeFromKappa(kFun, L, N) {
+    let x = 0, z = 0, th = 0; const out = [{ s: 0, x, z, th, k: kFun(0) }], h = L / N;
+    for (let i = 0; i < N; i++) {
+      const s0 = i * h, k0 = kFun(s0), km = kFun(s0 + h / 2), k1 = kFun(s0 + h);
+      const thm = th + h / 2 * (k0 + km) / 2, th1 = th + h * (k0 + 4 * km + k1) / 6;   // Simpson for theta
+      x += h / 6 * (Math.sin(th) + 4 * Math.sin(thm) + Math.sin(th1)); z += h / 6 * (Math.cos(th) + 4 * Math.cos(thm) + Math.cos(th1));
+      th = th1; out.push({ s: s0 + h, x, z, th, k: k1 });
+    }
+    return out;
+  }
+  // curvature and torsion of a sampled 3D curve by central differences
+  function kappaTau(P, h, i) {
+    const d1 = mul(sub(P[i + 1], P[i - 1]), 1 / (2 * h));
+    const d2 = mul(add(sub(P[i + 1], mul(P[i], 2)), P[i - 1]), 1 / (h * h));
+    const d3 = mul(add(sub(sub(P[i + 2], mul(P[i + 1], 2)), P[i - 2]), mul(P[i - 1], 2)), 1 / (2 * h * h * h));
+    const c = cross(d1, d2), nc = norm(c);
+    return { k: nc / Math.pow(norm(d1), 3), t: nc > 1e-12 ? dot(c, d3) / (nc * nc) : 0 };
+  }
+  return { add, sub, mul, dot, norm, cross, unit, I3, mm, mv, T, hat, det, Rx, Ry, Rz, col, stepSE3, rodFromU, rodFromUV, planeFromKappa, kappaTau };
+})();
+if (typeof module !== 'undefined') module.exports = M;
+// ===== UI helpers =====
+const $ = id => document.getElementById(id);
+const DEG = 180 / Math.PI;
+const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
+const C = {};
+function readC() { for (const n of ['ink', 'ink2', 'rule', 'panel', 'panel2', 'bg', 'x', 'y', 'z', 'acc', 'vio', 'curve', 'lookr']) { probe.style.color = `var(--${n})`; C[n] = getComputedStyle(probe).color; } }
+readC();
+const REDRAW = [];
+const redrawAll = () => { readC(); REDRAW.forEach(f => { try { f(); } catch (e) { console.error(e); } }); };
+new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const alpha = (col, a) => col.replace('rgb(', 'rgba(').replace(')', `,${a})`);
+const fmt = (v, d = 3) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d);
+
+function canv(fig) {
+  const cv = fig.querySelector('canvas'), r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
+  const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+  if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d; }
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  return { g, W, H, cv };
+}
+function onResize(fig, draw) { new ResizeObserver(() => draw()).observe(fig); REDRAW.push(draw); }
+
+// 2D world (x right, z up) -> screen, keeping aspect ratio
+function view2d(W, H, b, pad = 28) {
+  const k = Math.min((W - 2 * pad) / (b.x1 - b.x0), (H - 2 * pad) / (b.z1 - b.z0));
+  const ox = W / 2 - k * (b.x0 + b.x1) / 2, oy = H / 2 + k * (b.z0 + b.z1) / 2;
+  return { k, S: (x, z) => [ox + k * x, oy - k * z], inv: (px, py) => [(px - ox) / k, (oy - py) / k] };
+}
+function arrow(g, p0, p1, col, w = 2.5, hs = 9, dash) {
+  const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy); if (L < 1e-6) return;
+  const ux = dx / L, uy = dy / L, h = Math.min(hs, L * 0.45);
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = w; g.setLineDash(dash || []);
+  g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0] - ux * h * 0.7, p1[1] - uy * h * 0.7); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p1[0] - ux * h - uy * h * 0.5, p1[1] - uy * h + ux * h * 0.5); g.lineTo(p1[0] - ux * h + uy * h * 0.5, p1[1] - uy * h - ux * h * 0.5); g.closePath(); g.fill();
+}
+function poly(g, pts, col, w = 2, dash) { if (!pts.length) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]); }
+function dotP(g, p, r, col) { g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], r, 0, 2 * Math.PI); g.fill(); }
+function label(g, txt, p, col, size = 13, align = 'left') { g.fillStyle = col; g.font = `${size}px "IBM Plex Sans", system-ui, sans-serif`; g.textAlign = align; g.fillText(txt, p[0], p[1]); g.textAlign = 'left'; }
+function badge2d(g, W, H) {
+  const o = [16, H - 14];
+  arrow(g, o, [o[0] + 30, o[1]], C.x, 2, 6); arrow(g, o, [o[0], o[1] - 30], C.z, 2, 6);
+  label(g, 'x', [o[0] + 33, o[1] + 4], C.x, 12); label(g, 'z', [o[0] - 4, o[1] - 34], C.z, 12);
+  g.strokeStyle = C.y; g.lineWidth = 1.4; g.beginPath(); g.arc(o[0], o[1], 4.5, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(o[0] - 3, o[1] - 3); g.lineTo(o[0] + 3, o[1] + 3); g.moveTo(o[0] + 3, o[1] - 3); g.lineTo(o[0] - 3, o[1] + 3); g.stroke();
+}
+
+// 3D orthographic view: at yaw = pitch = 0 we look along +y (x right, z up), as in 2D
+class View3D {
+  constructor(fig, draw, yaw = -0.55, pitch = 0.32) {
+    this.yaw = yaw; this.pitch = pitch; this.fig = fig; this.draw = draw;
+    const cv = fig.querySelector('canvas'); let d = null;
+    cv.addEventListener('pointerdown', e => { d = [e.clientX, e.clientY, this.yaw, this.pitch]; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!d) return; this.yaw = d[2] - (e.clientX - d[0]) * 0.01; this.pitch = Math.max(-1.45, Math.min(1.45, d[3] + (e.clientY - d[1]) * 0.01)); draw(); });
+    cv.addEventListener('pointerup', () => d = null); cv.addEventListener('pointercancel', () => d = null);
+    onResize(fig, draw);
+  }
+  rot(p) { const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    const x1 = p[0] * cy + p[1] * sy, y1 = -p[0] * sy + p[1] * cy; return [x1, y1 * sp + p[2] * cp, y1 * cp - p[2] * sp]; }
+  frame(W, H, center, radius) { this.W = W; this.H = H; this.c = center; this.k = Math.min(W, H) * 0.42 / radius; }
+  P(p) { const q = this.rot(M.sub(p, this.c)); return [this.W / 2 + this.k * q[0], this.H / 2 - this.k * q[1], q[2]]; }
+  badge(g) {
+    const o = [34, this.H - 34];
+    [[1, 0, 0, C.x, 'x'], [0, 1, 0, C.y, 'y'], [0, 0, 1, C.z, 'z']].forEach(([a, b, c, col, n]) => {
+      const q = this.rot([a, b, c]); const e = [o[0] + 24 * q[0], o[1] - 24 * q[1]]; arrow(g, o, e, col, 2, 6); label(g, n, [e[0] + 3, e[1] - 2], col, 12);
+    });
+  }
+}
+function bounds(P) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; P.forEach(p => p.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }));
+  const c = lo.map((v, i) => (v + hi[i]) / 2); const r = Math.max(0.05, ...hi.map((v, i) => (v - lo[i]) / 2)); return { c, r: r * 1.15 }; }
+
+// a simple line chart on a canvas; series: [{x:[],y:[],col,w}], cursor x, labels
+function chart(fig, o) {
+  const { g, W, H } = canv(fig); const m = { l: 52, r: 12, t: 12, b: 30 };
+  const xs = o.series.flatMap(s => s.x), ys = o.series.flatMap(s => s.y).filter(isFinite);
+  let x0 = o.x0 ?? Math.min(...xs), x1 = o.x1 ?? Math.max(...xs), y0 = o.y0 ?? Math.min(0, ...ys), y1 = o.y1 ?? Math.max(...ys);
+  if (o.logy) { y0 = Math.log10(Math.max(o.y0 ?? Math.min(...ys), 1e-300)); y1 = Math.log10(Math.max(...ys)); y0 = Math.floor(y0); y1 = Math.ceil(y1); }
+  if (y1 - y0 < 1e-9) { y1 += 1; y0 -= 1; }
+  const tx = o.logx ? Math.log10 : (v => v); const X0 = tx(x0), X1 = tx(x1);
+  const X = v => m.l + (tx(v) - X0) / (X1 - X0) * (W - m.l - m.r), Y = v => H - m.b - ((o.logy ? Math.log10(Math.max(v, 1e-300)) : v) - y0) / (y1 - y0) * (H - m.t - m.b);
+  g.font = '11.5px "IBM Plex Sans", sans-serif'; g.fillStyle = C.ink2; g.strokeStyle = C.rule; g.lineWidth = 1;
+  const ticks = o.logy ? Array.from({ length: y1 - y0 + 1 }, (_, i) => 10 ** (y0 + i)) : niceTicks(y0, y1, 4);
+  ticks.forEach(v => { const yy = Y(v); g.beginPath(); g.moveTo(m.l, yy); g.lineTo(W - m.r, yy); g.stroke(); g.textAlign = 'right'; g.fillText(o.logy ? '1e' + Math.round(Math.log10(v)) : +v.toFixed(3), m.l - 5, yy + 4); });
+  (o.xticks || niceTicks(x0, x1, 5)).forEach(v => { g.textAlign = 'center'; g.fillText(+v.toFixed(3), X(v), H - m.b + 15); });
+  g.textAlign = 'center'; g.fillText(o.xlabel || '', (m.l + W - m.r) / 2, H - 2);
+  g.save(); g.translate(12, (m.t + H - m.b) / 2); g.rotate(-Math.PI / 2); g.fillText(o.ylabel || '', 0, 0); g.restore(); g.textAlign = 'left';
+  if (!o.logy && y0 < 0 && y1 > 0) { g.strokeStyle = C.ink2; g.beginPath(); g.moveTo(m.l, Y(0)); g.lineTo(W - m.r, Y(0)); g.stroke(); }
+  for (const s of o.series) { if (!s.noline) poly(g, s.x.map((x, i) => [X(x), Y(s.y[i])]).filter(p => isFinite(p[1])), s.col, s.w || 2, s.dash); if (s.marks) s.x.forEach((x, i) => dotP(g, [X(x), Y(s.y[i])], 3.5, s.col)); }
+  if (o.cursor != null) { g.strokeStyle = C.x; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(o.cursor), m.t); g.lineTo(X(o.cursor), H - m.b); g.stroke(); g.setLineDash([]); if (o.cursorY != null) dotP(g, [X(o.cursor), Y(o.cursorY)], 5, C.x); }
+}
+function niceTicks(a, b, n) { const r = (b - a) / n, p = 10 ** Math.floor(Math.log10(r || 1)), f = r / p, st = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9 * st; v += st) out.push(+v.toFixed(10)); return out; }
+
+function slider(host, o) {
+  const row = document.createElement('div'); row.className = 'ctl';
+  row.innerHTML = `<label for="${o.id}">${o.label}</label><input type="range" id="${o.id}" min="${o.min}" max="${o.max}" step="${o.step}" value="${o.value}"><output for="${o.id}"></output>`;
+  host.appendChild(row);
+  const inp = row.querySelector('input'), out = row.querySelector('output');
+  const show = () => out.textContent = o.fmt ? o.fmt(+inp.value) : inp.value;
+  inp.addEventListener('input', () => { show(); o.on && o.on(+inp.value); }); show();
+  return { get v() { return +inp.value; }, set(x) { inp.value = x; show(); }, row, inp };
+}
+// play / pause animation helper: f(progress 0..1) is called each frame
+function player(btn, dur, f, done) {
+  let raf = 0, t0 = 0, running = false, prog = 0;
+  const stop = () => { running = false; cancelAnimationFrame(raf); btn.textContent = '▶ ' + (btn.dataset.lab || 'Play'); };
+  btn.dataset.lab = btn.textContent.replace('▶ ', '');
+  const tick = now => { prog = Math.max(0, Math.min(1, (now - t0) / dur)); f(prog); if (prog < 1 && running) raf = requestAnimationFrame(tick); else { stop(); done && done(); } };
+  btn.addEventListener('click', () => {
+    if (running) { stop(); return; }
+    running = true; btn.textContent = '❚❚ Pause'; t0 = performance.now() - (prog >= 1 ? 0 : prog * dur); if (prog >= 1) prog = 0; raf = requestAnimationFrame(tick);
+  });
+  return { stop, reset() { stop(); prog = 0; } };
+}
+
+// ===== in-browser Python (Pyodide), loaded on first Run =====
+const PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/';
+let pyReady = null;
+function getPy(status) {
+  if (!pyReady) pyReady = (async () => {
+    status('downloading Python (first run only, about 20 MB)…');
+    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = PYODIDE_URL + 'pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not load Pyodide')); document.head.appendChild(s); });
+    const py = await loadPyodide({ indexURL: PYODIDE_URL });
+    status('loading numpy and matplotlib…');
+    await py.loadPackage(['numpy', 'matplotlib'], { messageCallback: () => {} });
+    await py.runPythonAsync(`
+import io, base64, warnings
+warnings.filterwarnings('ignore')
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+plt.show = lambda *a, **k: None
+def _grab_figures():
+    out = []
+    for n in plt.get_fignums():
+        b = io.BytesIO(); plt.figure(n).savefig(b, format='png', dpi=90, bbox_inches='tight')
+        out.append(base64.b64encode(b.getvalue()).decode())
+    plt.close('all')
+    return out
+`);
+    return py;
+  })();
+  return pyReady;
+}
+document.querySelectorAll('button[data-run]').forEach(btn => {
+  const box = btn.closest('details'), ta = $(btn.dataset.run), out = box.querySelector('.pyout'), img = box.querySelector('.pyimg'), st = box.querySelector('.pystat');
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; out.textContent = ''; img.innerHTML = '';
+    const status = s => st.textContent = s;
+    try {
+      const py = await getPy(status); status('running…');
+      const lines = []; py.setStdout({ batched: s => lines.push(s) }); py.setStderr({ batched: s => lines.push(s) });
+      try { await py.loadPackagesFromImports(ta.value, { messageCallback: () => {} }); await py.runPythonAsync(ta.value); }
+      catch (e) { lines.push(String(e.message || e).split('\n').slice(-6).join('\n')); }
+      out.textContent = lines.join('\n') || '(no printed output)';
+      const figs = py.runPython('_grab_figures()').toJs();
+      figs.forEach(b64 => { const im = document.createElement('img'); im.alt = 'figure produced by the Python code'; im.src = 'data:image/png;base64,' + b64; img.appendChild(im); });
+      status('done');
+    } catch (e) { status(''); out.textContent = 'Python could not start: ' + e.message + '\nYou can still copy this code into Jupyter or Colab.'; pyReady = null; }
+    btn.disabled = false;
+  });
+});
+// ===== accessibility: give every figure a text alternative (rig title + its key) and announce readouts =====
+document.querySelectorAll('.rig').forEach(rig => {
+  const title = (rig.querySelector('h4') || {}).textContent || 'Interactive figure';
+  const key = ((rig.querySelector('.key') || {}).textContent || '').replace(/\s+/g, ' ').trim();
+  rig.querySelectorAll('.fig canvas').forEach((cv, i, all) => {
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('aria-label', `${title}${all.length > 1 ? ` (panel ${i + 1} of ${all.length})` : ''}. ${key} The numbers shown are also given in the text readout next to the figure.`);
+  });
+  rig.querySelectorAll('.readout').forEach(r => { r.setAttribute('aria-live', 'polite'); r.setAttribute('role', 'status'); });
+});
+// ===== shared drawing helpers for loads =====
+// curved moment arrow in a 2D view: positive (about +y) = clockwise on screen
+function momentArc(g, c, m, col, r = 20, w = 2.5) {
+  if (Math.abs(m) < 1e-6) return;
+  const a0 = -0.8 * Math.PI, span = 1.4 * Math.PI, cw = m > 0, a1 = cw ? a0 + span : a0 - span;
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = w; g.setLineDash([]);
+  g.beginPath(); g.arc(c[0], c[1], r, a0, a1, !cw); g.stroke();
+  const e = [c[0] + r * Math.cos(a1), c[1] + r * Math.sin(a1)], t = cw ? [-Math.sin(a1), Math.cos(a1)] : [Math.sin(a1), -Math.cos(a1)], h = 8;
+  g.beginPath(); g.moveTo(e[0] + t[0] * h * 0.6, e[1] + t[1] * h * 0.6); g.lineTo(e[0] - t[0] * h * 0.5 - t[1] * h * 0.55, e[1] - t[1] * h * 0.5 + t[0] * h * 0.55); g.lineTo(e[0] - t[0] * h * 0.5 + t[1] * h * 0.55, e[1] - t[1] * h * 0.5 - t[0] * h * 0.55); g.closePath(); g.fill();
+}
+// double-headed arrow (moment vector) in screen coordinates
+function arrow2(g, p0, p1, col, w = 2.5, dash) {
+  const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy); if (L < 3) return;
+  arrow(g, p0, p1, col, w, 9, dash);
+  const q = [p1[0] - dx / L * 9, p1[1] - dy / L * 9]; arrow(g, p0, q, col, 0.01, 9);
+}
+const L3 = 0.5, FS = 0.06;      // rod length (m) and force-arrow scale (m per N)
+
+// ===== 3.1 cut the rod =====
+(() => {
+  const fig = $('fCut'), host = $('cCut'); const o = {};
+  const up = () => draw();
+  o.k = slider(host, { id: 'ck', label: 'shape κ (1/m)', min: -6, max: 6, step: 0.1, value: 0, fmt: v => fmt(v, 1), on: up });
+  o.fx = slider(host, { id: 'cfx', label: 'tip force F<sub>x</sub> (N)', min: -3, max: 3, step: 0.1, value: 1, fmt: v => fmt(v, 1), on: up });
+  o.fz = slider(host, { id: 'cfz', label: 'tip force F<sub>z</sub> (N)', min: -3, max: 3, step: 0.1, value: 0, fmt: v => fmt(v, 1), on: up });
+  o.w = slider(host, { id: 'cw', label: 'weight w (N/m)', min: 0, max: 6, step: 0.1, value: 0, fmt: v => fmt(v, 1), on: up });
+  o.s = slider(host, { id: 'cs', label: 'cut s (m)', min: 0, max: L3, step: 0.005, value: 0.25, fmt: v => fmt(v, 3), on: up });
+  $('cutReset').addEventListener('click', () => { o.k.set(0); o.fx.set(1); o.fz.set(0); o.w.set(0); o.s.set(0.25); draw(); });
+  function draw() {
+    const N = 500, k = o.k.v, F = [o.fx.v, o.fz.v], w = o.w.v;
+    const S = Array.from({ length: N + 1 }, (_, i) => L3 * i / N);
+    const pos = s => Math.abs(k) < 1e-9 ? [0, s] : [(1 - Math.cos(k * s)) / k, Math.sin(k * s) / k];
+    const P = S.map(pos), i = Math.round(o.s.v / L3 * N), sc = S[i], th = k * sc, d3 = [Math.sin(th), Math.cos(th)];
+    const n = [F[0], F[1] - w * (L3 - sc)];
+    let mw = 0; for (let j = i; j < N; j++) mw += 0.5 * w * ((P[j][0] - P[i][0]) + (P[j + 1][0] - P[i][0])) * (L3 / N);
+    const ax = P[N][0] - P[i][0], az = P[N][1] - P[i][1], mF = az * F[0] - ax * F[1], m = mF + mw;
+    const gap = 0.05, G = [gap * d3[0], gap * d3[1]];
+    const up = P.slice(i).map(p => [p[0] + G[0], p[1] + G[1]]), tipU = up[up.length - 1];
+    const tipA = [tipU[0] + FS * F[0], tipU[1] + FS * F[1]];
+    const pts = P.concat(up, [tipA, [P[i][0] + FS * n[0], P[i][1] + FS * n[1]], [-0.12, 0], [0.12, 0]]);
+    const xs = pts.map(q => q[0]), zs = pts.map(q => q[1]);
+    const { g, W, H } = canv(fig); const V = view2d(W, H, { x0: Math.min(...xs) - 0.06, x1: Math.max(...xs) + 0.06, z0: Math.min(...zs) - 0.05, z1: Math.max(...zs) + 0.06 });
+    poly(g, P.slice(0, i + 1).map(q => V.S(...q)), C.ink, 7); poly(g, up.map(q => V.S(...q)), alpha(C.ink2, 0.8), 7);
+    if (w > 0) for (let j = 25; j < N; j += 50) { const q = j >= i ? up[j - i] : P[j]; const a = V.S(...q); arrow(g, a, [a[0], a[1] + 0.035 * V.k], alpha(C.ink2, 0.8), 1.6, 6); }
+    const tA = V.S(...tipU); if (Math.hypot(...F) > 1e-9) { arrow(g, tA, V.S(...tipA), C.ink, 3); label(g, 'F', [V.S(...tipA)[0] + 6, V.S(...tipA)[1]], C.ink, 14); }
+    const c0 = V.S(...P[i]), c1 = V.S(...up[0]);
+    arrow(g, c0, [c0[0] + FS * n[0] * V.k, c0[1] - FS * n[1] * V.k], C.vio, 3.5); momentArc(g, c0, m, C.acc, 22, 3);
+    arrow(g, c1, [c1[0] - FS * n[0] * V.k, c1[1] + FS * n[1] * V.k], alpha(C.vio, 0.45), 3); momentArc(g, c1, -m, alpha(C.acc, 0.45), 16, 2.5);
+    label(g, 'n', [c0[0] + FS * n[0] * V.k + 6, c0[1] - FS * n[1] * V.k + 4], C.vio, 14);
+    const b0 = V.S(-0.08, 0), b1 = V.S(0.08, 0); g.fillStyle = C.ink2; g.fillRect(b0[0], b0[1], b1[0] - b0[0], 5);
+    badge2d(g, W, H);
+    // base reaction
+    let mw0 = 0; for (let j = 0; j < N; j++) mw0 += 0.5 * w * (P[j][0] + P[j + 1][0]) * (L3 / N);
+    const m0 = (P[N][1]) * F[0] - (P[N][0]) * F[1] + mw0;
+    $('oCut').innerHTML = `cut at s = ${fmt(sc, 3)} m<br>n(s) = (${fmt(n[0], 3)}, ${fmt(n[1], 3)}) N<br>m<sub>y</sub>(s) = ${fmt(m, 4)} N·m<br>  from the tip force: ${fmt(mF, 4)}<br>  from the weight beyond the cut: ${fmt(mw, 4)}<br>the mount must supply: force (${fmt(-F[0], 2)}, ${fmt(-(F[1] - w * L3), 2)}) N, moment ${fmt(-m0, 4)} N·m`;
+  }
+  onResize(fig, draw);
+})();
+
+// ===== 3.2 integrate the balance laws =====
+(() => {
+  const fig = $('fBal'), figP = $('fBalPlot'), host = $('cBal'); const o = {}; let shape = 'arc';
+  const up = () => draw();
+  o.fx = slider(host, { id: 'bfx', label: 'tip force F<sub>x</sub> (N)', min: -3, max: 3, step: 0.1, value: 1, fmt: v => fmt(v, 1), on: up });
+  o.fz = slider(host, { id: 'bfz', label: 'tip force F<sub>z</sub> (N)', min: -3, max: 3, step: 0.1, value: 0, fmt: v => fmt(v, 1), on: up });
+  o.M = slider(host, { id: 'bM', label: 'tip moment M (N·m)', min: -0.5, max: 0.5, step: 0.01, value: 0, fmt: v => fmt(v, 2), on: up });
+  o.w = slider(host, { id: 'bw', label: 'weight w (N/m)', min: 0, max: 6, step: 0.1, value: 0, fmt: v => fmt(v, 1), on: up });
+  o.s = slider(host, { id: 'bs', label: 'station s (m)', min: 0, max: L3, step: 0.005, value: 0.1, fmt: v => fmt(v, 3), on: up });
+  const SH = { straight: () => 0, arc: () => 4, S: s => 10 * Math.cos(Math.PI * s / L3), hook: s => 20 * (s / L3) ** 2 };
+  document.querySelectorAll('[data-bp]').forEach(b => b.addEventListener('click', () => { shape = b.dataset.bp; draw(); }));
+  function draw() {
+    const N = 1000, h = L3 / N, c = M.planeFromKappa(SH[shape], L3, N), F = [o.fx.v, o.fz.v], w = o.w.v;
+    const nx = c.map(() => F[0]), nz = c.map(q => F[1] - w * (L3 - q.s));
+    const rate = c.map((q, i) => -(Math.cos(q.th) * nx[i] - Math.sin(q.th) * nz[i]));
+    const my = new Array(N + 1); my[N] = o.M.v; for (let i = N; i > 0; i--) my[i - 1] = my[i] - 0.5 * (rate[i] + rate[i - 1]) * h;
+    const i0 = Math.round(o.s.v / h);
+    let direct = o.M.v + (c[N].z - c[i0].z) * F[0] - (c[N].x - c[i0].x) * F[1];
+    for (let j = i0; j < N; j++) direct += 0.5 * w * ((c[j].x - c[i0].x) + (c[j + 1].x - c[i0].x)) * h;
+    const mmax = Math.max(1e-9, ...my.map(Math.abs));
+    const pts = c.map(q => [q.x, q.z]).concat([[c[N].x + FS * F[0], c[N].z + FS * F[1]], [-0.1, 0], [0.1, 0]]);
+    const xs = pts.map(q => q[0]), zs = pts.map(q => q[1]);
+    const { g, W, H } = canv(fig); const V = view2d(W, H, { x0: Math.min(...xs) - 0.08, x1: Math.max(...xs) + 0.08, z0: Math.min(...zs) - 0.05, z1: Math.max(...zs) + 0.06 });
+    for (let i = 0; i < N; i += 5) poly(g, [V.S(c[i].x, c[i].z), V.S(c[i + 5].x, c[i + 5].z)], alpha(C.acc, 0.12 + 0.78 * Math.abs(my[i]) / mmax), 11);
+    poly(g, c.map(q => V.S(q.x, q.z)), C.ink, 1.5);
+    if (w > 0) for (let i = 62; i < N; i += 125) { const a = V.S(c[i].x, c[i].z); arrow(g, a, [a[0], a[1] + 0.03 * V.k], alpha(C.ink2, 0.8), 1.5, 6); }
+    for (let k = 0; k < 8; k++) { const i = k * N / 8, a = V.S(c[i].x, c[i].z); arrow(g, a, [a[0] + FS * nx[i] * V.k, a[1] - FS * nz[i] * V.k], C.vio, 2.2, 7); }
+    const t = V.S(c[N].x, c[N].z); if (Math.hypot(...F) > 1e-9) arrow(g, t, [t[0] + FS * F[0] * V.k, t[1] - FS * F[1] * V.k], C.ink, 3); momentArc(g, t, o.M.v, C.ink, 16, 2.5);
+    dotP(g, V.S(c[i0].x, c[i0].z), 6, C.x);
+    const b0 = V.S(-0.07, 0), b1 = V.S(0.07, 0); g.fillStyle = C.ink2; g.fillRect(b0[0], b0[1], b1[0] - b0[0], 5);
+    badge2d(g, W, H);
+    const ss = c.filter((_, i) => i % 5 === 0).map(q => q.s), pick = a => a.filter((_, i) => i % 5 === 0);
+    chart(figP, { series: [{ x: ss, y: pick(nx), col: C.x }, { x: ss, y: pick(nz), col: C.z }, { x: ss, y: pick(my), col: C.y, w: 2.5 }], cursor: c[i0].s, xlabel: 's (m)', ylabel: 'N  and  N·m' });
+    $('oBal').innerHTML = `station s = ${fmt(c[i0].s, 3)} m<br>n = (${fmt(nx[i0], 3)}, ${fmt(nz[i0], 3)}) N<br>m<sub>y</sub> from the balance law: ${fmt(my[i0], 6)} N·m<br>m<sub>y</sub> from cut-and-add (3.1): ${fmt(direct, 6)} N·m <span class="ok">✓</span><br>largest |m<sub>y</sub>| along the rod: ${fmt(mmax, 4)} N·m`;
+  }
+  onResize(fig, draw); onResize(figP, draw);
+})();
+
+// ===== 3.3 body-frame components =====
+(() => {
+  const fig = $('fBody'), host = $('cBody'); const o = {}; let view;
+  const up = () => draw();
+  o.k = slider(host, { id: 'yk', label: 'shape κ (1/m)', min: -8, max: 8, step: 0.1, value: 4, fmt: v => fmt(v, 1), on: up });
+  o.fx = slider(host, { id: 'yfx', label: 'F<sub>x</sub> (N)', min: -2, max: 2, step: 0.05, value: 1, fmt: v => fmt(v, 2), on: up });
+  o.fy = slider(host, { id: 'yfy', label: 'F<sub>y</sub> (N)', min: -2, max: 2, step: 0.05, value: 0, fmt: v => fmt(v, 2), on: up });
+  o.fz = slider(host, { id: 'yfz', label: 'F<sub>z</sub> (N)', min: -2, max: 2, step: 0.05, value: 0, fmt: v => fmt(v, 2), on: up });
+  o.mz = slider(host, { id: 'ymz', label: 'tip moment M<sub>z</sub> (N·m)', min: -0.3, max: 0.3, step: 0.01, value: 0, fmt: v => fmt(v, 2), on: up });
+  o.s = slider(host, { id: 'ys', label: 'station s (m)', min: 0, max: L3, step: 0.005, value: 0, fmt: v => fmt(v, 3), on: up });
+  const pose = s => { const k = o.k.v, c = Math.cos(k * s), sn = Math.sin(k * s); return { R: [[c, 0, sn], [0, 1, 0], [-sn, 0, c]], p: Math.abs(k) < 1e-9 ? [0, 0, s] : [(1 - c) / k, 0, sn / k] }; };
+  function draw() {
+    const N = 100, F = [o.fx.v, o.fy.v, o.fz.v], Mt = [0, 0, o.mz.v], FV = 0.08, MV = 0.5;
+    const ps = Array.from({ length: N + 1 }, (_, i) => pose(L3 * i / N)), pL = ps[N].p;
+    const { g, W, H } = canv(fig); const bb = bounds(ps.map(q => q.p).concat([[0, 0, 0], M.add(pL, M.mul(F, FV))])); view.frame(W, H, bb.c, Math.max(bb.r, 0.25));
+    const rr = 0.02;
+    for (let i = 0; i <= N; i += 5) { const { R, p } = ps[i]; poly(g, Array.from({ length: 25 }, (_, k) => { const a = 2 * Math.PI * k / 24; return view.P(M.add(p, M.add(M.mul(M.col(R, 0), rr * Math.cos(a)), M.mul(M.col(R, 1), rr * Math.sin(a))))); }), alpha(C.ink2, 0.45), 1); }
+    poly(g, ps.map(q => view.P(q.p)), C.ink, 3);
+    const { R, p } = pose(o.s.v), P0 = view.P(p);
+    const disc = Array.from({ length: 41 }, (_, k) => { const a = 2 * Math.PI * k / 40; return view.P(M.add(p, M.add(M.mul(M.col(R, 0), 0.04 * Math.cos(a)), M.mul(M.col(R, 1), 0.04 * Math.sin(a))))); });
+    g.fillStyle = alpha(C.ink2, 0.18); g.beginPath(); disc.forEach((q, k) => k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); poly(g, disc, C.ink2, 1.2);
+    [0, 1, 2].forEach(j => arrow(g, P0, view.P(M.add(p, M.mul(M.col(R, j), 0.06))), [C.x, C.y, C.z][j], 1.6, 6));
+    const n = F, m = M.add(Mt, M.cross(M.sub(pL, p), F)), nb = M.mv(M.T(R), n), mb = M.mv(M.T(R), m);
+    const ax = M.mul(M.col(R, 2), nb[2]), sh = M.add(M.mul(M.col(R, 0), nb[0]), M.mul(M.col(R, 1), nb[1]));
+    const be = M.add(M.mul(M.col(R, 0), mb[0]), M.mul(M.col(R, 1), mb[1])), to = M.mul(M.col(R, 2), mb[2]);
+    arrow(g, P0, view.P(M.add(p, M.mul(ax, FV))), C.vio, 3.5); arrow(g, P0, view.P(M.add(p, M.mul(sh, FV))), C.vio, 3, 9, [6, 4]);
+    arrow2(g, P0, view.P(M.add(p, M.mul(be, MV))), C.acc, 3.5); arrow2(g, P0, view.P(M.add(p, M.mul(to, MV))), C.acc, 3, [6, 4]);
+    const T = view.P(pL); if (M.norm(F) > 1e-9) arrow(g, T, view.P(M.add(pL, M.mul(F, FV))), C.ink, 3); if (Math.abs(o.mz.v) > 1e-9) arrow2(g, T, view.P(M.add(pL, M.mul(Mt, MV))), C.ink, 3);
+    const b0 = view.P([0, 0, 0]); g.fillStyle = C.ink2; g.fillRect(b0[0] - 10, b0[1] - 3, 20, 6);
+    view.badge(g);
+    const f = v => (v >= 0 ? '+' : '') + fmt(v, 3);
+    $('oBody').innerHTML = `station s = ${fmt(o.s.v, 3)} m<br>axial force n<sub>b3</sub>   ${f(nb[2])} N ${nb[2] > 1e-9 ? '(tension)' : nb[2] < -1e-9 ? '(compression)' : ''}  → stretch v₃<br>shear forces n<sub>b1</sub>, n<sub>b2</sub>   ${f(nb[0])}, ${f(nb[1])} N  → shear v₁, v₂<br>bending m<sub>b1</sub>, m<sub>b2</sub>   ${f(mb[0])}, ${f(mb[1])} N·m  → bending u₁, u₂<br>torsion m<sub>b3</sub>   ${f(mb[2])} N·m  → twist u₃`;
+  }
+  view = new View3D(fig, draw, -0.6, 0.3);
+})();
+
+// ===== 3.4 load patterns on a tilted straight arm =====
+(() => {
+  const fig = $('fProf'), figP = $('fProfPlot'), host = $('cProf'); const o = {}, w = 3.4, P = 1, Mt = 0.2;
+  const up = () => draw();
+  o.a = slider(host, { id: 'pa', label: 'tilt α from vertical', min: -90, max: 90, step: 1, value: 90, fmt: v => v + '°', on: up });
+  ['prW', 'prP', 'prM'].forEach(id => $(id).addEventListener('change', up));
+  function draw() {
+    const a = o.a.v / DEG, sa = Math.sin(a), ca = Math.cos(a), W1 = $('prW').checked, P1 = $('prP').checked, M1 = $('prM').checked;
+    const N = 100, S = Array.from({ length: N + 1 }, (_, i) => L3 * i / N);
+    const mb = S.map(s => (M1 ? Mt : 0) + (P1 ? P * (L3 - s) * sa : 0) + (W1 ? w * sa * (L3 - s) ** 2 / 2 : 0));
+    const nb = S.map(s => -ca * ((W1 ? w * (L3 - s) : 0) + (P1 ? P : 0)));
+    const mmax = Math.max(1e-9, ...mb.map(Math.abs));
+    const pt = s => [s * sa, s * ca];
+    const { g, W, H } = canv(fig); const V = view2d(W, H, { x0: -0.55, x1: 0.62, z0: -0.15, z1: 0.6 });
+    for (let i = 0; i < N; i++) poly(g, [V.S(...pt(S[i])), V.S(...pt(S[i + 1]))], alpha(C.acc, 0.12 + 0.78 * Math.abs(mb[i]) / mmax), 12);
+    poly(g, [V.S(0, 0), V.S(...pt(L3))], C.ink, 1.5);
+    if (W1) for (let k = 0; k < 5; k++) { const q = V.S(...pt(0.05 + 0.1 * k)); arrow(g, q, [q[0], q[1] + 0.05 * V.k], alpha(C.ink2, 0.85), 1.6, 6); }
+    const t = V.S(...pt(L3));
+    if (P1) { arrow(g, t, [t[0], t[1] + FS * P * V.k], C.ink, 3); label(g, 'P', [t[0] - 16, t[1] + FS * P * V.k], C.ink, 13); }
+    if (M1) momentArc(g, t, Mt, C.ink, 16, 2.5);
+    const b0 = V.S(-0.08, 0), b1 = V.S(0.08, 0); g.fillStyle = C.ink2; g.fillRect(b0[0], b0[1], b1[0] - b0[0], 5);
+    poly(g, [V.S(0, 0), V.S(0, 0.2)], alpha(C.ink2, 0.5), 1, [4, 4]);
+    badge2d(g, W, H);
+    chart(figP, { series: [{ x: S, y: mb, col: C.y, w: 2.5 }, { x: S, y: nb, col: C.z }], xlabel: 's (m)', ylabel: 'N·m  and  N' });
+    const kinds = [W1 && 'own weight', P1 && 'payload', M1 && 'tip moment'].filter(Boolean);
+    const shapeTxt = kinds.length !== 1 ? 'a mix' : W1 ? (Math.abs(sa) < 1e-9 ? 'zero (load along the arm)' : 'quadratic in (L − s)') : P1 ? (Math.abs(sa) < 1e-9 ? 'zero (load along the arm)' : 'linear in (L − s)') : 'constant';
+    $('oProf').innerHTML = `bending moment m<sub>b2</sub>: base ${fmt(mb[0], 4)}, middle ${fmt(mb[N / 2], 4)}, tip ${fmt(mb[N], 4)} N·m<br>profile: ${kinds.length ? shapeTxt : 'no load'}<br>axial force at the base n<sub>b3</sub> = ${fmt(nb[0], 3)} N${nb[0] < -1e-9 ? ' (compression)' : ''}`;
+  }
+  onResize(fig, draw); onResize(figP, draw);
+})();
+}</script>
+<script>
+
+/* Companion-notebook download: plain links work offline and on a normal website; in the published viewer the file is offered through the downloads capability as a .zip. */
+(function(){
+  // only inside the Claude artifact viewer (an iframe with the claude runtime); on a normal website or from a folder the plain link works
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;
+  var links = Array.prototype.slice.call(document.querySelectorAll('a[href$="rods_python_examples.ipynb"]'));
+  if (!links.length) return;
+
+  function crc32(u){var t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}}
+    var x=0xFFFFFFFF;for(var i=0;i<u.length;i++)x=t[(x^u[i])&255]^(x>>>8);return (x^0xFFFFFFFF)>>>0;}
+  function makeZip(name,data){ /* single stored (uncompressed) entry */
+    var nm=new TextEncoder().encode(name), crc=crc32(data), sz=data.length;
+    var d=new Date(), dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,
+        dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+    var L=new DataView(new ArrayBuffer(30)), C=new DataView(new ArrayBuffer(46)), E=new DataView(new ArrayBuffer(22));
+    L.setUint32(0,0x04034b50,true);L.setUint16(4,20,true);L.setUint16(6,0x0800,true);L.setUint16(8,0,true);
+    L.setUint16(10,dt,true);L.setUint16(12,dd,true);L.setUint32(14,crc,true);L.setUint32(18,sz,true);L.setUint32(22,sz,true);
+    L.setUint16(26,nm.length,true);L.setUint16(28,0,true);
+    C.setUint32(0,0x02014b50,true);C.setUint16(4,20,true);C.setUint16(6,20,true);C.setUint16(8,0x0800,true);C.setUint16(10,0,true);
+    C.setUint16(12,dt,true);C.setUint16(14,dd,true);C.setUint32(16,crc,true);C.setUint32(20,sz,true);C.setUint32(24,sz,true);
+    C.setUint16(28,nm.length,true);C.setUint32(42,0,true);
+    var cdOff=30+nm.length+sz, cdSize=46+nm.length;
+    E.setUint32(0,0x06054b50,true);E.setUint16(8,1,true);E.setUint16(10,1,true);E.setUint32(12,cdSize,true);E.setUint32(16,cdOff,true);
+    return new Blob([L.buffer,nm,data,C.buffer,nm,E.buffer],{type:'application/zip'});
+  }
+  function note(a, text){
+    var s = a.nextElementSibling;
+    if (!s || !s.classList || !s.classList.contains('nbnote')) {
+      s = document.createElement('span'); s.className = 'nbnote small';
+      a.parentNode.insertBefore(s, a.nextSibling);
+    }
+    s.textContent = text;
+  }
+  links.forEach(function(a){ a.removeAttribute('download'); });
+  var ready = (window.claude && typeof window.claude.use === 'function')
+    ? window.claude.use('downloads') : Promise.resolve(null);
+  ready.then(function(dl){
+    links.forEach(function(a){
+      if (!dl) {
+        a.addEventListener('click', function(e){ e.preventDefault(); });
+        note(a, ' (downloading is not available in this view; open the course page in a web browser to get the notebook)');
+        return;
+      }
+      note(a, ' (saved as rods_python_examples.zip; unzip it to get the .ipynb)');
+      a.addEventListener('click', function(e){
+        e.preventDefault();
+        note(a, ' (preparing the file…)');
+        fetch('rods_python_examples.json').then(function(r){
+          if (!r.ok) throw {code:'fetch', message:'HTTP ' + r.status};
+          return r.arrayBuffer();
+        }).then(function(b){
+          return dl.save({filename:'rods_python_examples.zip', data:makeZip('rods_python_examples.ipynb', new Uint8Array(b))});
+        }).then(function(){
+          note(a, ' (saved: unzip rods_python_examples.zip to get the .ipynb)');
+        }).catch(function(err){
+          var c = err && err.code;
+          note(a, c === 'declined' ? ' (download cancelled; click again to retry)'
+            : c === 'rate_limited' ? ' (a download prompt is already open; try again in a moment)'
+            : c === 'host_unavailable' ? ' (this app cannot save files; open the page in a web browser)'
+            : ' (download is not available here; open the page in a web browser)');
+        });
+      });
+    });
+  });
+})();
+
+// Course links: local file names work when the pages are opened from a folder; on the published pages they are mapped to each part's address.
+(function(){
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;   // folder or normal website: keep the relative file names
+  var MAP = {"rods_course_index.html": "https://claude.ai/artifact/DUgftL3zrcstMFRL2sehKi", "rods_part1_curves.html": "https://claude.ai/artifact/Poq3CCmexbXeVeirbdE646", "rods_part2_strains.html": "https://claude.ai/artifact/GGEfqs32jcJjTqhFUshsLc", "rods_part3_internal_forces.html": "https://claude.ai/artifact/MpsLhARjTui6qr3wNWMF21", "rods_part4_material_law.html": "https://claude.ai/artifact/217bsFGfpxqbZ1NADnZg4X", "rods_part5_cosserat_rod.html": "https://claude.ai/artifact/EmxvYJHdpprJaw4ya4ZGUu", "rods_part6_actuation.html": "https://claude.ai/artifact/39GHAwsZfrCLHVP7JLFXfQ", "rods_part7_simpler_theories.html": "https://claude.ai/artifact/4Na6GJe4qJyKhbABkzcWLP", "rods_part0_why_model.html": "https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi", "rods_part1b_frames.html": "https://claude.ai/artifact/SuWDam6nLAvgGUqVuFSnH1", "rods_part8_dynamics.html": "https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw"};
+  document.querySelectorAll('a[href]').forEach(function(a){
+    var h = a.getAttribute('href'), m = h.match(/^(rods_[a-z0-9_]+\.html)(#.*)?$/);
+    if (m && MAP[m[1]]) { a.setAttribute('href', MAP[m[1]]); a.setAttribute('target', '_top'); }
+  });
+})();
+</script>
+</body></html>

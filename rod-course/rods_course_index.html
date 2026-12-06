@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rods from first principles · Course contents</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<style>
+/*
+VOICE: a patient lab notebook: every idea is something you can grab and move.
+IDEA: a drafting table with a bent wire on it: curves, rulers, little frames riding along.
+PICTURE: each section is built around one live drawing that you drag, scrub or play.
+COLOUR and TYPE: paper white / ink, frame colours fixed everywhere (d1/x red, d2/y teal, d3/z and tangent blue; checked for colour-blind separation), one warm accent; IBM Plex.
+LAYOUT: reading column 820px; rigs widen to 1180px; sticky section links above 900px.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1218);--panel:light-dark(#f4f5f7,#171b24);--panel2:light-dark(#e9ebf0,#202634);
+--ink:light-dark(#141821,#e7eaf0);--ink2:light-dark(#4d5466,#a3abbb);--rule:light-dark(#d7dae2,#2d3445);
+--x:light-dark(#d8322a,#ff6b5e);--y:light-dark(#0f9d8a,#22b89b);--z:light-dark(#1f66d1,#5c9dff);
+--acc:light-dark(#c96a00,#ffa53a);--vio:light-dark(#8f2f8f,#d27fd2);--curve:light-dark(#141821,#e7eaf0);
+--q:light-dark(#fff6ea,#2a2216);--qr:light-dark(#e8a23a,#a8741e);--ans:light-dark(#eef5ff,#15202f);--look:light-dark(#eef8f1,#14251a);--lookr:light-dark(#3aa364,#2f8a54)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;font-weight:600;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px);margin:0 0 .3em}h2{font-size:clamp(26px,3.2vw,36px);margin:0 0 .4em}h3{font-size:21px;margin:1.5em 0 .4em}h4{font-size:17px;margin:0 0 .4em}
+p,li{max-width:72ch}a{color:var(--z)}
+code,.mono{font-family:"IBM Plex Mono",monospace;font-size:.92em}
+.band{padding:clamp(28px,4.5vw,60px) max(4.5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}.prose{max-width:820px}
+section.band:nth-of-type(even){background:var(--panel)}
+section.band:nth-of-type(even) .rig{background:var(--bg)}
+.num{font-family:"IBM Plex Mono",monospace;color:var(--acc);font-size:15px;display:block;margin-bottom:4px}
+nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 93%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px max(4.5vw,16px);overflow-x:auto}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink2);font-size:14px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+nav.toc a:hover{background:var(--panel2);color:var(--ink)}
+@media(max-width:900px){nav.toc{position:static}}
+.roadmap{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.roadmap span{font-size:13.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);color:var(--ink2)}
+.roadmap span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.need{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 14px;font-size:14px;color:var(--ink2)}
+.need details{display:inline-block}
+.need summary{list-style:none;cursor:pointer;border:1px dashed var(--ink2);border-radius:20px;padding:2px 10px;color:var(--ink)}
+.need summary::-webkit-details-marker{display:none}
+.need details[open]{display:block;width:100%}
+.need details[open] summary{display:inline-block;margin-bottom:6px}
+.need .ref{background:var(--panel2);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:15px}
+.treegrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}@media(max-width:700px){.treegrid{grid-template-columns:minmax(0,1fr)}}
+.warn{border-left:4px solid var(--x);background:var(--panel2);padding:12px 16px;border-radius:0 10px 10px 0;max-width:820px}
+.q{border-left:4px solid var(--qr);background:var(--q);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;max-width:820px}
+.q>b:first-child{display:block;font-family:"IBM Plex Sans Condensed";font-size:15px;color:light-dark(#8a5300,#f0b860)}
+.q summary{cursor:pointer;font-weight:600;color:var(--z);min-height:32px;display:flex;align-items:center}
+.q .a{background:var(--ans);padding:10px 14px;border-radius:8px;margin-top:6px}
+.look{border-left:4px solid var(--lookr);background:var(--look);padding:10px 16px;border-radius:0 10px 10px 0;margin:4px 0 14px}
+.look .then{margin:.4em 0 0;font-size:15px}
+.key{font-size:14px;line-height:1.5;color:var(--ink2);margin:8px 2px 0}
+.key b{color:var(--ink);font-weight:600}
+.key .sw{width:12px;height:12px}
+.cc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media(max-width:700px){.cc{grid-template-columns:minmax(0,1fr)}}
+.cc>div{border:1px solid var(--rule);border-radius:10px;padding:10px 14px;background:var(--bg)}
+.cc h4{margin:0 0 4px}.cc ul{margin:.2em 0;padding-left:1.1em}.cc li{font-size:15px;margin:.2em 0}
+.look>b:first-child{display:block;margin-bottom:2px;letter-spacing:.01em}
+.look ol{margin:.3em 0;padding-left:1.2em}.look li{margin:.25em 0}
+.eqbox{border:1px solid var(--rule);border-radius:10px;padding:4px 16px;margin:14px 0;max-width:820px;overflow-x:auto}
+.rig{border:1px solid var(--rule);border-radius:14px;padding:16px;margin:22px 0;background:var(--panel)}
+.rig>h4{margin-bottom:8px}
+.riggrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.riggrid{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;min-height:360px;border-radius:10px;background:var(--bg);border:1px solid var(--rule)}
+.fig.short{min-height:170px}.fig.tall{min-height:440px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.fig .hint{position:absolute;right:8px;top:6px;font-size:12px;color:var(--ink2);pointer-events:none}
+.ctl{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.2em;gap:8px;align-items:center;margin:3px 0;font-size:14.5px}
+.ctl output{font-family:"IBM Plex Mono",monospace;font-size:13.5px;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:30px;accent-color:var(--z)}
+button,select{font:inherit;font-size:14.5px;min-height:38px;padding:5px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button.play{background:var(--z);color:#fff;border-color:transparent;min-width:6.5em}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--z);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.row .lab{font-size:13.5px;color:var(--ink2);margin-right:2px}
+.readout{font-family:"IBM Plex Mono",monospace;font-size:13.5px;background:var(--panel2);border-radius:8px;padding:9px 12px;line-height:1.6;overflow-x:auto;margin-top:8px}
+.ok{color:var(--lookr);font-weight:600}.bad{color:var(--x);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13.5px;color:var(--ink2);margin:6px 0}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.mat{display:inline-grid;grid-template-columns:repeat(3,auto);gap:2px 14px;font-family:"IBM Plex Mono",monospace;font-size:13.5px;padding:6px 12px;border-left:2px solid var(--ink2);border-right:2px solid var(--ink2);border-radius:6px}
+.mat span{text-align:right}
+.py{margin-top:12px}
+.py>summary{cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px;border:1px solid var(--rule);border-radius:8px;padding:6px 12px;background:var(--bg)}
+.py textarea{width:100%;min-height:220px;font:13.5px/1.5 "IBM Plex Mono",monospace;background:light-dark(#fbfbfc,#0b0e14);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:10px;margin-top:8px;tab-size:4;white-space:pre;overflow:auto}
+.py .pyout{font:13px/1.5 "IBM Plex Mono",monospace;white-space:pre-wrap;background:var(--panel2);border-radius:8px;padding:8px 10px;margin-top:6px;min-height:1.5em}
+.py .pyimg img{max-width:100%;background:#fff;border-radius:8px;margin-top:6px}
+.conv{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:600px){.conv{grid-template-columns:minmax(0,1fr)}.ctl{grid-template-columns:7em minmax(0,1fr) 4.6em;font-size:13.5px}}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-family:"IBM Plex Sans Condensed";font-weight:600}
+.scroll{overflow-x:auto}
+mjx-container[jax="SVG"]:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+footer{font-size:14px;color:var(--ink2)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}@media(max-width:560px){.pair{grid-template-columns:minmax(0,1fr)}.pair .fig{min-height:300px}}
+</style>
+</head>
+<body>
+<style>
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin:18px 0}
+.part{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column}
+.part .ph{display:flex;gap:12px;align-items:flex-start}
+.part .pn{flex:none;width:38px;height:38px;border-radius:50%;background:var(--z);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:18px}
+.part h3{margin:2px 0 2px;font-size:19px;line-height:1.25}
+.part h3 a{color:var(--ink);text-decoration:none}.part h3 a:hover{text-decoration:underline}
+.part .eq{margin:0;font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink2)}
+.part p{margin:.6em 0}
+.part details summary{cursor:pointer;color:var(--z);font-weight:500}
+.part .secs{margin:.4em 0 0;padding-left:1.1em;font-size:14.5px;list-style:none}
+.part .secs li{margin:.15em 0}
+.part .need{margin-top:auto;padding-top:6px}
+.part .links{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:0}
+.btn{display:inline-block;background:var(--z);color:#fff !important;padding:7px 14px;border-radius:8px;text-decoration:none;font-weight:500}
+.btn:hover{filter:brightness(1.08)}
+.alt{color:var(--ink2)}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0 4px}
+.flow a{background:var(--panel2);border:1px solid var(--rule);border-radius:8px;padding:6px 10px;text-decoration:none;color:var(--ink);font-size:14.5px}
+.flow span{color:var(--ink2)}
+</style>
+<header class="band" style="padding-bottom:28px">
+<div class="wrap prose">
+<p class="small" style="color:var(--ink2);margin:0 0 8px">An interactive course for undergraduates</p>
+<h1>Rods from first principles: modelling soft and continuum robots</h1>
+<p class="small" style="color:var(--ink2);margin:6px 0 12px"><b>Authors:</b> Suraj Borate, Madhu Vadali, Claude</p>
+<p style="font-size:18px;color:var(--ink2)">Ten interactive pages that build the Cosserat rod model from scratch, starting with why we model at all and what a curve is, through the classical beam theories it contains, to robots that move, touch walls and fight friction. One course robot, a tendon-driven NiTi continuum robot, is followed through every part. Every idea comes with an experiment you can play with, a question to answer before you look. A companion Jupyter notebook holds the Python version of every computation.</p>
+<nav class="flow" aria-label="course path">
+<a href="#part0">0 Why model</a><span>→</span><a href="#part1">1a Curves</a><span>→</span><a href="#part1b">1b Frames</a><span>→</span><a href="#part2">2 Strains</a><span>→</span><a href="#part3">3 Forces</a><span>→</span><a href="#part4">4 Material</a><span>→</span><a href="#part5">5 Cosserat</a><span>→</span><a href="#part6">6 Actuation</a><span>→</span><a href="#part7">7 Simpler theories</a><span>→</span><a href="#part8">8 Motion</a>
+</nav>
+</div></header>
+<main>
+<section class="band" id="start"><div class="wrap prose">
+<h2>Before you start</h2>
+<div class="cc">
+<div><h4>You will need</h4><ul>
+<li>Calculus: derivatives and integrals of functions of one variable.</li>
+<li>Vectors: length, dot product and cross product (Part 1a has a refresher).</li>
+<li>Matrices: multiplying a matrix by a vector, the transpose.</li>
+<li>Statics: forces, moments and equilibrium (Part 3 recalls what is needed).</li>
+<li>No prior knowledge of differential geometry, elasticity or numerical methods.</li>
+</ul></div>
+<div><h4>How each page works</h4><ul>
+<li>Green <b>"Start here"</b> boxes give exact settings to try first, then an open question.</li>
+<li>A <b>key</b> under every figure says what each line and colour means.</li>
+<li>Orange <b>"Pause and predict"</b> boxes: commit to an answer before opening it.</li>
+<li><b>Python:</b> every computation is also in a companion Jupyter notebook (see "Going further" at the end of this page).</li>
+<li>Every symbol is defined in the text before it appears in a figure; the <a href="#glossary">glossary</a> below lists them all.</li>
+<li>Every part opens with learning goals, has a worked answer under every "Then explore" question, ends with exercises and solutions, and applies its idea to the <b>course robot</b>.</li>
+</ul></div></div>
+<h3>Conventions used throughout</h3>
+<p>x points right, z up and y into the screen; the robot stands on its base at the origin and points up along z. Colours are fixed: x and $\mathbf d_1$ red, y and $\mathbf d_2$ teal, z, $\mathbf d_3$ and the tangent blue. A prime is a rate of change along the rod, $X'=dX/ds$; a dot is a rate of change in time, $\dot X=dX/dt$.</p>
+<h3>The two papers covered in depth</h3>
+<ul>
+<li>Rao, P., Peyron, Q., Lilge, S., &amp; Burgner-Kahrs, J. (2021). How to model tendon-driven continuum robots and benchmark modelling performance. <i>Frontiers in Robotics and AI</i> 7, 630245. Parts 5 and 6, mainly <a href="#part6">Part 6</a>.</li>
+<li>Chikhaoui, M. T., Lilge, S., Kleinschmidt, S., &amp; Burgner-Kahrs, J. (2019). Comparison of modeling approaches for a tendon actuated continuum robot with three extensible segments. <i>IEEE Robotics and Automation Letters</i> 4(2), 989–996. <a href="#part6">Part 6</a>, section 6.7.</li>
+</ul>
+<p class="small" id="mode"></p>
+</div></section>
+<section class="band"><div class="wrap">
+<div class="prose">
+<h2>The parts</h2>
+<p>The parts are meant to be taken in order: each one adds one ingredient, and Part 5 assembles them into the full model. Parts 6 and 7 can be read in either order; Part 8 needs Parts 5–7. On a first pass you can skip the sections marked "research" in Part 6.</p>
+</div>
+<div class="parts">
+<article class="part" id="part0">
+<div class="ph"><span class="pn">0</span><div><h3><a class="go" data-local="rods_part0_why_model.html" data-online="https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi" href="https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi">Why model a rod?</a></h3><p class="eq">question → model → prediction</p></div></div>
+<p>What a model is for, why measuring or fitting data is not enough, why slender bodies are rods, and the course robot that every part returns to.</p>
+<details><summary>5 sections</summary><ol class="secs"><li>0.1 A question you cannot answer by looking</li><li>0.2 Three ways to answer (data fit vs physics)</li><li>0.3 What a model is</li><li>0.4 Why rods?</li><li>0.5 The course robot</li></ol></details>
+<p class="small need"><b>Builds on:</b> nothing: start here</p>
+<p class="links"><a class="btn go" data-local="rods_part0_why_model.html" data-online="https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi" href="https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi">Open Part 0 →</a> <a class="small alt" data-local="rods_part0_why_model.html" data-online="https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi" href="https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi"></a></p>
+</article><article class="part" id="part1">
+<div class="ph"><span class="pn">1a</span><div><h3><a class="go" data-local="rods_part1_curves.html" data-online="https://claude.ai/artifact/Poq3CCmexbXeVeirbdE646" href="https://claude.ai/artifact/Poq3CCmexbXeVeirbdE646">Curves: shape, length and bending</a></h3><p class="eq">κ = |dT/ds|, θ′ = κ</p></div></div>
+<p>How to describe a bent shape with numbers: curves, arc length, curvature, torsion and the Frenet frame.</p>
+<details><summary>5 sections</summary><ol class="secs"><li>1.1 What is a curve, to a computer?</li><li>1.2 Arc length</li><li>1.3 Tangent and curvature</li><li>1.4 A curve is decided by its curvature</li><li>1.5 The Frenet frame and torsion</li></ol></details>
+<p class="small need"><b>Builds on:</b> derivatives, vectors, dot and cross products (refresher included)</p>
+<p class="links"><a class="btn go" data-local="rods_part1_curves.html" data-online="https://claude.ai/artifact/Poq3CCmexbXeVeirbdE646" href="https://claude.ai/artifact/Poq3CCmexbXeVeirbdE646">Open Part 1a →</a> <a class="small alt" data-local="rods_part1_curves.html" data-online="https://claude.ai/artifact/Poq3CCmexbXeVeirbdE646" href="https://claude.ai/artifact/Poq3CCmexbXeVeirbdE646"></a></p>
+</article><article class="part" id="part1b">
+<div class="ph"><span class="pn">1b</span><div><h3><a class="go" data-local="rods_part1b_frames.html" data-online="https://claude.ai/artifact/SuWDam6nLAvgGUqVuFSnH1" href="https://claude.ai/artifact/SuWDam6nLAvgGUqVuFSnH1">Frames along a rod</a></h3><p class="eq">p′ = d₃, R′ = R û</p></div></div>
+<p>Why robot models drop the Frenet frame, and the frame they use instead: directors glued to the material, the rotation matrix and the curvature vector; then arcs and varying curvature.</p>
+<details><summary>5 sections</summary><ol class="secs"><li>1.6 Why robot models do not use the Frenet frame</li><li>1.7 Directors and the rotation matrix</li><li>1.8 The curvature vector u</li><li>1.9 Constant curvature in closed form</li><li>1.10 Varying curvature: PCC and polynomial curvature</li></ol></details>
+<p class="small need"><b>Builds on:</b> Part 1a; matrices</p>
+<p class="links"><a class="btn go" data-local="rods_part1b_frames.html" data-online="https://claude.ai/artifact/SuWDam6nLAvgGUqVuFSnH1" href="https://claude.ai/artifact/SuWDam6nLAvgGUqVuFSnH1">Open Part 1b →</a> <a class="small alt" data-local="rods_part1b_frames.html" data-online="https://claude.ai/artifact/SuWDam6nLAvgGUqVuFSnH1" href="https://claude.ai/artifact/SuWDam6nLAvgGUqVuFSnH1"></a></p>
+</article><article class="part" id="part2">
+<div class="ph"><span class="pn">2</span><div><h3><a class="go" data-local="rods_part2_strains.html" data-online="https://claude.ai/artifact/GGEfqs32jcJjTqhFUshsLc" href="https://claude.ai/artifact/GGEfqs32jcJjTqhFUshsLc">Strains: every way a rod can deform</a></h3><p class="eq">p′ = R v, R′ = R û</p></div></div>
+<p>Stretch and shear join bending and twist: six strains per unit length, what each fibre of the material feels, and when stretch and shear can be ignored.</p>
+<details><summary>6 sections</summary><ol class="secs"><li>2.1 Stretch</li><li>2.2 Shear</li><li>2.3 The six strains</li><li>2.4 Strain in each fibre</li><li>2.5 Strain is measured from the rest shape</li><li>2.6 When to ignore stretch and shear</li></ol></details>
+<p class="small need"><b>Builds on:</b> Part 1</p>
+<p class="links"><a class="btn go" data-local="rods_part2_strains.html" data-online="https://claude.ai/artifact/GGEfqs32jcJjTqhFUshsLc" href="https://claude.ai/artifact/GGEfqs32jcJjTqhFUshsLc">Open Part 2 →</a> <a class="small alt" data-local="rods_part2_strains.html" data-online="https://claude.ai/artifact/GGEfqs32jcJjTqhFUshsLc" href="https://claude.ai/artifact/GGEfqs32jcJjTqhFUshsLc"></a></p>
+</article><article class="part" id="part3">
+<div class="ph"><span class="pn">3</span><div><h3><a class="go" data-local="rods_part3_internal_forces.html" data-online="https://claude.ai/artifact/MpsLhARjTui6qr3wNWMF21" href="https://claude.ai/artifact/MpsLhARjTui6qr3wNWMF21">Internal forces and moments</a></h3><p class="eq">n′ + f = 0, m′ + p′×n + l = 0</p></div></div>
+<p>Cut the rod open: the internal force and moment, the balance laws of a thin slice, what a cross-section feels, and why gravity and tendons bend rods differently.</p>
+<details><summary>5 sections</summary><ol class="secs"><li>3.1 Cut the rod</li><li>3.2 The balance laws</li><li>3.3 Axial force, shear, bending and torsion</li><li>3.4 Load patterns: tendons vs gravity</li><li>3.5 Counting equations and unknowns</li></ol></details>
+<p class="small need"><b>Builds on:</b> Parts 1–2; moments of forces</p>
+<p class="links"><a class="btn go" data-local="rods_part3_internal_forces.html" data-online="https://claude.ai/artifact/MpsLhARjTui6qr3wNWMF21" href="https://claude.ai/artifact/MpsLhARjTui6qr3wNWMF21">Open Part 3 →</a> <a class="small alt" data-local="rods_part3_internal_forces.html" data-online="https://claude.ai/artifact/MpsLhARjTui6qr3wNWMF21" href="https://claude.ai/artifact/MpsLhARjTui6qr3wNWMF21"></a></p>
+</article><article class="part" id="part4">
+<div class="ph"><span class="pn">4</span><div><h3><a class="go" data-local="rods_part4_material_law.html" data-online="https://claude.ai/artifact/217bsFGfpxqbZ1NADnZg4X" href="https://claude.ai/artifact/217bsFGfpxqbZ1NADnZg4X">The material law</a></h3><p class="eq">n_b = K_se(v − v*), m_b = K_bt(u − u*)</p></div></div>
+<p>From Hooke's law for one fibre to the four stiffnesses of a rod (EA, GA, EI, GJ), cross-section design, and a first exact large-deflection solution.</p>
+<details><summary>6 sections</summary><ol class="secs"><li>4.1 Hooke's law and where it stops</li><li>4.2 EA and EI</li><li>4.3 GA and GJ</li><li>4.4 The rod's material law</li><li>4.5 A rod bent by a tip moment</li><li>4.6 When the simple law is not enough</li></ol></details>
+<p class="small need"><b>Builds on:</b> Parts 2–3</p>
+<p class="links"><a class="btn go" data-local="rods_part4_material_law.html" data-online="https://claude.ai/artifact/217bsFGfpxqbZ1NADnZg4X" href="https://claude.ai/artifact/217bsFGfpxqbZ1NADnZg4X">Open Part 4 →</a> <a class="small alt" data-local="rods_part4_material_law.html" data-online="https://claude.ai/artifact/217bsFGfpxqbZ1NADnZg4X" href="https://claude.ai/artifact/217bsFGfpxqbZ1NADnZg4X"></a></p>
+</article><article class="part" id="part5">
+<div class="ph"><span class="pn">5</span><div><h3><a class="go" data-local="rods_part5_cosserat_rod.html" data-online="https://claude.ai/artifact/EmxvYJHdpprJaw4ya4ZGUu" href="https://claude.ai/artifact/EmxvYJHdpprJaw4ya4ZGUu">The Cosserat rod and how to solve it</a></h3><p class="eq">a boundary value problem in 18 states</p></div></div>
+<p>Geometry, equilibrium and the material law assembled into the Cosserat rod, solved with the shooting method: by hand, with Newton's method, and in full 3D.</p>
+<details><summary>8 sections</summary><ol class="secs"><li>5.1 The model on one page</li><li>5.2 Shooting by hand</li><li>5.3 Newton's method</li><li>5.4 The full 3D solver</li><li>5.5 Validating the solver</li><li>5.6 Dynamics, and uses beyond robots</li><li>5.7 Under the hood: RK4 and finite-difference slopes</li><li>5.8 Stable or unstable? Compute it</li></ol></details>
+<p class="small need"><b>Builds on:</b> Parts 1–4</p>
+<p class="links"><a class="btn go" data-local="rods_part5_cosserat_rod.html" data-online="https://claude.ai/artifact/EmxvYJHdpprJaw4ya4ZGUu" href="https://claude.ai/artifact/EmxvYJHdpprJaw4ya4ZGUu">Open Part 5 →</a> <a class="small alt" data-local="rods_part5_cosserat_rod.html" data-online="https://claude.ai/artifact/EmxvYJHdpprJaw4ya4ZGUu" href="https://claude.ai/artifact/EmxvYJHdpprJaw4ya4ZGUu"></a></p>
+</article><article class="part" id="part6">
+<div class="ph"><span class="pn">6</span><div><h3><a class="go" data-local="rods_part6_actuation.html" data-online="https://claude.ai/artifact/39GHAwsZfrCLHVP7JLFXfQ" href="https://claude.ai/artifact/39GHAwsZfrCLHVP7JLFXfQ">Actuation: tendons and other actuators</a></h3><p class="eq">m = m_ext − (p_k − p) × T t_k</p></div></div>
+<p>What a pulled tendon does to the backbone, spacer disks vs lumens, multiple segments, the model families and benchmark of Rao et al. (2021), and the experimental comparison of Chikhaoui et al. (2019).</p>
+<details><summary>8 sections</summary><ol class="secs"><li>6.1 Anatomy of a TDCR</li><li>6.2 Tendon lengths and the arc</li><li>6.3 What a tendon does to the backbone</li><li>6.4 Spacer disks</li><li>6.5 Several segments</li><li>6.6 Which model? Rao's benchmark</li><li>6.7 Case study: Chikhaoui et al.</li><li>6.8 Pressure chambers, pre-curved tubes, magnets</li></ol></details>
+<p class="small need"><b>Builds on:</b> Parts 1–5</p>
+<p class="links"><a class="btn go" data-local="rods_part6_actuation.html" data-online="https://claude.ai/artifact/39GHAwsZfrCLHVP7JLFXfQ" href="https://claude.ai/artifact/39GHAwsZfrCLHVP7JLFXfQ">Open Part 6 →</a> <a class="small alt" data-local="rods_part6_actuation.html" data-online="https://claude.ai/artifact/39GHAwsZfrCLHVP7JLFXfQ" href="https://claude.ai/artifact/39GHAwsZfrCLHVP7JLFXfQ"></a></p>
+</article><article class="part" id="part7">
+<div class="ph"><span class="pn">7</span><div><h3><a class="go" data-local="rods_part7_simpler_theories.html" data-online="https://claude.ai/artifact/4Na6GJe4qJyKhbABkzcWLP" href="https://claude.ai/artifact/4Na6GJe4qJyKhbABkzcWLP">The simpler rod theories</a></h3><p class="eq">Cosserat + one assumption at a time</p></div></div>
+<p>Kirchhoff, elastica, Euler–Bernoulli, Timoshenko, Rayleigh and the string as Cosserat plus assumptions: when each is valid, and where each is used.</p>
+<details><summary>7 sections</summary><ol class="secs"><li>7.1 The family tree</li><li>7.2 Kirchhoff rod</li><li>7.3 The elastica and buckling</li><li>7.4 Euler–Bernoulli and Timoshenko</li><li>7.5 Vibrations and the quasi-static limit</li><li>7.6 Strings and cables</li><li>7.7 Choosing a model</li></ol></details>
+<p class="small need"><b>Builds on:</b> Parts 2–5</p>
+<p class="links"><a class="btn go" data-local="rods_part7_simpler_theories.html" data-online="https://claude.ai/artifact/4Na6GJe4qJyKhbABkzcWLP" href="https://claude.ai/artifact/4Na6GJe4qJyKhbABkzcWLP">Open Part 7 →</a> <a class="small alt" data-local="rods_part7_simpler_theories.html" data-online="https://claude.ai/artifact/4Na6GJe4qJyKhbABkzcWLP" href="https://claude.ai/artifact/4Na6GJe4qJyKhbABkzcWLP"></a></p>
+</article><article class="part" id="part8">
+<div class="ph"><span class="pn">8</span><div><h3><a class="go" data-local="rods_part8_dynamics.html" data-online="https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw" href="https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw">Rods in motion, in contact, with friction</a></h3><p class="eq">ρA p̈ = n′ + f</p></div></div>
+<p>The dynamic rod and the beam equations it contains, a working simulator (links, springs, time steps), when statics is enough, contact with a wall, tendon friction and hysteresis, the lumped models used in control, and a cantilever experiment you can do yourself.</p>
+<details><summary>7 sections</summary><ol class="secs"><li>8.1 Newton for a thin slice: the dynamic Cosserat rod</li><li>8.2 From equations to a simulation</li><li>8.3 A tendon robot in motion: when is statics enough?</li><li>8.4 Contact: leaning on a wall</li><li>8.5 Friction in the tendon</li><li>8.6 The models used in control papers</li><li>8.7 Real data: test the theory on a rod you can hold</li></ol></details>
+<p class="small need"><b>Builds on:</b> Parts 5–7</p>
+<p class="links"><a class="btn go" data-local="rods_part8_dynamics.html" data-online="https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw" href="https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw">Open Part 8 →</a> <a class="small alt" data-local="rods_part8_dynamics.html" data-online="https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw" href="https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw"></a></p>
+</article>
+</div>
+</div></section>
+
+
+<section class="band" id="glossary"><div class="wrap prose">
+<h2>Glossary of symbols</h2>
+<p>Each part defines its symbols before using them. This table collects them in one place. A few letters do double duty, as in most of the literature; the meaning is always fixed within a part, and the table says which is which. Bold letters are vectors or matrices; italic letters are numbers.</p>
+<h3>Geometry (Parts 1a, 1b, 2)</h3>
+<div class="scroll"><table><thead><tr><th>symbol</th><th>meaning</th><th>part</th></tr></thead><tbody><tr><td>$s$</td><td>arc length along the rod, a label painted on the material</td><td>1a</td></tr><tr><td>$X'$, $\dot X$</td><td>rate of change along the rod ($d/ds$); rate of change in time ($d/dt$)</td><td>1a, 8</td></tr><tr><td>$\mathbf r(t)$, $\mathbf p(s)$</td><td>a curve with any parameter $t$; the rod's centreline as a function of $s$</td><td>1a, 1b</td></tr><tr><td>$\mathbf T,\mathbf N,\mathbf B$</td><td>Frenet tangent, principal normal, binormal</td><td>1a</td></tr><tr><td>$\kappa$, $\tau$</td><td>curvature; torsion of a curve (not tension, not shear stress)</td><td>1a</td></tr><tr><td>$\theta$</td><td>direction of a flat curve, measured from +z toward +x; also a bend angle</td><td>1a, 6</td></tr><tr><td>$\mathbf d_1,\mathbf d_2,\mathbf d_3$</td><td>directors glued to a cross-section (red, teal, blue)</td><td>1b</td></tr><tr><td>$\mathbf R=[\mathbf d_1\,\mathbf d_2\,\mathbf d_3]$</td><td>rotation matrix of the cross-section</td><td>1b</td></tr><tr><td>$\hat{\mathbf u}$</td><td>hat map: the matrix with $\hat{\mathbf u}\mathbf a=\mathbf u\times\mathbf a$</td><td>1b</td></tr><tr><td>$\mathbf u=(u_1,u_2,u_3)$</td><td>curvature vector: two bending rates and the twist rate</td><td>1b</td></tr><tr><td>$\varphi$</td><td>bending direction of an arc (angle about z)</td><td>1b, 6</td></tr><tr><td>$\mathbf v=(v_1,v_2,v_3)$</td><td>shear ($v_1,v_2$) and stretch ($v_3$) strains</td><td>2</td></tr><tr><td>$\mathbf u^*,\mathbf v^*$</td><td>reference (rest) strains: the shape with no load</td><td>2</td></tr></tbody></table></div>
+<h3>Loads and materials (Parts 3, 4)</h3>
+<div class="scroll"><table><thead><tr><th>symbol</th><th>meaning</th><th>part</th></tr></thead><tbody><tr><td>$\mathbf n$, $\mathbf m$</td><td>internal force and moment at a cut (bold; not the number of disks $n$)</td><td>3</td></tr><tr><td>$\mathbf f$, $\mathbf l$</td><td>distributed force and moment per metre ($\mathbf l$ is a moment; $\ell$ is a length)</td><td>3</td></tr><tr><td>$\mathbf F$, $\mathbf M$</td><td>tip force and tip moment</td><td>3</td></tr><tr><td>$w$</td><td>weight per metre (Parts 3, 5); a small sideways deflection (Parts 7, 8)</td><td>3, 7</td></tr><tr><td>$E$, $G$, $\nu$</td><td>Young's modulus, shear modulus, Poisson's ratio</td><td>4</td></tr><tr><td>$\varepsilon$, $\sigma$, $\tau_s$</td><td>strain, normal stress, shear stress</td><td>4</td></tr><tr><td>$A$, $I$, $J$</td><td>area, second moment of area, torsion constant (italic $J$)</td><td>4</td></tr><tr><td>$EA$, $EI$, $GA$, $GJ$</td><td>axial, bending, shear and torsional stiffness</td><td>4</td></tr><tr><td>$k$</td><td>shear correction factor (Parts 2, 4, 7); an index (Part 6)</td><td>4</td></tr><tr><td>$\mathbf K_{se}$, $\mathbf K_{bt}$</td><td>stiffness matrices for shear/stretch and bending/torsion</td><td>4</td></tr></tbody></table></div>
+<h3>Solving (Part 5)</h3>
+<div class="scroll"><table><thead><tr><th>symbol</th><th>meaning</th><th>part</th></tr></thead><tbody><tr><td>$\mathbf y$, $\boldsymbol\eta$, $\mathbf r$</td><td>state vector; unknown base values; residual of shooting</td><td>5</td></tr><tr><td>$\mathbf J$ (bold)</td><td>Jacobian matrix of the residual (not the torsion constant $J$)</td><td>5</td></tr><tr><td>$h$, $\delta$</td><td>integration step; finite-difference nudge</td><td>5</td></tr><tr><td>$\mathbf H$, $P_{cr}$</td><td>Hessian of the energy; Euler's buckling load</td><td>5</td></tr></tbody></table></div>
+<h3>Actuation (Part 6)</h3>
+<div class="scroll"><table><thead><tr><th>symbol</th><th>meaning</th><th>part</th></tr></thead><tbody><tr><td>$T$ (italic)</td><td>tendon tension (not the Frenet tangent $\mathbf T$)</td><td>6</td></tr><tr><td>$r_d$</td><td>distance of a tendon from the backbone's axis</td><td>6</td></tr><tr><td>$\sigma_k$</td><td>angular position of tendon $k$ around the axis (not stress)</td><td>6</td></tr><tr><td>$n$</td><td>number of spacer disks per segment, as in Rao et al.</td><td>6</td></tr><tr><td>$\ell$</td><td>length of a segment</td><td>6</td></tr><tr><td>$\tau$ (Chikhaoui)</td><td>tendon tension in Chikhaoui et al.'s notation, written out where used</td><td>6</td></tr></tbody></table></div>
+<h3>Simpler theories and dynamics (Parts 7, 8)</h3>
+<div class="scroll"><table><thead><tr><th>symbol</th><th>meaning</th><th>part</th></tr></thead><tbody><tr><td>$\psi$</td><td>rotation of a cross-section in a Timoshenko beam</td><td>7, 8</td></tr><tr><td>$\lambda$</td><td>string parameter $L\sqrt{T/EI}$ (Part 7); stretch ratio (Parts 2, 4)</td><td>7</td></tr><tr><td>$\rho$, $\rho A$, $\rho\mathbf J_b$</td><td>density; mass per metre; rotary inertia per metre</td><td>8</td></tr><tr><td>$\boldsymbol\omega$, $\omega_1$, $f_1$</td><td>angular velocity of a section; first natural frequency in rad/s and Hz</td><td>7, 8</td></tr><tr><td>$N_\ell$, $\varphi_j$, $\mathbf M(\boldsymbol\varphi)$</td><td>number of links, link angles and mass matrix of the simulator</td><td>8</td></tr><tr><td>$\zeta$, $\Delta t$, $\mu$</td><td>damping ratio, time step, friction coefficient</td><td>8</td></tr></tbody></table></div>
+</div></section>
+<section class="band" id="further"><div class="wrap prose">
+<h2>Going further: the Python companion notebook</h2>
+<p>The computations behind the experiments, from building a curve out of its curvature (Part 1a) to the full 3D Cosserat solver (Part 5), the spacer-disk tendon model (Part 6) and the dynamics simulator (Part 8), are collected in one Jupyter notebook, ordered by part and section, with a link from each cell back to the page it belongs to. Every cell is self-contained and needs only <code>numpy</code> and <code>matplotlib</code>; the notebook is saved with its outputs, so you can read the results before running anything.</p>
+<p><a class="btn" href="rods_python_examples.ipynb" download>Download the notebook (rods_python_examples.ipynb)</a></p>
+<p class="small">Open it in Jupyter, JupyterLab or VS Code, or upload it to Google Colab. Keep it in the same folder as the course pages so its links work.</p>
+</div></section>
+<footer class="wrap prose small" style="padding:24px 0 40px;color:var(--ink2)"><p>© 2026 Suraj Borate and Madhu Vadali. Authors: Suraj Borate, Madhu Vadali, Claude.</p></footer>
+</main>
+<script>
+(function(){
+  var local = !((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'));   // folder or normal website: use the relative file names
+  document.querySelectorAll('[data-local]').forEach(function(a){
+    a.href = local ? a.dataset.local : a.dataset.online;
+    if (a.classList.contains('alt')) { a.href = local ? a.dataset.online : a.dataset.local; a.textContent = ''; }
+  });
+  document.getElementById('mode').textContent = local
+    ? 'The links open the course pages stored next to this one. If you downloaded the course, keep all twelve files (eleven pages and the notebook) in one folder.'
+    : 'Links open the published pages of each part.';
+})();
+</script>
+<script>
+
+/* Companion-notebook download: plain links work offline and on a normal website; in the published viewer the file is offered through the downloads capability as a .zip. */
+(function(){
+  // only inside the Claude artifact viewer (an iframe with the claude runtime); on a normal website or from a folder the plain link works
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;
+  var links = Array.prototype.slice.call(document.querySelectorAll('a[href$="rods_python_examples.ipynb"]'));
+  if (!links.length) return;
+
+  function crc32(u){var t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}}
+    var x=0xFFFFFFFF;for(var i=0;i<u.length;i++)x=t[(x^u[i])&255]^(x>>>8);return (x^0xFFFFFFFF)>>>0;}
+  function makeZip(name,data){ /* single stored (uncompressed) entry */
+    var nm=new TextEncoder().encode(name), crc=crc32(data), sz=data.length;
+    var d=new Date(), dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,
+        dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+    var L=new DataView(new ArrayBuffer(30)), C=new DataView(new ArrayBuffer(46)), E=new DataView(new ArrayBuffer(22));
+    L.setUint32(0,0x04034b50,true);L.setUint16(4,20,true);L.setUint16(6,0x0800,true);L.setUint16(8,0,true);
+    L.setUint16(10,dt,true);L.setUint16(12,dd,true);L.setUint32(14,crc,true);L.setUint32(18,sz,true);L.setUint32(22,sz,true);
+    L.setUint16(26,nm.length,true);L.setUint16(28,0,true);
+    C.setUint32(0,0x02014b50,true);C.setUint16(4,20,true);C.setUint16(6,20,true);C.setUint16(8,0x0800,true);C.setUint16(10,0,true);
+    C.setUint16(12,dt,true);C.setUint16(14,dd,true);C.setUint32(16,crc,true);C.setUint32(20,sz,true);C.setUint32(24,sz,true);
+    C.setUint16(28,nm.length,true);C.setUint32(42,0,true);
+    var cdOff=30+nm.length+sz, cdSize=46+nm.length;
+    E.setUint32(0,0x06054b50,true);E.setUint16(8,1,true);E.setUint16(10,1,true);E.setUint32(12,cdSize,true);E.setUint32(16,cdOff,true);
+    return new Blob([L.buffer,nm,data,C.buffer,nm,E.buffer],{type:'application/zip'});
+  }
+  function note(a, text){
+    var s = a.nextElementSibling;
+    if (!s || !s.classList || !s.classList.contains('nbnote')) {
+      s = document.createElement('span'); s.className = 'nbnote small';
+      a.parentNode.insertBefore(s, a.nextSibling);
+    }
+    s.textContent = text;
+  }
+  links.forEach(function(a){ a.removeAttribute('download'); });
+  var ready = (window.claude && typeof window.claude.use === 'function')
+    ? window.claude.use('downloads') : Promise.resolve(null);
+  ready.then(function(dl){
+    links.forEach(function(a){
+      if (!dl) {
+        a.addEventListener('click', function(e){ e.preventDefault(); });
+        note(a, ' (downloading is not available in this view; open the course page in a web browser to get the notebook)');
+        return;
+      }
+      note(a, ' (saved as rods_python_examples.zip; unzip it to get the .ipynb)');
+      a.addEventListener('click', function(e){
+        e.preventDefault();
+        note(a, ' (preparing the file…)');
+        fetch('rods_python_examples.json').then(function(r){
+          if (!r.ok) throw {code:'fetch', message:'HTTP ' + r.status};
+          return r.arrayBuffer();
+        }).then(function(b){
+          return dl.save({filename:'rods_python_examples.zip', data:makeZip('rods_python_examples.ipynb', new Uint8Array(b))});
+        }).then(function(){
+          note(a, ' (saved: unzip rods_python_examples.zip to get the .ipynb)');
+        }).catch(function(err){
+          var c = err && err.code;
+          note(a, c === 'declined' ? ' (download cancelled; click again to retry)'
+            : c === 'rate_limited' ? ' (a download prompt is already open; try again in a moment)'
+            : c === 'host_unavailable' ? ' (this app cannot save files; open the page in a web browser)'
+            : ' (download is not available here; open the page in a web browser)');
+        });
+      });
+    });
+  });
+})();
+
+// Course links: local file names work when the pages are opened from a folder; on the published pages they are mapped to each part's address.
+(function(){
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;   // folder or normal website: keep the relative file names
+  var MAP = {"rods_course_index.html": "https://claude.ai/artifact/DUgftL3zrcstMFRL2sehKi", "rods_part1_curves.html": "https://claude.ai/artifact/Poq3CCmexbXeVeirbdE646", "rods_part2_strains.html": "https://claude.ai/artifact/GGEfqs32jcJjTqhFUshsLc", "rods_part3_internal_forces.html": "https://claude.ai/artifact/MpsLhARjTui6qr3wNWMF21", "rods_part4_material_law.html": "https://claude.ai/artifact/217bsFGfpxqbZ1NADnZg4X", "rods_part5_cosserat_rod.html": "https://claude.ai/artifact/EmxvYJHdpprJaw4ya4ZGUu", "rods_part6_actuation.html": "https://claude.ai/artifact/39GHAwsZfrCLHVP7JLFXfQ", "rods_part7_simpler_theories.html": "https://claude.ai/artifact/4Na6GJe4qJyKhbABkzcWLP", "rods_part0_why_model.html": "https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi", "rods_part1b_frames.html": "https://claude.ai/artifact/SuWDam6nLAvgGUqVuFSnH1", "rods_part8_dynamics.html": "https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw"};
+  document.querySelectorAll('a[href]').forEach(function(a){
+    var h = a.getAttribute('href'), m = h.match(/^(rods_[a-z0-9_]+\.html)(#.*)?$/);
+    if (m && MAP[m[1]]) { a.setAttribute('href', MAP[m[1]]); a.setAttribute('target', '_top'); }
+  });
+})();
+</script>
+</body></html>

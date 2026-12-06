@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rods from first principles · Part 7</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<style>
+/*
+VOICE: a patient lab notebook: every idea is something you can grab and move.
+IDEA: a drafting table with a bent wire on it: curves, rulers, little frames riding along.
+PICTURE: each section is built around one live drawing that you drag, scrub or play.
+COLOUR and TYPE: paper white / ink, frame colours fixed everywhere (d1/x red, d2/y teal, d3/z and tangent blue; checked for colour-blind separation), one warm accent; IBM Plex.
+LAYOUT: reading column 820px; rigs widen to 1180px; sticky section links above 900px.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1218);--panel:light-dark(#f4f5f7,#171b24);--panel2:light-dark(#e9ebf0,#202634);
+--ink:light-dark(#141821,#e7eaf0);--ink2:light-dark(#4d5466,#a3abbb);--rule:light-dark(#d7dae2,#2d3445);
+--x:light-dark(#d8322a,#ff6b5e);--y:light-dark(#0f9d8a,#22b89b);--z:light-dark(#1f66d1,#5c9dff);
+--acc:light-dark(#c96a00,#ffa53a);--vio:light-dark(#8f2f8f,#d27fd2);--curve:light-dark(#141821,#e7eaf0);
+--q:light-dark(#fff6ea,#2a2216);--qr:light-dark(#e8a23a,#a8741e);--ans:light-dark(#eef5ff,#15202f);--look:light-dark(#eef8f1,#14251a);--lookr:light-dark(#3aa364,#2f8a54)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;font-weight:600;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px);margin:0 0 .3em}h2{font-size:clamp(26px,3.2vw,36px);margin:0 0 .4em}h3{font-size:21px;margin:1.5em 0 .4em}h4{font-size:17px;margin:0 0 .4em}
+p,li{max-width:72ch}a{color:var(--z)}
+code,.mono{font-family:"IBM Plex Mono",monospace;font-size:.92em}
+.band{padding:clamp(28px,4.5vw,60px) max(4.5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}.prose{max-width:820px}
+section.band:nth-of-type(even){background:var(--panel)}
+section.band:nth-of-type(even) .rig{background:var(--bg)}
+.num{font-family:"IBM Plex Mono",monospace;color:var(--acc);font-size:15px;display:block;margin-bottom:4px}
+nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 93%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px max(4.5vw,16px);overflow-x:auto}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink2);font-size:14px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+nav.toc a:hover{background:var(--panel2);color:var(--ink)}
+@media(max-width:900px){nav.toc{position:static}}
+.roadmap{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.roadmap span{font-size:13.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);color:var(--ink2)}
+.roadmap span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.need{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 14px;font-size:14px;color:var(--ink2)}
+.need details{display:inline-block}
+.need summary{list-style:none;cursor:pointer;border:1px dashed var(--ink2);border-radius:20px;padding:2px 10px;color:var(--ink)}
+.need summary::-webkit-details-marker{display:none}
+.need details[open]{display:block;width:100%}
+.need details[open] summary{display:inline-block;margin-bottom:6px}
+.need .ref{background:var(--panel2);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:15px}
+.treegrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}@media(max-width:700px){.treegrid{grid-template-columns:minmax(0,1fr)}}
+.warn{border-left:4px solid var(--x);background:var(--panel2);padding:12px 16px;border-radius:0 10px 10px 0;max-width:820px}
+.q{border-left:4px solid var(--qr);background:var(--q);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;max-width:820px}
+.q>b:first-child{display:block;font-family:"IBM Plex Sans Condensed";font-size:15px;color:light-dark(#8a5300,#f0b860)}
+.q summary{cursor:pointer;font-weight:600;color:var(--z);min-height:32px;display:flex;align-items:center}
+.q .a{background:var(--ans);padding:10px 14px;border-radius:8px;margin-top:6px}
+.look{border-left:4px solid var(--lookr);background:var(--look);padding:10px 16px;border-radius:0 10px 10px 0;margin:4px 0 14px}
+.look .then{margin:.4em 0 0;font-size:15px}
+.key{font-size:14px;line-height:1.5;color:var(--ink2);margin:8px 2px 0}
+.key b{color:var(--ink);font-weight:600}
+.key .sw{width:12px;height:12px}
+.cc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media(max-width:700px){.cc{grid-template-columns:minmax(0,1fr)}}
+.cc>div{border:1px solid var(--rule);border-radius:10px;padding:10px 14px;background:var(--bg)}
+.cc h4{margin:0 0 4px}.cc ul{margin:.2em 0;padding-left:1.1em}.cc li{font-size:15px;margin:.2em 0}
+.look>b:first-child{display:block;margin-bottom:2px;letter-spacing:.01em}
+.look ol{margin:.3em 0;padding-left:1.2em}.look li{margin:.25em 0}
+.eqbox{border:1px solid var(--rule);border-radius:10px;padding:4px 16px;margin:14px 0;max-width:820px;overflow-x:auto}
+.rig{border:1px solid var(--rule);border-radius:14px;padding:16px;margin:22px 0;background:var(--panel)}
+.rig>h4{margin-bottom:8px}
+.riggrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.riggrid{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;min-height:360px;border-radius:10px;background:var(--bg);border:1px solid var(--rule)}
+.fig.short{min-height:170px}.fig.tall{min-height:440px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.fig .hint{position:absolute;right:8px;top:6px;font-size:12px;color:var(--ink2);pointer-events:none}
+.ctl{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.2em;gap:8px;align-items:center;margin:3px 0;font-size:14.5px}
+.ctl output{font-family:"IBM Plex Mono",monospace;font-size:13.5px;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:30px;accent-color:var(--z)}
+button,select{font:inherit;font-size:14.5px;min-height:38px;padding:5px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button.play{background:var(--z);color:#fff;border-color:transparent;min-width:6.5em}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--z);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.row .lab{font-size:13.5px;color:var(--ink2);margin-right:2px}
+.readout{font-family:"IBM Plex Mono",monospace;font-size:13.5px;background:var(--panel2);border-radius:8px;padding:9px 12px;line-height:1.6;overflow-x:auto;margin-top:8px}
+.ok{color:var(--lookr);font-weight:600}.bad{color:var(--x);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13.5px;color:var(--ink2);margin:6px 0}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.mat{display:inline-grid;grid-template-columns:repeat(3,auto);gap:2px 14px;font-family:"IBM Plex Mono",monospace;font-size:13.5px;padding:6px 12px;border-left:2px solid var(--ink2);border-right:2px solid var(--ink2);border-radius:6px}
+.mat span{text-align:right}
+.py{margin-top:12px}
+.py>summary{cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px;border:1px solid var(--rule);border-radius:8px;padding:6px 12px;background:var(--bg)}
+.py textarea{width:100%;min-height:220px;font:13.5px/1.5 "IBM Plex Mono",monospace;background:light-dark(#fbfbfc,#0b0e14);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:10px;margin-top:8px;tab-size:4;white-space:pre;overflow:auto}
+.py .pyout{font:13px/1.5 "IBM Plex Mono",monospace;white-space:pre-wrap;background:var(--panel2);border-radius:8px;padding:8px 10px;margin-top:6px;min-height:1.5em}
+.py .pyimg img{max-width:100%;background:#fff;border-radius:8px;margin-top:6px}
+.conv{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:600px){.conv{grid-template-columns:minmax(0,1fr)}.ctl{grid-template-columns:7em minmax(0,1fr) 4.6em;font-size:13.5px}}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-family:"IBM Plex Sans Condensed";font-weight:600}
+.scroll{overflow-x:auto}
+mjx-container[jax="SVG"]:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+footer{font-size:14px;color:var(--ink2)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}@media(max-width:560px){.pair{grid-template-columns:minmax(0,1fr)}.pair .fig{min-height:300px}}
+.robotbox{border-left:4px solid var(--z);background:var(--ans);padding:12px 16px;border-radius:0 10px 10px 0;margin:12px 0;max-width:820px} .robotbox>b:first-child{display:block;font-family:"IBM Plex Sans Condensed";font-size:16px;margin-bottom:4px} .objectives li{margin:.25em 0} .look details.ans{margin-top:6px}.look details.ans summary{cursor:pointer;color:var(--z);font-weight:600;font-size:14.5px;min-height:30px;display:flex;align-items:center} .look details.ans .a{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;margin-top:4px;font-size:15px} .exlist ol>li{margin:.9em 0}.exlist details summary{cursor:pointer;color:var(--z);font-weight:600;min-height:30px;display:flex;align-items:center} .exlist details .a{background:var(--ans);border-radius:8px;padding:10px 14px;margin-top:4px} .labin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px}.labin input{width:100%;font:inherit;min-height:34px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)} .roadmap a{font-size:13.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);color:var(--ink2);text-decoration:none} .roadmap a:hover{background:var(--panel2);color:var(--ink)} .roadmap a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)} .small{font-size:14px} 
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:28px">
+<div class="wrap prose">
+<p class="small" style="color:var(--ink2);margin:0 0 8px">Rods from first principles · an interactive course for undergraduates</p>
+<h1>Part 7 · The simpler rod theories: what each assumption buys and costs</h1>
+<p class="small" style="color:var(--ink2);margin:6px 0 12px"><b>Authors:</b> Suraj Borate, Madhu Vadali, Claude</p>
+<p style="font-size:18px;color:var(--ink2)">The Cosserat rod of Part 5 is the most complete model in this course. Long before it, engineers used simpler theories: the Euler–Bernoulli beam, the elastica, the Timoshenko and Rayleigh beams, the string. They are not separate inventions. Each one is the Cosserat rod with one or more assumptions added, and each assumption is safe under conditions we can state with numbers. This part walks down that family tree, from the dynamic Cosserat rod to statics and finally to pure kinematics, and for every step asks three questions: what is dropped, when is that acceptable, and where is the simpler model used.</p>
+<div class="roadmap" aria-label="course roadmap"><a href="rods_course_index.html">Contents</a><a href="rods_part0_why_model.html">0 Why model</a><a href="rods_part1_curves.html">1a Curves</a><a href="rods_part1b_frames.html">1b Frames</a><a href="rods_part2_strains.html">2 Strains</a><a href="rods_part3_internal_forces.html">3 Internal forces</a><a href="rods_part4_material_law.html">4 Material law</a><a href="rods_part5_cosserat_rod.html">5 Cosserat rod</a><a href="rods_part6_actuation.html">6 Actuation</a><a href="rods_part7_simpler_theories.html" class="on" aria-current="page">7 Simpler theories</a><a href="rods_part8_dynamics.html">8 Motion, contact, friction</a></div>
+</div></header>
+
+<nav class="toc" aria-label="sections"><div class="scroll">
+<a href="#obj">Goals</a><a href="#use">How to use</a><a href="#nota">Notation</a><a href="#s71">7.1 Family tree</a><a href="#s72">7.2 Kirchhoff</a><a href="#s73">7.3 Elastica</a><a href="#s74">7.4 EB and Timoshenko</a><a href="#s75">7.5 Vibrations</a><a href="#s76">7.6 Strings</a><a href="#s77">7.7 Choosing</a><a href="#robot">Course robot</a><a href="#ex">Exercises</a><a href="#sum">Summary</a>
+</div></nav>
+
+<main>
+<section class="band" id="obj"><div class="wrap prose">
+<h2>What you will be able to do</h2>
+<ul class="objectives"><li>Derive the Kirchhoff rod, the elastica, Euler–Bernoulli, Timoshenko, Rayleigh and string models from the Cosserat rod, one assumption at a time.</li><li>Predict buckling and post-buckling shapes with the elastica.</li><li>Quantify when the linear beam theories are accurate, for static loads and for vibrations.</li><li>Choose a model for a given soft or continuum robot and justify the choice.</li></ul>
+</div></section>
+
+<section class="band" id="use"><div class="wrap prose">
+<h2>How to use this page</h2>
+<p>As before: each experiment opens with a green <b>"Start here"</b> box of exact settings, every figure has a <b>key</b>, orange boxes ask you to <b>predict first</b>, "You need" chips open refreshers. Python versions of every computation are in the companion Jupyter notebook linked at the end of the page. Many results here are written in <b>dimensionless</b> form (lengths divided by $L$, loads by $EI/L^2$), so that one curve covers every rod of the same shape.</p>
+</div></section>
+
+<section class="band" id="nota"><div class="wrap prose">
+<span class="num">notation</span>
+<h2>Symbols in this part</h2>
+<div class="scroll"><table><thead><tr><th>symbol</th><th>meaning</th></tr></thead><tbody>
+<tr><td>$s$, $L$, $r$</td><td>arc length along the rod, its length, and the radius of its (circular) cross-section; $L/r$ is the <b>slenderness</b></td></tr>
+<tr><td>$\theta(s)$</td><td>angle of the rod from its straight direction (for flat bending, Part 1)</td></tr>
+<tr><td>$w(s)$</td><td>sideways <b>deflection</b> of a nearly straight rod, perpendicular to its original axis</td></tr>
+<tr><td>$\psi(s)$</td><td>rotation of the cross-section (equal to $w'$ only when there is no shear)</td></tr>
+<tr><td>$q(s)$</td><td>sideways load per unit length (N/m)</td></tr>
+<tr><td>$F$, $P$</td><td>sideways tip force, and compressive force along the rod (N)</td></tr>
+<tr><td>$\beta=FL^2/EI$</td><td>dimensionless load: how strong the force is compared with the rod's bending stiffness</td></tr>
+<tr><td>$T$</td><td>tension in a string or cable (N)</td></tr>
+<tr><td>$\rho$, $\omega$, $f$</td><td>density (kg/m³), angular frequency (rad/s), frequency $f=\omega/2\pi$ (Hz)</td></tr>
+<tr><td>$\ddot w=\partial^2w/\partial t^2$</td><td>acceleration (two dots = second time derivative); primes are still derivatives along the rod</td></tr></tbody></table></div>
+</div></section>
+
+<!-- 7.1 -->
+<section class="band" id="s71"><div class="wrap prose">
+<span class="num">7.1</span>
+<h2>The family tree</h2>
+<p>Each arrow below adds one assumption. Following arrows makes the model simpler and its range of validity smaller. Click a box to see its equations, when it is valid, and where it is used.</p>
+<div class="rig"><h4>From Cosserat to kinematics</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Click <b>Cosserat rod, dynamic</b> at the top: the most general model of this course, with all six strains and inertia.</li>
+<li>Follow the left path, <b>static → Kirchhoff → elastica → Euler–Bernoulli</b>. Each arrow names the assumption added; read the "valid when" line of each box to see the range shrink.</li>
+<li>Click <b>Timoshenko</b> and <b>Rayleigh</b>: the two classical corrections to Euler–Bernoulli, each putting back one effect.</li>
+<li>Click <b>constant curvature</b> at the bottom: no mechanics at all, only geometry.</li>
+</ol><p class="then"><b>Then explore:</b> which boxes keep <i>large</i> deflections, and which only small ones?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">Large deflections are kept by the dynamic and static Cosserat rods, the Kirchhoff rod, the elastica and the string; pseudo-rigid-body models keep them too. Only small deflections are allowed by Euler–Bernoulli, Timoshenko and Rayleigh. Constant curvature allows any size of bend, but only for a constant moment: it is geometry, not mechanics.</div></details></div>
+<div class="riggrid treegrid">
+<div><div class="fig tall" id="fTree" style="min-height:560px"><canvas></canvas><span class="hint">click a box</span></div>
+<p class="key"><b>Key.</b> Boxes = models; arrows = the assumption that leads from one to the next. <span class="sw" style="background:var(--z)"></span>blue boxes allow large deflections; <span class="sw" style="background:var(--acc)"></span>orange boxes assume small deflections (linear theories); <span class="sw" style="background:var(--vio)"></span>purple boxes include inertia (vibrations); grey = no mechanics. The selected box is outlined in black.</p></div>
+<div><div class="readout" id="oTree" style="font-family:inherit;white-space:normal;font-size:15px;line-height:1.55"></div></div></div></div>
+</div></section>
+
+<!-- 7.2 -->
+<section class="band" id="s72"><div class="wrap prose">
+<span class="num">7.2</span>
+<h2>Kirchhoff rod: drop shear and stretch</h2>
+<div class="need">You need: <details><summary>Cosserat statics (Part 5, 5.1)</summary><div class="ref">$\mathbf p'=\mathbf R\mathbf v$, $\mathbf R'=\mathbf R\hat{\mathbf u}$, $\mathbf n'=-\mathbf f$, $\mathbf m'=-\mathbf p'\times\mathbf n-\mathbf l$, with $\mathbf v,\mathbf u$ from the material law.</div></details><details><summary>when shear and stretch matter (Part 2, 2.6)</summary><div class="ref">Their contribution scales as $(r/L)^2$ times $E/G$ (shear) or 1 (stretch).</div></details></div>
+<p><b>Assumption:</b> the rod is infinitely stiff in shear and stretch, $kGA,EA\to\infty$. Then $\mathbf v=(0,0,1)$ exactly, the position equation becomes $\mathbf p'=\mathbf d_3$ (Part 1's rod), and only bending and twist remain:</p>
+<div class="eqbox">\[\mathbf p'=\mathbf R\,\mathbf e_3,\qquad \mathbf R'=\mathbf R\hat{\mathbf u},\quad \mathbf u=\mathbf K_{bt}^{-1}\mathbf R^\top\mathbf m+\mathbf u^*,\qquad \mathbf n'=-\mathbf f,\qquad \mathbf m'=-\mathbf p'\times\mathbf n-\mathbf l .\]</div>
+<p>What changes in meaning: $\mathbf n$ is no longer set by the material (there is no strain to stretch) but by equilibrium alone; it is a <b>constraint force</b> that keeps the rod from stretching. Deflections and rotations may still be large.</p>
+<ul>
+<li><b>Valid when</b> the rod is slender and not soft in shear: the shear share of the deflection is about $\frac{3}{4k}\frac{E}{G}(r/L)^2$ (Part 2, 2.6), under 1% for $L/r\gtrsim15$ in rubber-like materials. Axial loads must stay far below $EA$.</li>
+<li><b>Applicable to</b> wire-backbone tendon-driven robots, concentric-tube robots, catheters and guidewires, needles, DNA and other stiff biological filaments, hair, cables in bending.</li>
+<li><b>Not applicable to</b> extensible pneumatic arms, short or thick soft segments, lattice or foam bodies (Part 2, 2.6).</li>
+</ul>
+<p>Historically, Kirchhoff (1859) wrote these equations and noticed that, for a rod loaded only at its ends, they are the same as the equations of a spinning rigid body, with $s$ in place of time: the <b>Kirchhoff kinetic analogy</b>. You met its simplest case already in Part 1b, 1.8: walking along the rod is like watching a body rotate.</p>
+</div></section>
+
+<!-- 7.3 -->
+<section class="band" id="s73"><div class="wrap prose">
+<span class="num">7.3</span>
+<h2>The elastica: flat bending, large deflections</h2>
+<p><b>Assumptions:</b> Kirchhoff, plus the rod bends in one plane without twist, is uniform and straight at rest, and is loaded only by forces at its tip. With $\theta$ the angle from the straight direction and a tip force $(F_x,F_z)$ that keeps its direction, the planar equations of Part 5 (5.2) combine into one:</p>
+<div class="eqbox">\[EI\,\theta''=-F_x\cos\theta+F_z\sin\theta .\]</div>
+<p>For a rod pressed along its axis, $F_x=0$ and $F_z=-P$, this is $EI\,\theta''+P\sin\theta=0$: exactly the equation of a <b>pendulum</b>, $\ddot\vartheta+\frac{g}{\ell}\sin\vartheta=0$, with arc length in place of time. The buckled shapes of a column are the swings of a pendulum. Euler (1744) classified all of these shapes, the <b>elastic curves</b> or elasticae, which is why the name has stuck.</p>
+<p>Linearising for small $\theta$ ($\sin\theta\approx\theta$) gives $EI\theta''+P\theta=0$. For a rod clamped at the base and free at the tip ($\theta(0)=0$, $\theta'(L)=0$), it has a non-zero solution only when $P$ reaches</p>
+<div class="eqbox">\[P_{cr}=\frac{\pi^2EI}{4L^2}\qquad\text{(Euler's buckling load for a clamped–free column).}\]</div>
+<p>The linear theory tells you <i>when</i> the rod buckles, but not <i>how far</i>: at exactly $P_{cr}$ any amplitude solves it. The elastica answers that.</p>
+<div class="rig"><h4>Buckling: linear theory vs. the elastica</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Set <b>P/P<sub>cr</sub> = 0.9</b>. The rod stays straight: below the critical load, straight is the only equilibrium.</li>
+<li>Set <b>P/P<sub>cr</sub> = 1.01</b>, just 1% above. The elastica already tilts the tip by about 16°. Linear theory has no answer here: it only says "something happens at 1.00".</li>
+<li>Set <b>1.1</b>: the tip turns about 50°. Then <b>2.0</b>: about 125°; the tip has turned past horizontal and sits only 0.07 L above the base. A small change of load near P<sub>cr</sub> gives a huge change of shape.</li>
+</ol><p class="then"><b>Then explore:</b> drag P/P<sub>cr</sub> slowly from 1.0 to 3.0 and watch how far the tip is from the axis (its sideways distance). Why does it grow at first and then shrink again?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">The tip's sideways distance grows from 0 at $P_{cr}$ to a maximum of about 0.81 L near $P\approx1.8P_{cr}$, then shrinks (0.71 L at $3P_{cr}$). At first the rod swings outward, but beyond about $1.4P_{cr}$ the tip has turned past horizontal (90.6° at 1.4) and curls back under, toward the axis; at large loads the rod folds into a loop.</div></details></div>
+<div class="riggrid">
+<div><div class="fig" id="fBuck"><canvas></canvas></div><div class="fig short" id="fBuckPlot" style="margin-top:8px"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Upper: the buckled elastica (black) under the compressive tip force $P$ (black arrow); dashed grey = the straight rod; grey bar = base. Lower: tip angle against $P/P_{cr}$: black = elastica; <span class="sw" style="background:var(--acc)"></span>orange = the linear theory, which allows only 0° below $P_{cr}$ and is undetermined at $P_{cr}$ (vertical line); red dot = your load.</p></div>
+<div><div id="cBuck"></div><div class="readout" id="oBuck"></div></div></div>
+</div>
+<ul>
+<li><b>Valid when</b> the Kirchhoff assumptions hold and the loading and shape stay in one plane (no sideways or twisting loads).</li>
+<li><b>Applicable to</b> buckling of columns, push rods and catheters being inserted; large-deflection compliant mechanisms and flexure hinges; flexible fingers of soft grippers; planar snake and fish-like robots; the pole of a pole vaulter; the PRB models of Part 6, which are fitted to elastica solutions (Su 2009).</li>
+</ul>
+</div></section>
+
+<!-- 7.4 -->
+<section class="band" id="s74"><div class="wrap prose">
+<span class="num">7.4</span>
+<h2>Small deflections: the Euler–Bernoulli and Timoshenko beams</h2>
+<div class="need">You need: <details><summary>small-angle approximation</summary><div class="ref">For small $\theta$ (in radians), $\sin\theta\approx\theta$ and $\cos\theta\approx1$; the error is below 1% for $\theta\lesssim14°$ and $8°$ respectively.</div></details></div>
+<p><b>Euler–Bernoulli.</b> Add to the elastica the assumption that the rod hardly moves from straight: $\theta\ll1$. Then $\cos\theta\approx1$, $\sin\theta\approx\theta$, the sideways deflection is $w(s)$ with slope $w'=\theta$, and the curvature is $w''$. The moment–curvature law of Part 4 becomes $EIw''=m$, and with a sideways load $q$ per unit length the balance laws combine into the classic beam equation:</p>
+<div class="eqbox">\[(EI\,w'')''=q\qquad\Longrightarrow\qquad\text{tip force on a cantilever: }\ w(L)=\frac{FL^3}{3EI}.\]</div>
+<p>It is linear: double the load, double the deflection. That makes it easy to solve and to superpose, and it is the theory behind almost every structural engineering calculation. It also carries a hidden flaw: the moment is computed on the <i>undeformed</i> shape, so lever arms never shrink, and for large loads it predicts deflections longer than the rod.</p>
+<p><b>Timoshenko.</b> Start instead from the Cosserat rod and make only the small-deflection assumption, keeping shear. The cross-section now turns by $\psi$, and the slope of the centreline differs from it by the shear strain: $w'=\psi+\gamma$, with bending moment $EI\psi'$ and shear force $kGA\gamma$ (Part 4). For the cantilever, shear adds a second term:</p>
+<div class="eqbox">\[w(L)=\frac{FL^3}{3EI}+\frac{FL}{kGA}.\]</div>
+<div class="rig"><h4>One cantilever, four theories</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Set the load <b>β = FL²/EI = 0.3</b>. Euler–Bernoulli is within 1% of the elastica; the tip has turned about 8.5°.</li>
+<li>Raise β to <b>1</b> (tip angle about 26°). Euler–Bernoulli is now 10% too large. At <b>β = 3</b> it predicts a deflection equal to the whole length, while the real tip is at 0.6 L.</li>
+<li>Back at β = 0.3, lower the <b>slenderness L/r to 5</b>. Now shear matters: the Cosserat and Timoshenko curves lift above the elastica and Euler–Bernoulli by about 10%.</li>
+<li>Set L/r = 50: all four agree at small loads.</li>
+</ol><p class="then"><b>Then explore:</b> with L/r = 5 and a large load, which two models agree best? What does that tell you about the two separate assumptions (small deflection, no shear)?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">The two large-deflection models, Cosserat and elastica, agree best: within 9–11% at $\beta=3$–5. The small-deflection models are off by 50–130%. The two assumptions are separate: the shear error stays near 10%, set by the slenderness, while the small-deflection error grows without bound with the load. Timoshenko fixes shear but not geometry, so for a stubby rod under a large load it does not help.</div></details></div>
+<div class="riggrid">
+<div><div class="fig" id="fCant"><canvas></canvas></div><div class="fig short" id="fCantPlot" style="margin-top:8px"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Upper: the rod (upright, length L) with the tip force F (black arrow) in four models: black = Cosserat (large deflection, with shear and stretch); <span class="sw" style="background:var(--z)"></span>blue = elastica (Kirchhoff: large deflection, no shear); <span class="sw" style="background:var(--acc)"></span>orange = Euler–Bernoulli; <span class="sw" style="background:var(--vio)"></span>purple = Timoshenko (small deflection, drawn as $(w(s),s)$). Lower: sideways tip deflection $w(L)/L$ against β, same colours; red line = your load.</p></div>
+<div><div id="cCant"></div><div class="readout" id="oCant"></div></div></div>
+</div>
+<div class="cc">
+<div><h4>Euler–Bernoulli</h4><ul>
+<li><b>Valid when</b> rotations are small and the beam is slender (shear negligible, 7.2). How small depends on the load: checked against the elastica, the tip deflection is within 1% up to a tip rotation of about 8.4° for a tip force, about 8.8° for the beam's own weight, and about 20° for a pure tip moment (whose exact shape is an arc). The error grows with the square of the rotation, so 4° gives about 0.25%.</li>
+<li><b>Applicable to</b> building and bridge beams, machine shafts, MEMS cantilevers and atomic-force-microscope probes, the small-load stiffness of robot links, sensor design (strain gauges, Part 2, 2.4), and the "small push" checks of Part 5.</li>
+</ul></div>
+<div><h4>Timoshenko</h4><ul>
+<li><b>Valid when</b> rotations are small; it adds the shear deflection, which matters for short or thick beams ($L/r\lesssim10$) and for materials soft in shear ($E/G\gg3$).</li>
+<li><b>Applicable to</b> short stubby beams, sandwich and composite panels, lattice and honeycomb structures, gear teeth, deep beams, and short, thick soft-robot segments.</li>
+</ul></div></div>
+</div></section>
+
+<!-- 7.5 -->
+<section class="band" id="s75"><div class="wrap prose">
+<span class="num">7.5</span>
+<h2>Vibrations: Euler–Bernoulli, Rayleigh and Timoshenko beams, and when statics is enough</h2>
+<div class="need">You need: <details><summary>dynamic Cosserat rod (Part 5, 5.6)</summary><div class="ref">$\mathbf n'+\mathbf f=\rho A\ddot{\mathbf p}$, $\mathbf m'+\mathbf p'\times\mathbf n+\mathbf l=\frac{d}{dt}(\mathbf R\rho\mathbf J_b\boldsymbol\omega)$.</div></details><details><summary>natural frequency</summary><div class="ref">A structure released from a deformed shape oscillates at particular frequencies, its natural frequencies, each with its own shape (mode).</div></details></div>
+<p>Take the dynamic Cosserat rod of Part 5, make the vibrations small and flat, and three linear beam theories appear, depending on which inertia and which flexibility are kept:</p>
+<div class="scroll"><table><thead><tr><th>theory</th><th>equation of motion</th><th>keeps</th></tr></thead><tbody>
+<tr><td><b>Euler–Bernoulli</b></td><td>$\rho A\,\ddot w+EI\,w''''=q$</td><td>sideways inertia, bending</td></tr>
+<tr><td><b>Rayleigh</b> (1877)</td><td>$\rho A\,\ddot w-\rho I\,\ddot w''+EI\,w''''=q$</td><td>+ <b>rotary inertia</b>: the cross-sections also have to be spun back and forth</td></tr>
+<tr><td><b>Timoshenko</b> (1921)</td><td>$\rho A\,\ddot w=\big(kGA(w'-\psi)\big)'+q,\quad \rho I\,\ddot\psi=(EI\psi')'+kGA(w'-\psi)$</td><td>+ rotary inertia + <b>shear</b></td></tr></tbody></table></div>
+<p>All three agree for long, smooth vibration shapes. They part ways when the wavelength of the vibration becomes comparable to the thickness: the higher the mode, the shorter its wavelength. For a beam on simple supports (pinned at both ends) the exact frequencies of mode $n$ are known; with $\alpha=n\pi/L$ the Euler–Bernoulli value is $\omega_n=\alpha^2\sqrt{EI/\rho A}$, Rayleigh lowers it by $1/\sqrt{1+\alpha^2I/A}$, and Timoshenko lowers it further (it follows from a quadratic in $\omega^2$; see the Python).</p>
+<div class="rig"><h4>Natural frequencies: how far does Euler–Bernoulli hold?</h4>
+<div class="look"><b>Start here</b><ol>
+<li>With <b>L/r = 50</b>, the first five modes of all three theories agree within 5%.</li>
+<li>Set <b>L/r = 10</b>. Mode 1 is still close (Timoshenko about 5% lower), but by mode 5 Timoshenko is only 55% of Euler–Bernoulli: a vibration whose half-wavelength, L/5, is only twice the radius is no longer "long".</li>
+<li>Compare the Rayleigh and Timoshenko curves: rotary inertia alone gives a modest correction; most of the drop comes from shear.</li>
+<li>Raise <b>E/G</b> to 20 (a material soft in shear). The Timoshenko frequencies drop further; Rayleigh, which has no shear, does not change.</li>
+</ol><p class="then"><b>Then explore:</b> what slenderness keeps mode 3 within 5% of Euler–Bernoulli?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">For $E/G=3$ and $k=0.9$, mode 3 stays within 5% of Euler–Bernoulli when $L/r\ge30$. Mode $n$ has a half-wavelength $L/n$, so it needs about $n$ times the slenderness that mode 1 needs.</div></details></div>
+<div class="riggrid">
+<div><div class="fig short" id="fMode" style="min-height:200px"><canvas></canvas></div><div class="fig" id="fFreq" style="margin-top:8px;min-height:280px"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Upper: the shape of the selected mode, $w\propto\sin(n\pi s/L)$, on a beam drawn with its true slenderness, pinned at both ends. Lower: natural frequency of each mode divided by the Euler–Bernoulli value: black = Euler–Bernoulli (1 by definition); <span class="sw" style="background:var(--acc)"></span>orange = Rayleigh; <span class="sw" style="background:var(--vio)"></span>purple = Timoshenko ($k=0.9$); red line = the selected mode.</p></div>
+<div><div id="cFreq"></div><div class="readout" id="oFreq"></div></div></div>
+</div>
+<p><b>When can we drop dynamics altogether?</b> Every model in Parts 3–6 was <b>quasi-static</b>: it assumes the robot moves so slowly that inertia never matters. A rule of thumb is that the motion should be much slower than the lowest natural frequency. For a clamped–free rod, Euler–Bernoulli gives $f_1=\frac{1.875^2}{2\pi}\sqrt{EI/(\rho AL^4)}$:</p>
+<div class="scroll"><table><thead><tr><th>rod</th><th>$f_1$</th><th>quasi-static is fine for…</th></tr></thead><tbody>
+<tr><td>steel-wire backbone of Part 6 (0.8 mm diameter, 50 mm long, without disks)</td><td>about 230 Hz</td><td>almost any robot motion</td></tr>
+<tr><td>NiTi wire, 1 mm diameter, 100 mm long</td><td>about 43 Hz</td><td>motions slower than a few hertz</td></tr>
+<tr><td>silicone arm, E = 1 MPa, 20 mm diameter, 0.5 m long</td><td>about 0.34 Hz</td><td>only very slow motions: this arm sways for seconds after every move</td></tr></tbody></table></div>
+<p>Masses attached along the rod (spacer disks, a gripper) lower these numbers. Soft arms are the case where dynamic Cosserat models (Till et al. 2019) are most often needed.</p>
+<ul>
+<li><b>Applicable to</b> (Euler–Bernoulli dynamics) vibration of slender links, strings of musical instruments with stiffness, cantilever sensors; (Rayleigh) higher modes of moderately slender beams; (Timoshenko) high-frequency and impact problems, stubby beams, composite and sandwich structures, wave propagation in rods.</li>
+</ul>
+</div></section>
+
+<!-- 7.6 -->
+<section class="band" id="s76"><div class="wrap prose">
+<span class="num">7.6</span>
+<h2>Strings and cables: drop the bending stiffness</h2>
+<p><b>Assumption:</b> $EI\to0$. The rod can no longer carry a bending moment, $\mathbf m=\mathbf 0$, and the moment balance forces the internal force to lie along the rod: $\mathbf n=T\,\mathbf p'/|\mathbf p'|$. What remains is the force balance $\mathbf n'+\mathbf f=\mathbf 0$. This is the string you used for tendons in Part 6. A cable hanging under its own weight is a <b>catenary</b>; a taut string loaded sideways obeys $T\,w''=-q$, and a vibrating one $\rho A\,\ddot w=T\,w''$, the wave equation.</p>
+<p>When is bending stiffness negligible? A taut rod with both bending stiffness and tension obeys $EI\,w''''-T\,w''=q$. The two terms compare through one number, $\lambda=L\sqrt{T/EI}$: tension wins when $\lambda\gg1$, bending wins when $\lambda\ll1$. Bending only matters in boundary layers of length about $\sqrt{EI/T}$ near the supports and the load.</p>
+<div class="rig"><h4>A taut, stiff string with a load in the middle</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Set <b>λ = 1</b>. The shape is close to the smooth beam curve (midspan within 10%); the string prediction, a sharp V, is off by more than ten times.</li>
+<li>Set <b>λ = 10</b>. The shape is a V with rounded corners; the string model is now within about 25% at midspan, and bending acts only in short layers near the load and the supports.</li>
+<li>Set <b>λ = 50</b>. The string model is within 4% at midspan.</li>
+</ol><p class="then"><b>Then explore:</b> a 0.3 mm steel tendon at 10 N over 50 mm: is it a string? (Compute λ in the readout's spirit: EI = E·πr⁴/4.)</p><details class="ans"><summary>Show a worked answer</summary><div class="a">$EI=E\pi r^4/4=200\times10^9\times\pi(0.15\times10^{-3})^4/4=7.95\times10^{-5}$ N·m², so $\lambda=L\sqrt{T/EI}=0.05\sqrt{10/7.95\times10^{-5}}\approx18\gg1$. Yes, it behaves as a string, except within a boundary layer $\sqrt{EI/T}\approx2.8$ mm long at each end, where it still bends like a beam.</div></details></div>
+<div class="riggrid">
+<div><div class="fig" id="fStr"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Shapes of a rod pinned at both ends, under tension $T$ and a point load at midspan, all drawn to the same scale (the largest of the three fills the figure): black = the full model $EIw''''-Tw''=q$ (exact solution); <span class="sw" style="background:var(--acc)"></span>orange dashed = string ($EI=0$); <span class="sw" style="background:var(--vio)"></span>purple dashed = beam ($T=0$). Grey triangles = supports.</p></div>
+<div><div id="cStr"></div><div class="readout" id="oStr"></div></div></div>
+<ul>
+<li><b>Valid when</b> $\lambda=L\sqrt{T/EI}\gg1$, or for slack cables whose own weight sets the shape.</li>
+<li><b>Applicable to</b> tendons of TDCRs (Part 6), cables of cable-driven parallel robots, tethers of drones and underwater vehicles, power lines and suspension bridges (catenaries), musical strings (with a small bending correction that makes pianos slightly out of tune with themselves), and ropes and sutures.</li>
+</ul>
+</div></section>
+
+<!-- 7.7 -->
+<section class="band" id="s77"><div class="wrap prose">
+<span class="num">7.7</span>
+<h2>Choosing a model for a soft or continuum robot</h2>
+<p>Work down this list and stop at the first line that applies:</p>
+<div class="scroll"><table><thead><tr><th>if…</th><th>use</th><th>because</th></tr></thead><tbody>
+<tr><td>the robot moves fast compared with its lowest natural frequency, or you need its oscillations</td><td>dynamic Cosserat (or a Rayleigh/Timoshenko linearisation for small vibrations)</td><td>inertia matters (7.5)</td></tr>
+<tr><td>it is extensible (pneumatic), short and thick, or soft in shear</td><td>static Cosserat with all six strains</td><td>stretch and shear matter (Part 2, 2.6)</td></tr>
+<tr><td>it is slender and loaded by forces, gravity or contact</td><td>Kirchhoff rod (3D) or elastica (flat); PRB as a fast lumped alternative</td><td>large deflections, varying curvature (Parts 5, 6)</td></tr>
+<tr><td>deflections stay small (tip rotations under about 8° for forces and weight; 20° for a pure moment)</td><td>Euler–Bernoulli, or Timoshenko if stubby</td><td>linear and fast (7.4)</td></tr>
+<tr><td>it moves only by internal actuation (straight tendons, uniform chambers) in free space, with enough spacer disks</td><td>constant curvature per segment</td><td>the moment is constant, so the shape is an arc (Parts 3, 4, 6)</td></tr>
+<tr><td>it is a cable or tendon itself</td><td>string</td><td>no bending stiffness to speak of (7.6)</td></tr></tbody></table></div>
+<div class="q"><b>Pause and predict</b>A soft pneumatic arm 0.5 m long, moving slowly in free space, picks up a 200 g object. Which model would you start with, and which would you check it against?
+<details><summary>Open the answer</summary><div class="a">Without the object, a piecewise constant-curvature model with extensible segments describes it well (uniform chambers give constant moments, and the length change is the actuation). The payload adds a moment that grows linearly toward the base, and the arm's own weight one that grows quadratically (Part 3, 3.4), so curvature will vary: switch to a static Cosserat model with extension, and check its surface strains against the linear range of Part 4. Because such an arm's first natural frequency is well below 1 Hz (7.5), a sudden pickup will make it sway; if that matters, a dynamic Cosserat model is needed.</div></details></div>
+</div></section>
+
+<section class="band" id="robot"><div class="wrap prose">
+<div class="robotbox"><b>Course robot</b>
+<p>Which theories does the course robot need? Its slenderness $L/r=400$ makes shear and stretch negligible (Part 2), so Kirchhoff, or the elastica for flat bends, is enough. Its working bends reach 90° and beyond, far past the 8° where Euler–Bernoulli is within 1% (7.4), so linear beam theory is only good for small corrections. Standing upright, it carries its own weight easily: a tip load would buckle it at $P_{cr}=\pi^2EI/(4L^2)=0.18$ N, and its whole weight is 0.09 N, most of it spread along the length. Its first natural frequency is 3.3 Hz (computed in Part 8), so motions slower than about one second are quasi-static. The tendon itself is a string: at 2.89 N, a 0.3 mm steel tendon has $\lambda=L\sqrt{T/EI}\approx38$ over 200 mm.</p>
+</div>
+</div></section>
+
+<section class="band" id="ex"><div class="wrap prose">
+<h2>Exercises</h2>
+<div class="exlist"><ol><li>Course robot mounted sideways with a 5 g tip payload (ignore its own weight): Euler–Bernoulli deflection and tip rotation. Is the linear theory accurate?<details><summary>Show the solution</summary><div class="a">$PL^3/(3EI)=0.049\times0.008/(8.84\times10^{-3})=44$ mm, tip rotation $PL^2/(2EI)=0.33$ rad $=19°$, far beyond the 8° limit for 1% accuracy: expect Euler–Bernoulli to overestimate by about 5%; use the elastica.</div></details></li><li>A silicone cantilever ($E=1$ MPa, $\rho=1100$ kg/m³) is 1 m long and 10 mm in diameter. Estimate its first natural frequency.<details><summary>Show the solution</summary><div class="a">$EI=1\times10^6\,\pi(0.005)^4/4=4.9\times10^{-4}$ N·m², $\rho A=0.086$ kg/m, $f_1=\tfrac{1.875^2}{2\pi}\sqrt{EI/(\rho AL^4)}\approx0.042$ Hz: one swing every 24 s. Every motion of such an arm is dynamic.</div></details></li><li>A catheter tip steers inside a blood vessel. Which model would you start with?<details><summary>Show the solution</summary><div class="a">Slender and highly bent, touching the vessel walls: a Kirchhoff rod (shear and stretch negligible) with contact (Part 8, 8.4), quasi-static if it moves slowly compared with its first natural frequency.</div></details></li></ol></div>
+</div></section>
+
+<section class="band" id="sum"><div class="wrap prose">
+<h2>Part 7 in six lines</h2>
+<ol>
+<li>Kirchhoff = Cosserat without shear and stretch; valid for slender rods, large deflections allowed.</li>
+<li>Elastica = flat Kirchhoff; for an end load it is the pendulum equation, and it gives buckling and post-buckling shapes.</li>
+<li>Euler–Bernoulli = small deflections; linear and fast, within about 1% for tip rotations under about 8° (forces, weight) or 20° (pure moment), badly wrong for large loads.</li>
+<li>Timoshenko adds shear (and rotary inertia); Rayleigh adds rotary inertia only; both matter for stubby beams and high modes.</li>
+<li>Quasi-static models need motions much slower than the first natural frequency: easy for wire backbones, hard for soft arms.</li>
+<li>Strings drop bending ($\lambda=L\sqrt{T/EI}\gg1$); constant-curvature kinematics drops mechanics (constant moment).</li>
+</ol>
+<p><b>Explore further in Python.</b> Every computation of this part is in the companion Jupyter notebook, <a href="rods_python_examples.ipynb" download>rods_python_examples.ipynb</a>, under "Part 7". Open it in Jupyter, VS Code or Google Colab, change the numbers, and take the models beyond what the sliders allow.</p>
+<h3>Where to go after this course</h3>
+<p>You can now read the modelling sections of most continuum- and soft-robotics papers, and see which assumptions each makes. Natural next steps: the dynamic Cosserat rod and its real-time solvers (Till et al. 2019); discrete Cosserat and strain-parametrised models for control (Renda et al. 2018; Della Santina &amp; Rus 2020); contact and friction; and identification of model parameters from experiments.</p>
+<h3>References for Part 7</h3>
+<ul class="small">
+<li>Antman, S. S. (2005). <i>Nonlinear Problems of Elasticity</i>, 2nd ed. Springer.</li>
+<li>Euler, L. (1744). <i>Methodus inveniendi lineas curvas maximi minimive proprietate gaudentes</i>, Additamentum I: De curvis elasticis. Lausanne and Geneva.</li>
+<li>Kirchhoff, G. (1859). Über das Gleichgewicht und die Bewegung eines unendlich dünnen elastischen Stabes. <i>Journal für die reine und angewandte Mathematik</i> 56, 285–313.</li>
+<li>Rayleigh, Lord (J. W. Strutt) (1877). <i>The Theory of Sound</i>, Vol. 1. Macmillan.</li>
+<li>Timoshenko, S. P. (1921). On the correction for shear of the differential equation for transverse vibrations of prismatic bars. <i>Philosophical Magazine</i> 41(245), 744–746.</li>
+<li>Han, S. M., Benaroya, H., &amp; Wei, T. (1999). Dynamics of transversely vibrating beams using four engineering theories. <i>Journal of Sound and Vibration</i> 225(5), 935–988.</li>
+<li>Timoshenko, S. P., &amp; Gere, J. M. (1961). <i>Theory of Elastic Stability</i>, 2nd ed. McGraw-Hill.</li>
+<li>Bisshopp, K. E., &amp; Drucker, D. C. (1945). Large deflection of cantilever beams. <i>Quarterly of Applied Mathematics</i> 3(3), 272–275.</li>
+<li>Su, H.-J. (2009). A pseudorigid-body 3R model for determining large deflection of cantilever beams subject to tip loads. <i>Journal of Mechanisms and Robotics</i> 1(2), 021008.</li>
+<li>Till, J., Aloi, V., &amp; Rucker, C. (2019). Real-time dynamics of soft and continuum robots based on Cosserat rod models. <i>International Journal of Robotics Research</i> 38(6), 723–746.</li>
+<li>Renda, F., Boyer, F., Dias, J., &amp; Seneviratne, L. (2018). Discrete Cosserat approach for multisection soft manipulator dynamics. <i>IEEE Transactions on Robotics</i> 34(6), 1518–1533.</li>
+<li>Della Santina, C., &amp; Rus, D. (2020). Control oriented modeling of soft robots: the polynomial curvature case. <i>IEEE Robotics and Automation Letters</i> 5(2), 290–298.</li>
+</ul>
+<footer><p>© 2026 Suraj Borate and Madhu Vadali. Authors: Suraj Borate, Madhu Vadali, Claude.</p><p>Every interactive figure is computed live in your browser. Each was checked against exact formulas before publishing. The same computations are available in Python in the companion notebook.</p></footer>
+</div></section>
+</main>
+<script>{
+// ===== math core (no DOM) =====
+const M = (() => {
+  const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, k) => a.map(v => v * k);
+  const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), norm = a => Math.sqrt(dot(a, a));
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = a => { const n = norm(a); return n > 1e-300 ? mul(a, 1 / n) : a.slice(); };
+  const I3 = () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const mm = (A, B) => A.map((r, i) => B[0].map((_, j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+  const mv = (A, v) => A.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+  const T = A => A[0].map((_, j) => A.map(r => r[j]));
+  const hat = u => [[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]];
+  const det = A => A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+  const Rx = a => { const c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, -s], [0, s, c]]; };
+  const Ry = a => { const c = Math.cos(a), s = Math.sin(a); return [[c, 0, s], [0, 1, 0], [-s, 0, c]]; };
+  const Rz = a => { const c = Math.cos(a), s = Math.sin(a); return [[c, -s, 0], [s, c, 0], [0, 0, 1]]; };
+  const col = (A, j) => [A[0][j], A[1][j], A[2][j]];
+  // exact step of p' = R e3, R' = R hat(u) for constant u over length h (exponential map of SE(3))
+  function stepSE3(R, p, u, h, v = [0, 0, 1]) {
+    const w = mul(u, h), th = norm(w), W = hat(w), W2 = mm(W, W);
+    let A, B, C;
+    if (th < 1e-8) { A = 1 - th * th / 6; B = 0.5 - th * th / 24; C = 1 / 6 - th * th / 120; }
+    else { A = Math.sin(th) / th; B = (1 - Math.cos(th)) / (th * th); C = (th - Math.sin(th)) / (th * th * th); }
+    const E = I3().map((r, i) => r.map((v, j) => v + A * W[i][j] + B * W2[i][j]));     // Rodrigues: exp(W)
+    const V = I3().map((r, i) => r.map((v, j) => v + B * W[i][j] + C * W2[i][j]));
+    const dp = mv(R, mv(V, mul(v, h)));
+    return [mm(R, E), add(p, dp)];
+  }
+  // integrate a rod from body curvature u(s) (midpoint value per step); returns arrays of s, p, R
+  function rodFromU(uFun, L, N) {
+    let R = I3(), p = [0, 0, 0]; const S = [0], P = [p], RR = [R], h = L / N;
+    for (let i = 0; i < N; i++) { [R, p] = stepSE3(R, p, uFun((i + 0.5) * h), h); S.push((i + 1) * h); P.push(p); RR.push(R); }
+    return { S, P, R: RR };
+  }
+  // integrate a rod from body strains: u(s) angular, v(s) linear (p' = R v, R' = R hat(u)); vFun optional
+  function rodFromUV(uFun, vFun, L, N, R0, p0) {
+    let R = R0 || I3(), p = p0 || [0, 0, 0]; const S = [0], P = [p], RR = [R], h = L / N;
+    for (let i = 0; i < N; i++) { const s = (i + 0.5) * h; [R, p] = stepSE3(R, p, uFun(s), h, vFun ? vFun(s) : [0, 0, 1]); S.push((i + 1) * h); P.push(p); RR.push(R); }
+    return { S, P, R: RR };
+  }
+  // plane curve in the x-z plane from curvature k(s): theta from +z toward +x, x' = sin(theta), z' = cos(theta)
+  function planeFromKappa(kFun, L, N) {
+    let x = 0, z = 0, th = 0; const out = [{ s: 0, x, z, th, k: kFun(0) }], h = L / N;
+    for (let i = 0; i < N; i++) {
+      const s0 = i * h, k0 = kFun(s0), km = kFun(s0 + h / 2), k1 = kFun(s0 + h);
+      const thm = th + h / 2 * (k0 + km) / 2, th1 = th + h * (k0 + 4 * km + k1) / 6;   // Simpson for theta
+      x += h / 6 * (Math.sin(th) + 4 * Math.sin(thm) + Math.sin(th1)); z += h / 6 * (Math.cos(th) + 4 * Math.cos(thm) + Math.cos(th1));
+      th = th1; out.push({ s: s0 + h, x, z, th, k: k1 });
+    }
+    return out;
+  }
+  // curvature and torsion of a sampled 3D curve by central differences
+  function kappaTau(P, h, i) {
+    const d1 = mul(sub(P[i + 1], P[i - 1]), 1 / (2 * h));
+    const d2 = mul(add(sub(P[i + 1], mul(P[i], 2)), P[i - 1]), 1 / (h * h));
+    const d3 = mul(add(sub(sub(P[i + 2], mul(P[i + 1], 2)), P[i - 2]), mul(P[i - 1], 2)), 1 / (2 * h * h * h));
+    const c = cross(d1, d2), nc = norm(c);
+    return { k: nc / Math.pow(norm(d1), 3), t: nc > 1e-12 ? dot(c, d3) / (nc * nc) : 0 };
+  }
+  return { add, sub, mul, dot, norm, cross, unit, I3, mm, mv, T, hat, det, Rx, Ry, Rz, col, stepSE3, rodFromU, rodFromUV, planeFromKappa, kappaTau };
+})();
+if (typeof module !== 'undefined') module.exports = M;
+// ===== UI helpers =====
+const $ = id => document.getElementById(id);
+const DEG = 180 / Math.PI;
+const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
+const C = {};
+function readC() { for (const n of ['ink', 'ink2', 'rule', 'panel', 'panel2', 'bg', 'x', 'y', 'z', 'acc', 'vio', 'curve', 'lookr']) { probe.style.color = `var(--${n})`; C[n] = getComputedStyle(probe).color; } }
+readC();
+const REDRAW = [];
+const redrawAll = () => { readC(); REDRAW.forEach(f => { try { f(); } catch (e) { console.error(e); } }); };
+new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const alpha = (col, a) => col.replace('rgb(', 'rgba(').replace(')', `,${a})`);
+const fmt = (v, d = 3) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d);
+
+function canv(fig) {
+  const cv = fig.querySelector('canvas'), r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
+  const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+  if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d; }
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  return { g, W, H, cv };
+}
+function onResize(fig, draw) { new ResizeObserver(() => draw()).observe(fig); REDRAW.push(draw); }
+
+// 2D world (x right, z up) -> screen, keeping aspect ratio
+function view2d(W, H, b, pad = 28) {
+  const k = Math.min((W - 2 * pad) / (b.x1 - b.x0), (H - 2 * pad) / (b.z1 - b.z0));
+  const ox = W / 2 - k * (b.x0 + b.x1) / 2, oy = H / 2 + k * (b.z0 + b.z1) / 2;
+  return { k, S: (x, z) => [ox + k * x, oy - k * z], inv: (px, py) => [(px - ox) / k, (oy - py) / k] };
+}
+function arrow(g, p0, p1, col, w = 2.5, hs = 9, dash) {
+  const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy); if (L < 1e-6) return;
+  const ux = dx / L, uy = dy / L, h = Math.min(hs, L * 0.45);
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = w; g.setLineDash(dash || []);
+  g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0] - ux * h * 0.7, p1[1] - uy * h * 0.7); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p1[0] - ux * h - uy * h * 0.5, p1[1] - uy * h + ux * h * 0.5); g.lineTo(p1[0] - ux * h + uy * h * 0.5, p1[1] - uy * h - ux * h * 0.5); g.closePath(); g.fill();
+}
+function poly(g, pts, col, w = 2, dash) { if (!pts.length) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]); }
+function dotP(g, p, r, col) { g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], r, 0, 2 * Math.PI); g.fill(); }
+function label(g, txt, p, col, size = 13, align = 'left') { g.fillStyle = col; g.font = `${size}px "IBM Plex Sans", system-ui, sans-serif`; g.textAlign = align; g.fillText(txt, p[0], p[1]); g.textAlign = 'left'; }
+function badge2d(g, W, H) {
+  const o = [16, H - 14];
+  arrow(g, o, [o[0] + 30, o[1]], C.x, 2, 6); arrow(g, o, [o[0], o[1] - 30], C.z, 2, 6);
+  label(g, 'x', [o[0] + 33, o[1] + 4], C.x, 12); label(g, 'z', [o[0] - 4, o[1] - 34], C.z, 12);
+  g.strokeStyle = C.y; g.lineWidth = 1.4; g.beginPath(); g.arc(o[0], o[1], 4.5, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(o[0] - 3, o[1] - 3); g.lineTo(o[0] + 3, o[1] + 3); g.moveTo(o[0] + 3, o[1] - 3); g.lineTo(o[0] - 3, o[1] + 3); g.stroke();
+}
+
+// 3D orthographic view: at yaw = pitch = 0 we look along +y (x right, z up), as in 2D
+class View3D {
+  constructor(fig, draw, yaw = -0.55, pitch = 0.32) {
+    this.yaw = yaw; this.pitch = pitch; this.fig = fig; this.draw = draw;
+    const cv = fig.querySelector('canvas'); let d = null;
+    cv.addEventListener('pointerdown', e => { d = [e.clientX, e.clientY, this.yaw, this.pitch]; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!d) return; this.yaw = d[2] - (e.clientX - d[0]) * 0.01; this.pitch = Math.max(-1.45, Math.min(1.45, d[3] + (e.clientY - d[1]) * 0.01)); draw(); });
+    cv.addEventListener('pointerup', () => d = null); cv.addEventListener('pointercancel', () => d = null);
+    onResize(fig, draw);
+  }
+  rot(p) { const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    const x1 = p[0] * cy + p[1] * sy, y1 = -p[0] * sy + p[1] * cy; return [x1, y1 * sp + p[2] * cp, y1 * cp - p[2] * sp]; }
+  frame(W, H, center, radius) { this.W = W; this.H = H; this.c = center; this.k = Math.min(W, H) * 0.42 / radius; }
+  P(p) { const q = this.rot(M.sub(p, this.c)); return [this.W / 2 + this.k * q[0], this.H / 2 - this.k * q[1], q[2]]; }
+  badge(g) {
+    const o = [34, this.H - 34];
+    [[1, 0, 0, C.x, 'x'], [0, 1, 0, C.y, 'y'], [0, 0, 1, C.z, 'z']].forEach(([a, b, c, col, n]) => {
+      const q = this.rot([a, b, c]); const e = [o[0] + 24 * q[0], o[1] - 24 * q[1]]; arrow(g, o, e, col, 2, 6); label(g, n, [e[0] + 3, e[1] - 2], col, 12);
+    });
+  }
+}
+function bounds(P) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; P.forEach(p => p.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }));
+  const c = lo.map((v, i) => (v + hi[i]) / 2); const r = Math.max(0.05, ...hi.map((v, i) => (v - lo[i]) / 2)); return { c, r: r * 1.15 }; }
+
+// a simple line chart on a canvas; series: [{x:[],y:[],col,w}], cursor x, labels
+function chart(fig, o) {
+  const { g, W, H } = canv(fig); const m = { l: 52, r: 12, t: 12, b: 30 };
+  const xs = o.series.flatMap(s => s.x), ys = o.series.flatMap(s => s.y).filter(isFinite);
+  let x0 = o.x0 ?? Math.min(...xs), x1 = o.x1 ?? Math.max(...xs), y0 = o.y0 ?? Math.min(0, ...ys), y1 = o.y1 ?? Math.max(...ys);
+  if (o.logy) { y0 = Math.log10(Math.max(o.y0 ?? Math.min(...ys), 1e-300)); y1 = Math.log10(Math.max(...ys)); y0 = Math.floor(y0); y1 = Math.ceil(y1); }
+  if (y1 - y0 < 1e-9) { y1 += 1; y0 -= 1; }
+  const tx = o.logx ? Math.log10 : (v => v); const X0 = tx(x0), X1 = tx(x1);
+  const X = v => m.l + (tx(v) - X0) / (X1 - X0) * (W - m.l - m.r), Y = v => H - m.b - ((o.logy ? Math.log10(Math.max(v, 1e-300)) : v) - y0) / (y1 - y0) * (H - m.t - m.b);
+  g.font = '11.5px "IBM Plex Sans", sans-serif'; g.fillStyle = C.ink2; g.strokeStyle = C.rule; g.lineWidth = 1;
+  const ticks = o.logy ? Array.from({ length: y1 - y0 + 1 }, (_, i) => 10 ** (y0 + i)) : niceTicks(y0, y1, 4);
+  ticks.forEach(v => { const yy = Y(v); g.beginPath(); g.moveTo(m.l, yy); g.lineTo(W - m.r, yy); g.stroke(); g.textAlign = 'right'; g.fillText(o.logy ? '1e' + Math.round(Math.log10(v)) : +v.toFixed(3), m.l - 5, yy + 4); });
+  (o.xticks || niceTicks(x0, x1, 5)).forEach(v => { g.textAlign = 'center'; g.fillText(+v.toFixed(3), X(v), H - m.b + 15); });
+  g.textAlign = 'center'; g.fillText(o.xlabel || '', (m.l + W - m.r) / 2, H - 2);
+  g.save(); g.translate(12, (m.t + H - m.b) / 2); g.rotate(-Math.PI / 2); g.fillText(o.ylabel || '', 0, 0); g.restore(); g.textAlign = 'left';
+  if (!o.logy && y0 < 0 && y1 > 0) { g.strokeStyle = C.ink2; g.beginPath(); g.moveTo(m.l, Y(0)); g.lineTo(W - m.r, Y(0)); g.stroke(); }
+  for (const s of o.series) { if (!s.noline) poly(g, s.x.map((x, i) => [X(x), Y(s.y[i])]).filter(p => isFinite(p[1])), s.col, s.w || 2, s.dash); if (s.marks) s.x.forEach((x, i) => dotP(g, [X(x), Y(s.y[i])], 3.5, s.col)); }
+  if (o.cursor != null) { g.strokeStyle = C.x; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(o.cursor), m.t); g.lineTo(X(o.cursor), H - m.b); g.stroke(); g.setLineDash([]); if (o.cursorY != null) dotP(g, [X(o.cursor), Y(o.cursorY)], 5, C.x); }
+}
+function niceTicks(a, b, n) { const r = (b - a) / n, p = 10 ** Math.floor(Math.log10(r || 1)), f = r / p, st = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9 * st; v += st) out.push(+v.toFixed(10)); return out; }
+
+function slider(host, o) {
+  const row = document.createElement('div'); row.className = 'ctl';
+  row.innerHTML = `<label for="${o.id}">${o.label}</label><input type="range" id="${o.id}" min="${o.min}" max="${o.max}" step="${o.step}" value="${o.value}"><output for="${o.id}"></output>`;
+  host.appendChild(row);
+  const inp = row.querySelector('input'), out = row.querySelector('output');
+  const show = () => out.textContent = o.fmt ? o.fmt(+inp.value) : inp.value;
+  inp.addEventListener('input', () => { show(); o.on && o.on(+inp.value); }); show();
+  return { get v() { return +inp.value; }, set(x) { inp.value = x; show(); }, row, inp };
+}
+// play / pause animation helper: f(progress 0..1) is called each frame
+function player(btn, dur, f, done) {
+  let raf = 0, t0 = 0, running = false, prog = 0;
+  const stop = () => { running = false; cancelAnimationFrame(raf); btn.textContent = '▶ ' + (btn.dataset.lab || 'Play'); };
+  btn.dataset.lab = btn.textContent.replace('▶ ', '');
+  const tick = now => { prog = Math.max(0, Math.min(1, (now - t0) / dur)); f(prog); if (prog < 1 && running) raf = requestAnimationFrame(tick); else { stop(); done && done(); } };
+  btn.addEventListener('click', () => {
+    if (running) { stop(); return; }
+    running = true; btn.textContent = '❚❚ Pause'; t0 = performance.now() - (prog >= 1 ? 0 : prog * dur); if (prog >= 1) prog = 0; raf = requestAnimationFrame(tick);
+  });
+  return { stop, reset() { stop(); prog = 0; } };
+}
+
+// ===== in-browser Python (Pyodide), loaded on first Run =====
+const PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/';
+let pyReady = null;
+function getPy(status) {
+  if (!pyReady) pyReady = (async () => {
+    status('downloading Python (first run only, about 20 MB)…');
+    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = PYODIDE_URL + 'pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not load Pyodide')); document.head.appendChild(s); });
+    const py = await loadPyodide({ indexURL: PYODIDE_URL });
+    status('loading numpy and matplotlib…');
+    await py.loadPackage(['numpy', 'matplotlib'], { messageCallback: () => {} });
+    await py.runPythonAsync(`
+import io, base64, warnings
+warnings.filterwarnings('ignore')
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+plt.show = lambda *a, **k: None
+def _grab_figures():
+    out = []
+    for n in plt.get_fignums():
+        b = io.BytesIO(); plt.figure(n).savefig(b, format='png', dpi=90, bbox_inches='tight')
+        out.append(base64.b64encode(b.getvalue()).decode())
+    plt.close('all')
+    return out
+`);
+    return py;
+  })();
+  return pyReady;
+}
+document.querySelectorAll('button[data-run]').forEach(btn => {
+  const box = btn.closest('details'), ta = $(btn.dataset.run), out = box.querySelector('.pyout'), img = box.querySelector('.pyimg'), st = box.querySelector('.pystat');
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; out.textContent = ''; img.innerHTML = '';
+    const status = s => st.textContent = s;
+    try {
+      const py = await getPy(status); status('running…');
+      const lines = []; py.setStdout({ batched: s => lines.push(s) }); py.setStderr({ batched: s => lines.push(s) });
+      try { await py.loadPackagesFromImports(ta.value, { messageCallback: () => {} }); await py.runPythonAsync(ta.value); }
+      catch (e) { lines.push(String(e.message || e).split('\n').slice(-6).join('\n')); }
+      out.textContent = lines.join('\n') || '(no printed output)';
+      const figs = py.runPython('_grab_figures()').toJs();
+      figs.forEach(b64 => { const im = document.createElement('img'); im.alt = 'figure produced by the Python code'; im.src = 'data:image/png;base64,' + b64; img.appendChild(im); });
+      status('done');
+    } catch (e) { status(''); out.textContent = 'Python could not start: ' + e.message + '\nYou can still copy this code into Jupyter or Colab.'; pyReady = null; }
+    btn.disabled = false;
+  });
+});
+// ===== accessibility: give every figure a text alternative (rig title + its key) and announce readouts =====
+document.querySelectorAll('.rig').forEach(rig => {
+  const title = (rig.querySelector('h4') || {}).textContent || 'Interactive figure';
+  const key = ((rig.querySelector('.key') || {}).textContent || '').replace(/\s+/g, ' ').trim();
+  rig.querySelectorAll('.fig canvas').forEach((cv, i, all) => {
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('aria-label', `${title}${all.length > 1 ? ` (panel ${i + 1} of ${all.length})` : ''}. ${key} The numbers shown are also given in the text readout next to the figure.`);
+  });
+  rig.querySelectorAll('.readout').forEach(r => { r.setAttribute('aria-live', 'polite'); r.setAttribute('role', 'status'); });
+});
+// ===== shared: planar rod integrator (L = 1, EI = 1), tip force (fx, fz) =====
+function rodRun(m0, fx, fz, N, kGA, EA, keep) {
+  const h = 1 / N; let y = [0, 0, 0, m0]; const out = keep ? [y] : null;
+  const f = y => { const c = Math.cos(y[0]), s = Math.sin(y[0]); const nb1 = fx * c - fz * s, nb3 = fx * s + fz * c;
+    const v1 = kGA ? nb1 / kGA : 0, v3 = EA ? 1 + nb3 / EA : 1; const px = v1 * c + v3 * s, pz = -v1 * s + v3 * c;
+    return [y[3], px, pz, -(pz * fx - px * fz)]; };
+  for (let i = 0; i < N; i++) { const k1 = f(y), k2 = f(y.map((a, j) => a + h / 2 * k1[j])), k3 = f(y.map((a, j) => a + h / 2 * k2[j])), k4 = f(y.map((a, j) => a + h * k3[j])); y = y.map((a, j) => a + h / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j])); if (keep) out.push(y); }
+  return keep ? out : y;
+}
+function newton1(res, x) { let r = res(x); for (let k = 0; k < 40 && Math.abs(r) > 1e-12; k++) { const sl = (res(x + 1e-8) - r) / 1e-8; let a = 1, xn, rn; for (let q = 0; q < 12; q++) { xn = x - a * r / sl; rn = res(xn); if (Math.abs(rn) < Math.abs(r)) break; a /= 2; } x = xn; r = rn; } return x; }
+
+// ===== 7.1 family tree =====
+(() => {
+  const fig = $('fTree'); let sel = 'A';
+  const N = {
+    A: { t: ['Cosserat rod', 'dynamic'], x: 0.5, y: 0.06, c: 'vio' },
+    B: { t: ['Cosserat rod', 'static'], x: 0.27, y: 0.23, c: 'z' },
+    T: { t: ['Timoshenko', 'beam'], x: 0.76, y: 0.23, c: 'acc' },
+    K: { t: ['Kirchhoff rod'], x: 0.15, y: 0.44, c: 'z' },
+    S: { t: ['string /', 'cable'], x: 0.47, y: 0.44, c: 'z' },
+    R: { t: ['Rayleigh', 'beam'], x: 0.85, y: 0.5, c: 'vio' },
+    E: { t: ['elastica'], x: 0.15, y: 0.66, c: 'z' },
+    EB: { t: ['Euler–', 'Bernoulli'], x: 0.55, y: 0.9, c: 'acc' },
+    CC: { t: ['constant', 'curvature'], x: 0.44, y: 0.66, c: 'ink2' } };
+  const Ed = [['A', 'B', 'slow motion'], ['A', 'T', 'small flat\nvibrations'], ['B', 'K', 'no shear,\nno stretch'], ['B', 'S', 'no bending\nstiffness'], ['T', 'R', 'no shear'], ['K', 'E', 'flat,\nno twist'], ['E', 'EB', 'small rotations'], ['R', 'EB', 'no rotary\ninertia'], ['T', 'EB', 'statics,\nno shear'], ['K', 'CC', 'constant\nmoment']];
+  const D = {
+    A: ['Cosserat rod, dynamic', 'Part 5, 5.6', 'everything: six strains, large deflections, translational and rotational inertia', 'n′ + f = ρA p̈,  m′ + p′×n + l = d/dt(R ρJ ω), with the material law of Part 4', 'any slender body; needed when motions are fast compared with its first natural frequency (7.5)', 'soft arms that sway, whipping cables, fast continuum robots, snake and fish robots, simulation of hair and ropes'],
+    B: ['Cosserat rod, static', 'Part 5', 'inertia dropped (quasi-static): the rod is in equilibrium at every instant', 'p′ = R v, R′ = R û, n′ = −f, m′ = −p′×n − l', 'motions much slower than the first natural frequency; all deformation modes kept', 'extensible pneumatic arms, short or thick soft segments, tendon robots under load'],
+    T: ['Timoshenko beam', '7.4, 7.5', 'flat, small deflections, but keeps shear (and rotary inertia in dynamics)', 'w′ = ψ + γ,  EIψ′ = m,  kGA γ = shear force;  ρAẅ = (kGA(w′−ψ))′ + q,  ρIψ̈ = (EIψ′)′ + kGA(w′−ψ)', 'small rotations; useful when L/r ≲ 10, E/G ≫ 3, or for high vibration modes', 'short beams, sandwich and composite panels, lattices, gear teeth, impact and wave problems'],
+    K: ['Kirchhoff rod', '7.2', 'no shear, no stretch: v = (0, 0, 1); n becomes a constraint force', 'p′ = R e₃, R′ = R û, u = K_bt⁻¹ Rᵀ m + u*, n′ = −f, m′ = −p′×n − l', 'slender (shear share ≈ (3/4k)(E/G)(r/L)² small), axial load ≪ EA; large deflections allowed', 'wire-backbone TDCRs, concentric tubes, catheters, guidewires, DNA, hair, cables in bending'],
+    S: ['string / cable', '7.6', 'no bending stiffness: m = 0, so n is along the rod, n = T t', 'n′ + f = 0 with n = T p′/|p′|;  taut and small: T w″ = −q,  ρAẅ = T w″', 'λ = L√(T/EI) ≫ 1, or slack cables shaped by their weight', 'tendons (Part 6), cable-driven robots, tethers, power lines, musical strings, sutures'],
+    R: ['Rayleigh beam', '7.5', 'Euler–Bernoulli plus the rotary inertia of the cross-sections; no shear', 'ρA ẅ − ρI ẅ″ + EI w″″ = q', 'small vibrations of moderately slender beams; higher modes', 'vibration of slender links and shafts at higher modes'],
+    E: ['elastica', '7.3', 'Kirchhoff, flat, no twist, end loads', 'EI θ″ = −Fₓ cos θ + F_z sin θ;  compressive end load: EI θ″ + P sin θ = 0 (a pendulum)', 'planar loading of slender rods; any rotation size', 'buckling and post-buckling, compliant mechanisms, soft gripper fingers, planar snake robots, PRB model fitting'],
+    EB: ['Euler–Bernoulli beam', '7.4, 7.5', 'small rotations, no shear, no rotary inertia; moments on the undeformed shape', '(EI w″)″ = q;  dynamics: ρA ẅ + EI w″″ = q;  cantilever tip: FL³/(3EI)', 'tip rotations under about 10° (about 1% error), slender beams, low vibration modes', 'structural beams, shafts, MEMS cantilevers and AFM probes, strain-gauge sensors, small-load stiffness of robot links'],
+    CC: ['constant curvature (kinematics)', 'Part 1, 1.9; Part 6', 'no mechanics at all: each segment is an arc described by (κ, φ, ℓ)', 'p(s) = (cos φ (1 − cos κs)/κ, sin φ (1 − cos κs)/κ, sin κs / κ)', 'the bending moment is constant along each segment: internal actuation only (straight tendons, uniform chambers), free space, enough spacer disks', 'real-time control of TDCRs and pneumatic arms in free space'] };
+  let boxes = [];
+  function draw() {
+    const { g, W, H } = canv(fig); boxes = [];
+    const bw = Math.min(150, W * 0.25), bh = 46, P = k => [N[k].x * W, 18 + N[k].y * (H - 60)];
+    Ed.forEach(([a, b, lab]) => { const p = P(a), q = P(b), y0 = p[1] + bh / 2, y1 = q[1] - bh / 2; arrow(g, [p[0], y0], [q[0], y1], alpha(C.ink2, 0.8), 1.6, 8);
+      const mx = p[0] + 0.55 * (q[0] - p[0]), my = y0 + 0.55 * (y1 - y0); g.font = '11.5px "IBM Plex Sans", sans-serif'; const ls = lab.split('\n'), tw = Math.max(...ls.map(t => g.measureText(t).width)), lh = 13; g.fillStyle = alpha(C.bg, 0.92); g.fillRect(mx - tw / 2 - 3, my - 9 - (ls.length - 1) * lh / 2, tw + 6, 15 + (ls.length - 1) * lh); g.fillStyle = C.ink2; g.textAlign = 'center'; ls.forEach((t, i) => g.fillText(t, mx, my + 2 + (i - (ls.length - 1) / 2) * lh)); });
+    Object.keys(N).forEach(k => {
+      const p = P(k), x = p[0] - bw / 2, y = p[1] - bh / 2, col = C[N[k].c];
+      g.fillStyle = alpha(col, 0.16); g.strokeStyle = k === sel ? C.ink : alpha(col, 0.9); g.lineWidth = k === sel ? 3 : 1.6;
+      g.beginPath(); g.roundRect ? g.roundRect(x, y, bw, bh, 8) : g.rect(x, y, bw, bh); g.fill(); g.stroke();
+      g.fillStyle = C.ink; g.textAlign = 'center'; g.font = '600 13.5px "IBM Plex Sans", sans-serif';
+      N[k].t.forEach((ln, i) => g.fillText(ln, p[0], p[1] + 5 + (i - (N[k].t.length - 1) / 2) * 16));
+      boxes.push([k, x, y, bw, bh]);
+    });
+    const d = D[sel];
+    $('oTree').innerHTML = `<b style="font-size:17px">${d[0]}</b> <span class="small">(${d[1]})</span><p style="margin:.5em 0"><b>Assumes:</b> ${d[2]}</p><p style="margin:.5em 0"><b>Equations:</b> <span style="font-family:'IBM Plex Mono',monospace;font-size:13.5px">${d[3]}</span></p><p style="margin:.5em 0"><b>Valid when:</b> ${d[4]}</p><p style="margin:.5em 0 0"><b>Applicable to:</b> ${d[5]}</p>`;
+  }
+  fig.querySelector('canvas').addEventListener('click', ev => { const r = ev.target.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; const hit = boxes.find(b => x >= b[1] && x <= b[1] + b[3] && y >= b[2] && y <= b[2] + b[4]); if (hit) { sel = hit[0]; draw(); } });
+  fig.querySelector('canvas').style.cursor = 'pointer';
+  onResize(fig, draw);
+})();
+
+// ===== 7.3 buckling =====
+(() => {
+  const fig = $('fBuck'), figP = $('fBuckPlot'), host = $('cBuck'), NS = 200, Pc = Math.PI ** 2 / 4;
+  const sl = slider(host, { id: 'bk', label: 'P / P<sub>cr</sub>', min: 0, max: 3, step: 0.01, value: 0.9, fmt: v => fmt(v, 2), on: () => draw() });
+  // buckled branch by continuation, starting just above P_cr
+  const tab = [];
+  (() => {
+    let p = 1.02, P = p * Pc, G = Array.from({ length: 200 }, (_, i) => 0.01 + i * 3 * P / 200), R = G.map(g => rodRun(g, 0, -P, NS)[3]);
+    let m = G.find((g, i) => i < 199 && R[i] * R[i + 1] < 0); m = newton1(x => rodRun(x, 0, -P, NS)[3], m);
+    tab.push([p, m]);
+    for (p = 1.04; p <= 3.0001; p += 0.02) { P = p * Pc; m = newton1(x => rodRun(x, 0, -P, NS)[3], m); tab.push([p, m]); }
+  })();
+  const curveX = [0, 1].concat(tab.map(t => t[0])), curveY = [0, 0].concat(tab.map(t => rodRun(t[1], 0, -t[0] * Pc, NS)[0] * DEG));
+  function solve(p) {
+    if (p <= 1) return null; const P = p * Pc;
+    if (p < 1.02) { const G = Array.from({ length: 200 }, (_, i) => 1e-4 + i * 0.5 * P / 200), R = G.map(g => rodRun(g, 0, -P, NS)[3]); const g0 = G.find((g, i) => i < 199 && R[i] * R[i + 1] < 0); return g0 === undefined ? null : newton1(x => rodRun(x, 0, -P, NS)[3], g0); }
+    let best = tab[0]; tab.forEach(t => { if (Math.abs(t[0] - p) < Math.abs(best[0] - p)) best = t; });
+    return newton1(x => rodRun(x, 0, -P, NS)[3], best[1]);
+  }
+  function draw() {
+    const p = sl.v, m0 = solve(p), Y = m0 === null ? Array.from({ length: NS + 1 }, (_, i) => [0, 0, i / NS, 0]) : rodRun(m0, 0, -p * Pc, NS, 0, 0, true);
+    const { g, W, H } = canv(fig); const V = view2d(W, H, { x0: -0.55, x1: 1.0, z0: -0.6, z1: 1.18 });
+    poly(g, [V.S(0, 0), V.S(0, 1)], C.ink2, 1.5, [6, 5]);
+    poly(g, Y.map(y => V.S(y[1], y[2])), C.ink, 4);
+    const t = V.S(Y[NS][1], Y[NS][2]); arrow(g, [t[0], t[1] - 0.2 * V.k], [t[0], t[1] - 6], C.ink, 3); label(g, 'P', [t[0] + 7, t[1] - 0.12 * V.k], C.ink, 14);
+    const b0 = V.S(-0.08, 0), b1 = V.S(0.08, 0); g.fillStyle = C.ink2; g.fillRect(b0[0], b0[1], b1[0] - b0[0], 5);
+    badge2d(g, W, H);
+    const ang = Y[NS][0] * DEG;
+    chart(figP, { series: [{ x: curveX, y: curveY, col: C.ink, w: 2.5 }, { x: [0, 1], y: [0, 0], col: C.acc, w: 3 }, { x: [1, 1], y: [0, 180], col: C.acc, w: 2, dash: [5, 4] }], cursor: p, cursorY: ang, xlabel: 'P / P_cr', ylabel: 'tip angle (°)', y0: 0, y1: 180 });
+    $('oBuck').innerHTML = `P/P<sub>cr</sub> = ${fmt(p, 2)}, with P<sub>cr</sub> = π²EI/(4L²)<br>` + (m0 === null ? 'only the straight rod: no buckled shape exists' : `buckled elastica: tip angle ${fmt(ang, 1)}°<br>tip at (${fmt(Y[NS][1], 3)}, ${fmt(Y[NS][2], 3)}) L<br>base moment ${fmt(m0, 4)} EI/L`) + `<br>linear theory: ${p < 1 ? 'straight' : p === 1 ? 'any amplitude' : 'no bounded answer'}`;
+  }
+  onResize(fig, draw); onResize(figP, draw);
+})();
+
+// ===== 7.4 cantilever: four theories =====
+(() => {
+  const fig = $('fCant'), figP = $('fCantPlot'), host = $('cCant'); const o = {}, NS = 200, k = 0.9; let cache = null;
+  o.b = slider(host, { id: 'cb', label: 'load β = FL²/EI', min: 0, max: 5, step: 0.01, value: 0.3, fmt: v => fmt(v, 2), on: () => draw() });
+  o.s = slider(host, { id: 'cs', label: 'slenderness L/r', min: 3, max: 60, step: 1, value: 20, fmt: v => v, on: () => { cache = null; draw(); } });
+  o.e = slider(host, { id: 'ce', label: 'E/G', min: 2, max: 40, step: 0.5, value: 3, fmt: v => fmt(v, 1), on: () => { cache = null; draw(); } });
+  const stiff = () => ({ EA: 4 * o.s.v ** 2, kGA: k / o.e.v * 4 * o.s.v ** 2 });
+  function build() {
+    const B = Array.from({ length: 51 }, (_, i) => i * 0.1), { EA, kGA } = stiff(); let me = 0, mc = 0; const el = [], co = [];
+    B.forEach(b => { me = newton1(x => rodRun(x, b, 0, NS)[3], me); mc = newton1(x => rodRun(x, b, 0, NS, kGA, EA)[3], mc); el.push([b, me]); co.push([b, mc]); });
+    cache = { B, el, co, ye: el.map(t => rodRun(t[1], t[0], 0, NS)[1]), yc: co.map(t => rodRun(t[1], t[0], 0, NS, kGA, EA)[1]) };
+  }
+  function draw() {
+    if (!cache) build();
+    const b = o.b.v, { EA, kGA } = stiff(), i = Math.min(50, Math.round(b / 0.1));
+    const me = newton1(x => rodRun(x, b, 0, NS)[3], cache.el[i][1]), mc = newton1(x => rodRun(x, b, 0, NS, kGA, EA)[3], cache.co[i][1]);
+    const Ye = rodRun(me, b, 0, NS, 0, 0, true), Yc = rodRun(mc, b, 0, NS, kGA, EA, true);
+    const S = Array.from({ length: NS + 1 }, (_, j) => j / NS), wEB = S.map(s => b * (3 * s * s - s ** 3) / 6), wT = S.map((s, j) => wEB[j] + b * s / kGA);
+    const r = 1 / o.s.v;
+    const { g, W, H } = canv(fig); const V = view2d(W, H, { x0: -0.15, x1: 1.25, z0: -0.08, z1: 1.12 });
+    const band = Yc.map(y => [y[1], y[2], y[0]]); const e1 = band.map(q => V.S(q[0] + r * Math.cos(q[2]), q[1] - r * Math.sin(q[2]))), e2 = band.map(q => V.S(q[0] - r * Math.cos(q[2]), q[1] + r * Math.sin(q[2])));
+    g.fillStyle = alpha(C.ink2, 0.12); g.beginPath(); e1.concat(e2.slice().reverse()).forEach((p, j) => j ? g.lineTo(...p) : g.moveTo(...p)); g.fill();
+    const clipPts = (w) => S.map((s, j) => [Math.min(w[j], 1.24), s]).map(q => V.S(...q));
+    poly(g, clipPts(wEB), C.acc, 2.5); poly(g, clipPts(wT), C.vio, 2.5, [7, 5]);
+    poly(g, Ye.map(y => V.S(y[1], y[2])), C.z, 2.5); poly(g, Yc.map(y => V.S(y[1], y[2])), C.ink, 2.5);
+    const t = V.S(Yc[NS][1], Yc[NS][2]); if (b > 0) arrow(g, t, [t[0] + 40, t[1]], C.ink, 3);
+    const b0 = V.S(-0.08, 0), b1 = V.S(0.08, 0); g.fillStyle = C.ink2; g.fillRect(b0[0], b0[1], b1[0] - b0[0], 5);
+    badge2d(g, W, H);
+    const B = cache.B;
+    chart(figP, { series: [{ x: B, y: B.map(x => x / 3), col: C.acc, w: 2.5 }, { x: B, y: B.map(x => x / 3 + x / kGA), col: C.vio, w: 2, dash: [6, 4] }, { x: B, y: cache.ye, col: C.z, w: 2.5 }, { x: B, y: cache.yc, col: C.ink, w: 2 }], cursor: b, xlabel: 'β = FL²/EI', ylabel: 'tip deflection w(L)/L', y0: 0, y1: 1.2 });
+    const xc = Yc[NS][1], pct = v => xc > 1e-12 ? ((v / xc - 1) >= 0 ? '+' : '') + fmt(100 * (v / xc - 1), 1) + '%' : '—';
+    $('oCant').innerHTML = `tip deflection w(L)/L (difference from Cosserat):<br>  Cosserat ${fmt(xc, 4)}<br>  elastica ${fmt(Ye[NS][1], 4)} (${pct(Ye[NS][1])})<br>  Timoshenko ${fmt(wT[NS], 4)} (${pct(wT[NS])})<br>  Euler–Bernoulli ${fmt(wEB[NS], 4)} (${pct(wEB[NS])})<br>tip rotation (elastica) ${fmt(Ye[NS][0] * DEG, 1)}°<br>shear term β/(kGA·L²/EI) = ${fmt(b / kGA, 4)}`;
+  }
+  onResize(fig, draw); onResize(figP, draw);
+})();
+
+// ===== 7.5 natural frequencies =====
+(() => {
+  const figM = $('fMode'), figF = $('fFreq'), host = $('cFreq'); const o = {}, k = 0.9;
+  const up = () => draw();
+  o.n = slider(host, { id: 'fn', label: 'mode n', min: 1, max: 10, step: 1, value: 1, fmt: v => v, on: up });
+  o.s = slider(host, { id: 'fs', label: 'slenderness L/r', min: 2, max: 100, step: 1, value: 50, fmt: v => v, on: up });
+  o.e = slider(host, { id: 'fe', label: 'E/G', min: 2, max: 40, step: 0.5, value: 3, fmt: v => fmt(v, 1), on: up });
+  function ratios(n, sl, EG) {
+    const r = 1 / sl, A = Math.PI * r * r, I = Math.PI * r ** 4 / 4, E = 1, G = 1 / EG, a = n * Math.PI;
+    const eb = Math.sqrt(E * I * a ** 4 / A), ra = Math.sqrt(E * I * a ** 4 / (A + I * a * a));
+    const c2 = A * I, c1 = -(A * (E * I * a * a + k * G * A) + I * k * G * A * a * a), c0 = k * G * A * a * a * (E * I * a * a + k * G * A) - (k * G * A * a) ** 2;
+    const w2 = (-c1 - Math.sqrt(c1 * c1 - 4 * c2 * c0)) / (2 * c2); return [ra / eb, Math.sqrt(w2) / eb];
+  }
+  function draw() {
+    const n = o.n.v, sl = o.s.v, EG = o.e.v, r = 1 / sl;
+    const { g, W, H } = canv(figM); const V = view2d(W, H, { x0: -0.06, x1: 1.06, z0: -Math.max(0.16, 1.4 * r), z1: Math.max(0.16, 1.4 * r) }, 10);
+    const S = Array.from({ length: 201 }, (_, i) => i / 200), amp = 0.08;
+    const top = S.map(s => V.S(s, amp * Math.sin(n * Math.PI * s) + r)), bot = S.map(s => V.S(s, amp * Math.sin(n * Math.PI * s) - r));
+    g.fillStyle = alpha(C.z, 0.15); g.beginPath(); top.concat(bot.slice().reverse()).forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.fill();
+    poly(g, S.map(s => V.S(s, amp * Math.sin(n * Math.PI * s))), C.ink, 2); poly(g, S.map(s => V.S(s, 0)), C.ink2, 1, [4, 4]);
+    [0, 1].forEach(x => { const p = V.S(x, -r); g.fillStyle = C.ink2; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] - 8, p[1] + 12); g.lineTo(p[0] + 8, p[1] + 12); g.closePath(); g.fill(); });
+    const ns = Array.from({ length: 10 }, (_, i) => i + 1), R = ns.map(m => ratios(m, sl, EG));
+    chart(figF, { series: [{ x: ns, y: ns.map(() => 1), col: C.ink, w: 2 }, { x: ns, y: R.map(q => q[0]), col: C.acc, w: 2.5, marks: true }, { x: ns, y: R.map(q => q[1]), col: C.vio, w: 2.5, marks: true }], cursor: n, xlabel: 'mode n', ylabel: 'ω / ω (Euler–Bernoulli)', y0: 0, y1: 1.05 });
+    const [ra, ti] = ratios(n, sl, EG);
+    $('oFreq').innerHTML = `mode ${n}: half-wavelength L/${n} = ${fmt(sl / n, 1)} r<br>Rayleigh / Euler–Bernoulli = ${fmt(ra, 3)}<br>Timoshenko / Euler–Bernoulli = ${fmt(ti, 3)}<br>Euler–Bernoulli overestimates by ${fmt(100 * (1 / ti - 1), 1)}%`;
+  }
+  onResize(figM, draw); onResize(figF, draw);
+})();
+
+// ===== 7.6 stiff string =====
+(() => {
+  const fig = $('fStr'), host = $('cStr');
+  const sl = slider(host, { id: 'sl', label: 'λ = L√(T/EI)', min: -0.3, max: 2, step: 0.01, value: 0, fmt: v => fmt(10 ** v, 1), on: () => draw() });
+  function draw() {
+    const lam = 10 ** sl.v, T = lam * lam, kk = lam;           // L = 1, EI = 1, P = 1
+    const S = Array.from({ length: 201 }, (_, i) => i / 200), half = x => x <= 0.5 ? x : 1 - x;
+    const full = S.map(s => { const x = half(s); return 1 / (2 * T) * (x - Math.sinh(kk * x) / (kk * Math.cosh(kk / 2))); });
+    const str = S.map(s => half(s) / (2 * T)), bm = S.map(s => { const x = half(s); return x * (3 - 4 * x * x) / 48; });
+    const wm = full[100], mx = Math.max(wm, str[100], bm[100]);
+    const { g, W, H } = canv(fig); const V = view2d(W, H, { x0: -0.06, x1: 1.06, z0: -1.12, z1: 0.18 });
+    poly(g, [V.S(0, 0), V.S(1, 0)], C.ink2, 1, [4, 4]);
+    poly(g, S.map((s, i) => V.S(s, -str[i] / mx)), C.acc, 2.5, [7, 5]); poly(g, S.map((s, i) => V.S(s, -bm[i] / mx)), C.vio, 2.5, [7, 5]);
+    poly(g, S.map((s, i) => V.S(s, -full[i] / mx)), C.ink, 3.5);
+    [0, 1].forEach(x => { const p = V.S(x, 0); g.fillStyle = C.ink2; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[0] - 9, p[1] + 14); g.lineTo(p[0] + 9, p[1] + 14); g.closePath(); g.fill(); });
+    const c = V.S(0.5, -wm / mx); arrow(g, [c[0], c[1] - 46], [c[0], c[1] - 4], C.ink, 2.5);
+    arrow(g, V.S(0.02, 0.1), V.S(-0.05, 0.1), C.ink2, 2, 7); arrow(g, V.S(0.98, 0.1), V.S(1.05, 0.1), C.ink2, 2, 7); label(g, 'T', [V.S(0.06, 0.1)[0], V.S(0, 0.1)[1] + 4], C.ink2, 13);
+    $('oStr').innerHTML = `λ = ${fmt(lam, 2)}, boundary-layer length √(EI/T) = ${fmt(1 / lam, 3)} L<br>midspan deflection (× PL³/EI):<br>  full model ${wm.toExponential(3)}<br>  string ${str[100].toExponential(3)} (${fmt(100 * (str[100] / wm - 1), 1)}%)<br>  beam ${bm[100].toExponential(3)} (${fmt(100 * (bm[100] / wm - 1), 1)}%)`;
+  }
+  onResize(fig, draw);
+})();
+}</script>
+<script>
+
+/* Companion-notebook download: plain links work offline and on a normal website; in the published viewer the file is offered through the downloads capability as a .zip. */
+(function(){
+  // only inside the Claude artifact viewer (an iframe with the claude runtime); on a normal website or from a folder the plain link works
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;
+  var links = Array.prototype.slice.call(document.querySelectorAll('a[href$="rods_python_examples.ipynb"]'));
+  if (!links.length) return;
+
+  function crc32(u){var t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}}
+    var x=0xFFFFFFFF;for(var i=0;i<u.length;i++)x=t[(x^u[i])&255]^(x>>>8);return (x^0xFFFFFFFF)>>>0;}
+  function makeZip(name,data){ /* single stored (uncompressed) entry */
+    var nm=new TextEncoder().encode(name), crc=crc32(data), sz=data.length;
+    var d=new Date(), dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,
+        dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+    var L=new DataView(new ArrayBuffer(30)), C=new DataView(new ArrayBuffer(46)), E=new DataView(new ArrayBuffer(22));
+    L.setUint32(0,0x04034b50,true);L.setUint16(4,20,true);L.setUint16(6,0x0800,true);L.setUint16(8,0,true);
+    L.setUint16(10,dt,true);L.setUint16(12,dd,true);L.setUint32(14,crc,true);L.setUint32(18,sz,true);L.setUint32(22,sz,true);
+    L.setUint16(26,nm.length,true);L.setUint16(28,0,true);
+    C.setUint32(0,0x02014b50,true);C.setUint16(4,20,true);C.setUint16(6,20,true);C.setUint16(8,0x0800,true);C.setUint16(10,0,true);
+    C.setUint16(12,dt,true);C.setUint16(14,dd,true);C.setUint32(16,crc,true);C.setUint32(20,sz,true);C.setUint32(24,sz,true);
+    C.setUint16(28,nm.length,true);C.setUint32(42,0,true);
+    var cdOff=30+nm.length+sz, cdSize=46+nm.length;
+    E.setUint32(0,0x06054b50,true);E.setUint16(8,1,true);E.setUint16(10,1,true);E.setUint32(12,cdSize,true);E.setUint32(16,cdOff,true);
+    return new Blob([L.buffer,nm,data,C.buffer,nm,E.buffer],{type:'application/zip'});
+  }
+  function note(a, text){
+    var s = a.nextElementSibling;
+    if (!s || !s.classList || !s.classList.contains('nbnote')) {
+      s = document.createElement('span'); s.className = 'nbnote small';
+      a.parentNode.insertBefore(s, a.nextSibling);
+    }
+    s.textContent = text;
+  }
+  links.forEach(function(a){ a.removeAttribute('download'); });
+  var ready = (window.claude && typeof window.claude.use === 'function')
+    ? window.claude.use('downloads') : Promise.resolve(null);
+  ready.then(function(dl){
+    links.forEach(function(a){
+      if (!dl) {
+        a.addEventListener('click', function(e){ e.preventDefault(); });
+        note(a, ' (downloading is not available in this view; open the course page in a web browser to get the notebook)');
+        return;
+      }
+      note(a, ' (saved as rods_python_examples.zip; unzip it to get the .ipynb)');
+      a.addEventListener('click', function(e){
+        e.preventDefault();
+        note(a, ' (preparing the file…)');
+        fetch('rods_python_examples.json').then(function(r){
+          if (!r.ok) throw {code:'fetch', message:'HTTP ' + r.status};
+          return r.arrayBuffer();
+        }).then(function(b){
+          return dl.save({filename:'rods_python_examples.zip', data:makeZip('rods_python_examples.ipynb', new Uint8Array(b))});
+        }).then(function(){
+          note(a, ' (saved: unzip rods_python_examples.zip to get the .ipynb)');
+        }).catch(function(err){
+          var c = err && err.code;
+          note(a, c === 'declined' ? ' (download cancelled; click again to retry)'
+            : c === 'rate_limited' ? ' (a download prompt is already open; try again in a moment)'
+            : c === 'host_unavailable' ? ' (this app cannot save files; open the page in a web browser)'
+            : ' (download is not available here; open the page in a web browser)');
+        });
+      });
+    });
+  });
+})();
+
+// Course links: local file names work when the pages are opened from a folder; on the published pages they are mapped to each part's address.
+(function(){
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;   // folder or normal website: keep the relative file names
+  var MAP = {"rods_course_index.html": "https://claude.ai/artifact/DUgftL3zrcstMFRL2sehKi", "rods_part1_curves.html": "https://claude.ai/artifact/Poq3CCmexbXeVeirbdE646", "rods_part2_strains.html": "https://claude.ai/artifact/GGEfqs32jcJjTqhFUshsLc", "rods_part3_internal_forces.html": "https://claude.ai/artifact/MpsLhARjTui6qr3wNWMF21", "rods_part4_material_law.html": "https://claude.ai/artifact/217bsFGfpxqbZ1NADnZg4X", "rods_part5_cosserat_rod.html": "https://claude.ai/artifact/EmxvYJHdpprJaw4ya4ZGUu", "rods_part6_actuation.html": "https://claude.ai/artifact/39GHAwsZfrCLHVP7JLFXfQ", "rods_part7_simpler_theories.html": "https://claude.ai/artifact/4Na6GJe4qJyKhbABkzcWLP", "rods_part0_why_model.html": "https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi", "rods_part1b_frames.html": "https://claude.ai/artifact/SuWDam6nLAvgGUqVuFSnH1", "rods_part8_dynamics.html": "https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw"};
+  document.querySelectorAll('a[href]').forEach(function(a){
+    var h = a.getAttribute('href'), m = h.match(/^(rods_[a-z0-9_]+\.html)(#.*)?$/);
+    if (m && MAP[m[1]]) { a.setAttribute('href', MAP[m[1]]); a.setAttribute('target', '_top'); }
+  });
+})();
+</script>
+</body></html>

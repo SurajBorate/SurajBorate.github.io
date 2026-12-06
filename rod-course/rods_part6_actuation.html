@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rods from first principles · Part 6</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<style>
+/*
+VOICE: a patient lab notebook: every idea is something you can grab and move.
+IDEA: a drafting table with a bent wire on it: curves, rulers, little frames riding along.
+PICTURE: each section is built around one live drawing that you drag, scrub or play.
+COLOUR and TYPE: paper white / ink, frame colours fixed everywhere (d1/x red, d2/y teal, d3/z and tangent blue; checked for colour-blind separation), one warm accent; IBM Plex.
+LAYOUT: reading column 820px; rigs widen to 1180px; sticky section links above 900px.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1218);--panel:light-dark(#f4f5f7,#171b24);--panel2:light-dark(#e9ebf0,#202634);
+--ink:light-dark(#141821,#e7eaf0);--ink2:light-dark(#4d5466,#a3abbb);--rule:light-dark(#d7dae2,#2d3445);
+--x:light-dark(#d8322a,#ff6b5e);--y:light-dark(#0f9d8a,#22b89b);--z:light-dark(#1f66d1,#5c9dff);
+--acc:light-dark(#c96a00,#ffa53a);--vio:light-dark(#8f2f8f,#d27fd2);--curve:light-dark(#141821,#e7eaf0);
+--q:light-dark(#fff6ea,#2a2216);--qr:light-dark(#e8a23a,#a8741e);--ans:light-dark(#eef5ff,#15202f);--look:light-dark(#eef8f1,#14251a);--lookr:light-dark(#3aa364,#2f8a54)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;font-weight:600;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px);margin:0 0 .3em}h2{font-size:clamp(26px,3.2vw,36px);margin:0 0 .4em}h3{font-size:21px;margin:1.5em 0 .4em}h4{font-size:17px;margin:0 0 .4em}
+p,li{max-width:72ch}a{color:var(--z)}
+code,.mono{font-family:"IBM Plex Mono",monospace;font-size:.92em}
+.band{padding:clamp(28px,4.5vw,60px) max(4.5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}.prose{max-width:820px}
+section.band:nth-of-type(even){background:var(--panel)}
+section.band:nth-of-type(even) .rig{background:var(--bg)}
+.num{font-family:"IBM Plex Mono",monospace;color:var(--acc);font-size:15px;display:block;margin-bottom:4px}
+nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 93%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px max(4.5vw,16px);overflow-x:auto}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink2);font-size:14px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+nav.toc a:hover{background:var(--panel2);color:var(--ink)}
+@media(max-width:900px){nav.toc{position:static}}
+.roadmap{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.roadmap span{font-size:13.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);color:var(--ink2)}
+.roadmap span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.need{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 14px;font-size:14px;color:var(--ink2)}
+.need details{display:inline-block}
+.need summary{list-style:none;cursor:pointer;border:1px dashed var(--ink2);border-radius:20px;padding:2px 10px;color:var(--ink)}
+.need summary::-webkit-details-marker{display:none}
+.need details[open]{display:block;width:100%}
+.need details[open] summary{display:inline-block;margin-bottom:6px}
+.need .ref{background:var(--panel2);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:15px}
+.warn{border-left:4px solid var(--x);background:var(--panel2);padding:12px 16px;border-radius:0 10px 10px 0;max-width:820px}
+.q{border-left:4px solid var(--qr);background:var(--q);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;max-width:820px}
+.q>b:first-child{display:block;font-family:"IBM Plex Sans Condensed";font-size:15px;color:light-dark(#8a5300,#f0b860)}
+.q summary{cursor:pointer;font-weight:600;color:var(--z);min-height:32px;display:flex;align-items:center}
+.q .a{background:var(--ans);padding:10px 14px;border-radius:8px;margin-top:6px}
+.look{border-left:4px solid var(--lookr);background:var(--look);padding:10px 16px;border-radius:0 10px 10px 0;margin:4px 0 14px}
+.look .then{margin:.4em 0 0;font-size:15px}
+.key{font-size:14px;line-height:1.5;color:var(--ink2);margin:8px 2px 0}
+.key b{color:var(--ink);font-weight:600}
+.key .sw{width:12px;height:12px}
+.cc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media(max-width:700px){.cc{grid-template-columns:minmax(0,1fr)}}
+.cc>div{border:1px solid var(--rule);border-radius:10px;padding:10px 14px;background:var(--bg)}
+.cc h4{margin:0 0 4px}.cc ul{margin:.2em 0;padding-left:1.1em}.cc li{font-size:15px;margin:.2em 0}
+.look>b:first-child{display:block;margin-bottom:2px;letter-spacing:.01em}
+.look ol{margin:.3em 0;padding-left:1.2em}.look li{margin:.25em 0}
+.eqbox{border:1px solid var(--rule);border-radius:10px;padding:4px 16px;margin:14px 0;max-width:820px;overflow-x:auto}
+.rig{border:1px solid var(--rule);border-radius:14px;padding:16px;margin:22px 0;background:var(--panel)}
+.rig>h4{margin-bottom:8px}
+.riggrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.riggrid{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;min-height:360px;border-radius:10px;background:var(--bg);border:1px solid var(--rule)}
+.fig.short{min-height:170px}.fig.tall{min-height:440px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.fig .hint{position:absolute;right:8px;top:6px;font-size:12px;color:var(--ink2);pointer-events:none}
+.ctl{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.2em;gap:8px;align-items:center;margin:3px 0;font-size:14.5px}
+.ctl output{font-family:"IBM Plex Mono",monospace;font-size:13.5px;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:30px;accent-color:var(--z)}
+button,select{font:inherit;font-size:14.5px;min-height:38px;padding:5px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button.play{background:var(--z);color:#fff;border-color:transparent;min-width:6.5em}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--z);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.row .lab{font-size:13.5px;color:var(--ink2);margin-right:2px}
+.readout{font-family:"IBM Plex Mono",monospace;font-size:13.5px;background:var(--panel2);border-radius:8px;padding:9px 12px;line-height:1.6;overflow-x:auto;margin-top:8px}
+.ok{color:var(--lookr);font-weight:600}.bad{color:var(--x);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13.5px;color:var(--ink2);margin:6px 0}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.mat{display:inline-grid;grid-template-columns:repeat(3,auto);gap:2px 14px;font-family:"IBM Plex Mono",monospace;font-size:13.5px;padding:6px 12px;border-left:2px solid var(--ink2);border-right:2px solid var(--ink2);border-radius:6px}
+.mat span{text-align:right}
+.py{margin-top:12px}
+.py>summary{cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px;border:1px solid var(--rule);border-radius:8px;padding:6px 12px;background:var(--bg)}
+.py textarea{width:100%;min-height:220px;font:13.5px/1.5 "IBM Plex Mono",monospace;background:light-dark(#fbfbfc,#0b0e14);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:10px;margin-top:8px;tab-size:4;white-space:pre;overflow:auto}
+.py .pyout{font:13px/1.5 "IBM Plex Mono",monospace;white-space:pre-wrap;background:var(--panel2);border-radius:8px;padding:8px 10px;margin-top:6px;min-height:1.5em}
+.py .pyimg img{max-width:100%;background:#fff;border-radius:8px;margin-top:6px}
+.conv{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:600px){.conv{grid-template-columns:minmax(0,1fr)}.ctl{grid-template-columns:7em minmax(0,1fr) 4.6em;font-size:13.5px}}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-family:"IBM Plex Sans Condensed";font-weight:600}
+.scroll{overflow-x:auto}
+mjx-container[jax="SVG"]:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+footer{font-size:14px;color:var(--ink2)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}@media(max-width:560px){.pair{grid-template-columns:minmax(0,1fr)}.pair .fig{min-height:300px}}
+.robotbox{border-left:4px solid var(--z);background:var(--ans);padding:12px 16px;border-radius:0 10px 10px 0;margin:12px 0;max-width:820px} .robotbox>b:first-child{display:block;font-family:"IBM Plex Sans Condensed";font-size:16px;margin-bottom:4px} .objectives li{margin:.25em 0} .look details.ans{margin-top:6px}.look details.ans summary{cursor:pointer;color:var(--z);font-weight:600;font-size:14.5px;min-height:30px;display:flex;align-items:center} .look details.ans .a{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;margin-top:4px;font-size:15px} .exlist ol>li{margin:.9em 0}.exlist details summary{cursor:pointer;color:var(--z);font-weight:600;min-height:30px;display:flex;align-items:center} .exlist details .a{background:var(--ans);border-radius:8px;padding:10px 14px;margin-top:4px} .labin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px}.labin input{width:100%;font:inherit;min-height:34px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)} .roadmap a{font-size:13.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);color:var(--ink2);text-decoration:none} .roadmap a:hover{background:var(--panel2);color:var(--ink)} .roadmap a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)} .small{font-size:14px} 
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:28px">
+<div class="wrap prose">
+<p class="small" style="color:var(--ink2);margin:0 0 8px">Rods from first principles · an interactive course for undergraduates</p>
+<h1>Part 6 · Actuation: how tendons (and other actuators) bend the rod</h1>
+<p class="small" style="color:var(--ink2);margin:6px 0 12px"><b>Authors:</b> Suraj Borate, Madhu Vadali, Claude</p>
+<p style="font-size:18px;color:var(--ink2)">So far the loads on our rods came from outside: a weight, a push, a moment at the tip. A robot bends itself. In a <b>tendon-driven continuum robot</b> (TDCR), thin cables run along a flexible backbone and are pulled at the base. This part works out, from first principles, what a pulled tendon does to the backbone, why straight tendons give arcs, what changes when the tendon is guided by a few spacer disks, how several segments interact, and how the main modelling families compare. It follows two papers closely: the review and benchmark of <b>Rao et al. (2021)</b> and the experimental comparison of <b>Chikhaoui et al. (2019)</b>. A last section shows that pressure chambers, pre-curved tubes and magnets fit the same picture.</p>
+<div class="roadmap" aria-label="course roadmap"><a href="rods_course_index.html">Contents</a><a href="rods_part0_why_model.html">0 Why model</a><a href="rods_part1_curves.html">1a Curves</a><a href="rods_part1b_frames.html">1b Frames</a><a href="rods_part2_strains.html">2 Strains</a><a href="rods_part3_internal_forces.html">3 Internal forces</a><a href="rods_part4_material_law.html">4 Material law</a><a href="rods_part5_cosserat_rod.html">5 Cosserat rod</a><a href="rods_part6_actuation.html" class="on" aria-current="page">6 Actuation</a><a href="rods_part7_simpler_theories.html">7 Simpler theories</a><a href="rods_part8_dynamics.html">8 Motion, contact, friction</a></div>
+</div></header>
+
+<nav class="toc" aria-label="sections"><div class="scroll">
+<a href="#obj">Goals</a><a href="#use">How to use</a><a href="#nota">Notation</a><a href="#s61">6.1 Anatomy</a><a href="#s62">6.2 Tendon lengths</a><a href="#s63">6.3 Tendon loads</a><a href="#s64">6.4 Spacer disks</a><a href="#s65">6.5 Several segments</a><a href="#s66">6.6 Which model? (research)</a><a href="#s67">6.7 Case study (research)</a><a href="#s68">6.8 Other actuators</a><a href="#robot">Course robot</a><a href="#ex">Exercises</a><a href="#sum">Summary</a>
+</div></nav>
+
+<main>
+<section class="band" id="obj"><div class="wrap prose">
+<h2>What you will be able to do</h2>
+<ul class="objectives"><li>Relate tendon lengths to the arc of a constant-curvature segment (Rao Eqs. 15–18) for lumen and spacer-disk routing.</li><li>Turn tendon tension into the loads on the backbone, using the cut-the-tendon-and-backbone argument.</li><li>Model spacer disks, several segments and the coupling of tendons that pass through.</li><li>Compare model families using Rao et al.'s benchmark and Chikhaoui et al.'s experiments, and fit other actuators into the same picture.</li></ul>
+</div></section>
+
+<section class="band" id="use"><div class="wrap prose">
+<h2>How to use this page</h2>
+<p>As before: each experiment opens with a green <b>"Start here"</b> box of exact settings, every figure has a <b>key</b>, orange boxes ask you to <b>predict first</b>, "You need" chips open refreshers. Python versions of every computation are in the companion Jupyter notebook linked at the end of the page. Unless stated otherwise, the robot segment has the parameters of the benchmark in Rao et al. (2021, Table 3): length $\ell=50$ mm, tendon distance $r_d=8$ mm, and backbone bending stiffness $EI=4.2\times10^{-3}$ N·m² (a steel wire of 0.8 mm diameter). Equation numbers such as "Rao Eq. 15" refer to the papers.</p>
+</div></section>
+
+<section class="band" id="nota"><div class="wrap prose">
+<span class="num">notation</span>
+<h2>Symbols in this part</h2>
+<div class="scroll"><table><thead><tr><th>symbol</th><th>meaning</th></tr></thead><tbody>
+<tr><td>$m$, $k$</td><td>number of tendons in a segment, and the index of one tendon ($k=1,\dots,m$)</td></tr>
+<tr><td>$r_d$, $\sigma_k$</td><td>distance of every tendon from the backbone centre, and the angle of tendon $k$ in the cross-section, measured from $\mathbf d_1$; Rao uses $\sigma_k=(k-1)2\pi/m$</td></tr>
+<tr><td>$\mathbf r_k$</td><td>position of tendon $k$ in the cross-section (body frame): $\mathbf r_k=r_d(\cos\sigma_k,\sin\sigma_k,0)$</td></tr>
+<tr><td>$\mathbf p_k(s)$</td><td>the path of tendon $k$ in space; for a tendon in a lumen, $\mathbf p_k=\mathbf p+\mathbf R\mathbf r_k$</td></tr>
+<tr><td>$\mathbf t_k$</td><td>unit tangent of the tendon path, $\mathbf p_k'/|\mathbf p_k'|$</td></tr>
+<tr><td>$T_k$</td><td>tension in tendon $k$ (N), set by the actuator at the base</td></tr>
+<tr><td>$\ell_{t_k}$, $\Delta\ell_{t_k}$</td><td>length of tendon $k$ inside the segment, and its change from the straight robot</td></tr>
+<tr><td>$\ell$, $\kappa$, $\phi$, $\theta$</td><td>segment length, curvature, bending-plane angle, and total bend $\theta=\kappa\ell$ (Part 1b, 1.9)</td></tr>
+<tr><td>$n$</td><td>number of spacer disks per segment, so the segment has $n$ <b>subsegments</b> (Rao's notation; not the internal force!)</td></tr>
+<tr><td>$\mathbf n,\ \mathbf m$</td><td>internal force and moment <b>in the backbone</b> (Part 3)</td></tr>
+<tr><td>$\mathbf F_k,\ \mathbf f_k,\ \mathbf l_k$</td><td>force tendon $k$ applies to the backbone at its termination, and per unit length along it; $\mathbf l_k$ is the moment per unit length</td></tr></tbody></table></div>
+</div></section>
+
+<!-- 6.1 -->
+<section class="band" id="s61"><div class="wrap prose">
+<span class="num">6.1</span>
+<h2>Anatomy of a tendon-driven continuum robot</h2>
+<p>A TDCR has a slender, flexible <b>backbone</b> (a superelastic wire, a tube, or several nested tubes) and several <b>tendons</b> (thin cables) running along it at a distance $r_d$ from the centre. Each tendon is fixed at some point along the robot, and the robot section up to the point where a set of tendons ends is a <b>segment</b>. Pulling a tendon at the base bends its segment toward that tendon. Rao et al. (2021, §2) identify two designs:</p>
+<div class="cc">
+<div><h4>Spacer disks (partially constrained path)</h4><ul>
+<li>Disks with holes are fixed along the backbone and guide the tendons.</li>
+<li>Between two disks the tendon is a straight line, cutting the corner when the robot bends.</li>
+<li>Examples: Simaan et al. (2004); Rucker &amp; Webster (2011); the METABot of Chikhaoui et al. (2019).</li>
+</ul></div>
+<div><h4>Lumens (fully constrained path)</h4><ul>
+<li>A thicker backbone has channels (lumens) along its length that hold the tendons.</li>
+<li>The tendon follows a continuous curve parallel to the backbone, $\mathbf p_k=\mathbf p+\mathbf R\mathbf r_k$.</li>
+<li>It is also the limit of the disk design with infinitely many disks.</li>
+</ul></div></div>
+<p>Rao's naming of the cross-section: the local $\mathbf d_1$ axis (their x axis) points from the centre toward tendon 1, and tendons are numbered anticlockwise at angles $\sigma_k=(k-1)2\pi/m$. Chikhaoui et al. (2019, Eq. 2) place their three tendons at 120° but measure them from the other axis (tendon 1 along y). The physics is the same; always check which axis a paper starts from before copying formulas.</p>
+</div></section>
+
+<!-- 6.2 -->
+<section class="band" id="s62"><div class="wrap prose">
+<span class="num">6.2</span>
+<h2>Kinematics: tendon lengths and the arc</h2>
+<div class="need">You need: <details><summary>fibre strain (Part 2, 2.4)</summary><div class="ref">A fibre at $(x_1,x_2)$ in the cross-section changes length at the rate $\varepsilon=u_1x_2-u_2x_1$ for an inextensible rod.</div></details><details><summary>constant-curvature arc (Part 1b, 1.9)</summary><div class="ref">$(\kappa,\phi,\ell)$; bending toward the direction $(\cos\phi,\sin\phi)$ in the base plane, with $\mathbf u=\kappa(-\sin\phi,\cos\phi,0)$.</div></details></div>
+<p><b>Fully constrained tendons.</b> A tendon in a lumen is a fibre at $(x_1,x_2)=r_d(\cos\sigma_k,\sin\sigma_k)$. Insert the arc's $\mathbf u$ into the fibre-strain formula of Part 2: $\varepsilon=-\kappa r_d\cos(\sigma_k-\phi)$. Multiply by $\ell$:</p>
+<div class="eqbox">\[\ell_{t_k}=\ell-\theta\,r_d\cos(\sigma_k-\phi)\qquad\text{(Rao Eq. 15)}.\]</div>
+<p>The tendon on the inside of the bend ($\sigma_k=\phi$) shortens by $\theta r_d$; the one opposite lengthens by the same amount. With three tendons at 120°, the three lengths can be inverted for the arc (Rao Eqs. 16–18; Webster &amp; Jones 2010):</p>
+<div class="eqbox">\[\ell=\frac{\ell_{t_1}+\ell_{t_2}+\ell_{t_3}}{3},\qquad \phi=\operatorname{atan2}\!\big(\sqrt3(\ell_{t_3}-\ell_{t_2}),\ \ell_{t_2}+\ell_{t_3}-2\ell_{t_1}\big),\qquad \kappa=\frac{2\sqrt{\ell_{t_1}^2+\ell_{t_2}^2+\ell_{t_3}^2-\ell_{t_1}\ell_{t_2}-\ell_{t_1}\ell_{t_3}-\ell_{t_2}\ell_{t_3}}}{r_d\,(\ell_{t_1}+\ell_{t_2}+\ell_{t_3})}.\]</div>
+<div class="warn" style="margin:12px 0"><b>A misprint to watch for.</b> The printed Rao Eq. 18 shows $\ell_{t_1}^2$ three times under the square root; the formula above, with $\ell_{t_1}^2+\ell_{t_2}^2+\ell_{t_3}^2$, is the correct one. You can check it: the Python below recovers $(\kappa,\phi,\ell)$ exactly from lengths computed with Eq. 15. The first relation also shows that the three tendon lengths of a constant-curvature segment always add up to $3\ell$ (Rao Eq. 16): one of the three tendons is redundant, and Chikhaoui et al. (2019, Eq. 6) impose $\sum_i\Delta\ell_{j,i}=0$ for the same reason.</div>
+<p><b>Spacer disks.</b> With $n$ disks the tendon is a chain of $n$ chords. Each chord spans a subsegment that bends through $\theta/n$; its length is that of the matching arc times $\sin(\theta/2n)/(\theta/2n)$, so</p>
+<div class="eqbox">\[\ell^{\text{disks}}_{t_k}=\ell_{t_k}\,\frac{\sin(\theta/2n)}{\theta/2n}\qquad\text{(Rao Eq. 20)},\]</div>
+<p>which tends to $\ell_{t_k}$ as $n\to\infty$ (Gravagne &amp; Walker 2000, cited by Rao). All three tendons shrink by the same factor, so if the lumen formulas are used on a robot with few disks, $\kappa$ and $\phi$ still come out right (they depend only on ratios of lengths), but the segment length $\ell$, and with it the bend $\theta=\kappa\ell$, is underestimated. Rao Eqs. 21–23 give the matching inversion for disks (Jones &amp; Walker 2006).</p>
+<div class="rig"><h4>Three tendons on one segment: lumen path vs. spacer disks (drag to rotate)</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Set <b>κ = 20 1/m</b> (θ = 57°) with φ = 0°. Tendon 1 (orange, at σ = 0°) is on the inside and shortens by θ·r<sub>d</sub> = 8.0 mm; tendons 2 and 3 lengthen by 4.0 mm each. The three changes add up to zero.</li>
+<li>The readout feeds the three lengths back into the corrected Eqs. 16–18 and gets (κ, φ, ℓ) back exactly.</li>
+<li>Set <b>disks n = 2</b>. The tendons now cut the corners (solid chords) and are shorter than in a lumen (dotted curves). Feeding the disk lengths into the lumen formulas still gives κ = 20 exactly, but ℓ = 49.48 mm instead of 50, so the bend is underestimated by about 1%.</li>
+<li>Raise n to 10. The chords hug the dotted curves and the error nearly vanishes.</li>
+</ol><p class="then"><b>Then explore:</b> turn φ to 60°. Which tendon is now on the inside, and why do two tendons have the same length?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">With $\varphi=60°$, the length change of tendon $k$ is $-r_d\theta\cos(\sigma_k-\varphi)$. Tendons 1 and 2 (at 0° and 120°) are both 60° from the bending direction, so each shortens by $r_d\theta/2$ (4 mm at θ = 57°), while tendon 3 (at 240°, directly opposite) lengthens by $r_d\theta$ (8 mm). The bend points exactly between tendons 1 and 2, so by symmetry they have the same length: both are on the inside.</div></details></div>
+<div class="riggrid">
+<div><div class="fig tall" id="fGeo"><canvas></canvas><span class="hint">drag to rotate</span></div>
+<p class="key"><b>Key.</b> Black = backbone (an arc of curvature κ in the bending plane at angle φ). Grey circles = spacer disks (the base plate and $n$ disks; the last one terminates the tendons). Tendons: <span class="sw" style="background:var(--acc)"></span>1 ($\sigma=0°$, toward $\mathbf d_1$ = x at the base), <span class="sw" style="background:var(--vio)"></span>2 (120°), <span class="sw" style="background:var(--ink)"></span>3 (240°). Solid = straight chords between disks (partially constrained); dotted = the path in a lumen (fully constrained). Grey bar = base.</p></div>
+<div><div id="cGeo"></div><div class="readout" id="oGeo"></div></div></div>
+</div>
+<p><b>What kinematics cannot do.</b> These formulas map tendon <i>lengths</i> to an arc using geometry alone. They contain no stiffness and no loads, so they cannot predict what a payload, gravity or contact does to the robot (Rao §6.2). For that we need statics: tendon <i>tensions</i> in, shape out.</p>
+</div></section>
+
+<!-- 6.3 -->
+<section class="band" id="s63"><div class="wrap prose">
+<span class="num">6.3</span>
+<h2>Statics: what a pulled tendon does to the backbone</h2>
+<div class="need">You need: <details><summary>cut-and-add (Part 3, 3.1)</summary><div class="ref">The internal force and moment at a cut are the sums of all forces beyond it and of their moments about the cut.</div></details><details><summary>Cosserat model (Part 5, 5.1)</summary><div class="ref">$\mathbf n'+\mathbf f=\mathbf 0$, $\mathbf m'+\mathbf p'\times\mathbf n+\mathbf l=\mathbf 0$, with tip conditions.</div></details></div>
+<p><b>The tendon is a string.</b> Assume it is perfectly flexible, inextensible and slides without friction. A string can only pull along itself, and with no friction the pull is the same everywhere: its internal force is $T_k\mathbf t_k$, with constant $T_k$ (Rao Eq. 27). It acts on the backbone in two ways (Rucker &amp; Webster 2011; Rao §5.1.1):</p>
+<ul>
+<li><b>At its end</b>, where it is tied to the backbone, it pulls the tip back along its own direction: $\mathbf F_k=-T_k\mathbf t_k(\ell)$ (Rao Eq. 24). Because the tie point is $\mathbf r_k$ away from the centre, this force also has a moment $\mathbf M_k=(\mathbf p_k(\ell)-\mathbf p(\ell))\times\mathbf F_k$ (Rao Eq. 25).</li>
+<li><b>Along its length</b>, wherever the tendon curves it presses on its channel, like a rope pressing on a pulley. The force per unit length on the backbone is $\mathbf f_k=T_k\,\mathbf t_k'$, pointing toward the inside of the tendon's bend, with moment $\mathbf l_k=(\mathbf p_k-\mathbf p)\times\mathbf f_k$ per unit length (Rao Eq. 29).</li>
+</ul>
+<p class="small"><b>Signs and a misprint.</b> Rao Eq. 26 writes the balance of the tendon itself, $\mathbf n_k'+\mathbf f_k=\mathbf 0$, so their $\mathbf f_k$ is the force <i>on the tendon</i>; the backbone feels the opposite, which is the $T_k\mathbf t_k'$ above. Written out, $\mathbf t_k'=-\hat{\mathbf p}_k'^{\,2}\,\mathbf p_k''/|\mathbf p_k'|^3$; the printed Rao Eq. 28 omits the factor $\mathbf p_k''$, without which the expression is a matrix rather than a force.</p>
+<p><b>The shortcut: cut the robot and the tendon together.</b> Instead of adding up all those distributed forces, cut through the backbone <i>and</i> the tendon at $s$ and apply Part 3 to the combination. Beyond the cut there are only the external loads; the tendon's pushes and pulls on the backbone are internal to the combination and cancel. So the combined internal force and moment are those of the external loads alone, and the backbone carries them <i>minus</i> what the cut tendon carries:</p>
+<div class="eqbox">\[\mathbf n(s)=\mathbf n_{\text{ext}}(s)-T_k\,\mathbf t_k(s),\qquad \mathbf m(s)=\mathbf m_{\text{ext}}(s)-\big(\mathbf p_k(s)-\mathbf p(s)\big)\times T_k\,\mathbf t_k(s).\]</div>
+<p>For a tendon in a lumen running parallel to the backbone, $\mathbf t_k=\mathbf d_3$ (when there is no twist), and the second term is a moment of size $T_kr_d$ about the axis perpendicular to $\mathbf r_k$, <b>the same at every cross-section</b>. With no external loads, the backbone therefore carries a constant bending moment, and by Part 4 (4.5) it bends into an exact arc of curvature $\kappa=T_kr_d/EI$. This is why straight tendons in lumens produce constant curvature (Camarillo et al. 2008; Rao §5.1.1), and why the "pure moment" models of Rao §5.1 are exact in the plane. They become approximate when external loads twist the backbone, because then $\mathbf t_k$ is no longer exactly $\mathbf d_3$ (Rucker &amp; Webster 2011).</p>
+<div class="rig"><h4>The tendon squeezes the backbone into an arc</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Raise the <b>tension T</b> to about <b>16.5 N</b>. The segment bends through 90°: κ = T r<sub>d</sub>/EI = 31.4 1/m.</li>
+<li>Look at the orange arrows: the tendon presses inward on the backbone all along the bend, and pulls the tip backward at its end.</li>
+<li>Drag the <b>cut s</b>. The readout adds up every tendon force beyond the cut numerically: they always total a force T pushing along the backbone (compression) and a moment T·r<sub>d</sub> = 0.132 N·m, whatever s you choose.</li>
+</ol><p class="then"><b>Then explore:</b> the compression T does nothing to an inextensible backbone. Which strain of Part 2 would it change in a soft backbone?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">Axial stretch: the compression shortens the backbone, $v_3-1=-T/EA$ (Part 2, 2.1). For a steel wire this is negligible, but a soft silicone backbone visibly shortens when its tendons are pulled, which is why Chikhaoui et al. model extensible segments.</div></details></div>
+<div class="riggrid">
+<div><div class="fig" id="fLoad"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Black = backbone; <span class="sw" style="background:var(--acc)"></span>orange line = the tendon in its lumen, $r_d$ = 8 mm on the $+\mathbf d_1$ side; small orange arrows = force per unit length the tendon applies to the backbone (direction to scale, length proportional within the figure); large orange arrow at the tip = termination force $\mathbf F$. Dashed red = the cut. Grey bar = base.</p></div>
+<div><div id="cLoad"></div><div class="readout" id="oLoad"></div></div></div>
+</div>
+</div></section>
+
+<!-- 6.4 -->
+<section class="band" id="s64"><div class="wrap prose">
+<span class="num">6.4</span>
+<h2>Spacer disks: when the tendon cuts corners</h2>
+<p>With spacer disks the tendon is straight between disk $j-1$ and disk $j$, from the hole $\mathbf Q_{j-1}$ to the hole $\mathbf Q_j$. Rao §5.1.2 writes its effect as a force at every disk, $T_k$ times the sum of the unit vectors toward the two neighbouring holes (Rao Eqs. 30–33), inserted as jumps in $\mathbf n$ and $\mathbf m$ at each disk (Rao Eqs. 40–41). The cut-the-combination shortcut of 6.3 gives the same answer in one line: between disks $j-1$ and $j$, with $\mathbf e_j$ the unit vector along the chord,</p>
+<div class="eqbox">\[\mathbf m(s)=\mathbf m_{\text{ext}}(s)-\big(\mathbf Q_{j-1}-\mathbf p(s)\big)\times T_k\,\mathbf e_j .\]</div>
+<p>The lever arm now changes along the subsegment: in the middle of a long chord the tendon is farther from the bent backbone than at the disks, so the moment, and hence the curvature, is no longer constant. The disk positions depend on the shape, so the problem is solved by shooting (Part 5) with the chord directions as extra unknowns.</p>
+<div class="rig"><h4>Lumen vs. spacer disks under the same tension</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Default: T = 16.5 N, which bends the lumen robot (dashed) through 90°. With <b>n = 1</b> disk (only the end disk), the straight tendon is much farther from the backbone in the middle, and the robot bends through about 142°.</li>
+<li>Step <b>n = 2, 5, 10</b>. The tip moves toward the lumen prediction: about 10%, 1.5% and 0.4% of the length away. The lower plot shows the error falling about 4 times per doubling of n.</li>
+<li>Add a tip force <b>F<sub>x</sub> = 0.5 N</b> (Rao's planar load). Both robots bend further, and the difference between them stays about the same.</li>
+</ol><p class="then"><b>Then explore:</b> how many disks keep the tip within 1% of the lumen model at T = 16.5 N? Does that change if you halve T?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">At $T=16.5$ N (a 90° bend), 6 disks give 1.05% and 8 disks 0.59%, so about 7–8 disks are needed (the slider offers 8). At half the tension (45°), 4 disks already give 0.83%. A smaller bend needs fewer disks, because the chord sags less below the curved path the tendon would follow in a lumen.</div></details></div>
+<div class="riggrid">
+<div><div class="fig" id="fDisk"><canvas></canvas></div><div class="fig short" id="fDiskPlot" style="margin-top:8px"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Upper: black = backbone with spacer disks (grey bars across it); <span class="sw" style="background:var(--acc)"></span>orange = tendon, straight between disk holes; dashed grey = the same robot with the tendon in a lumen (fully constrained); black arrow = external tip force. Lower: distance between the two tips, in % of ℓ, against the number of disks (log–log); the red dot is your n.</p></div>
+<div><div id="cDisk"></div><div class="readout" id="oDisk"></div></div></div>
+</div>
+<p class="small"><b>A subtlety (Rao §9.1).</b> A frictionless hole cannot push on the tendon along the disk's normal, so if the two chords meeting at a disk make different angles with it, the tension must differ slightly on either side. Like most of the literature, the experiment above keeps one tension along the whole tendon; Rao et al. show that enforcing the frictionless condition (their Eq. 58) visibly changes the shape once a tip force is applied.</p>
+<div class="robotbox"><b>How do we know this experiment is right?</b>
+<p>The spacer-disk solver is our own implementation, so it was checked three ways before publishing.</p>
+<ol>
+<li><b>Convergence to an exact answer.</b> As $n$ grows, the disk model must approach the lumen model, whose solution is an exact arc. It does, at the expected rate (the error falls about 4× per doubling of $n$).</li>
+<li><b>An independent re-implementation.</b> The same model was written again separately, in Python, with a different integrator and a different root finder (SciPy's <code>fsolve</code>). It reproduces the readout: 141.8° for one disk, and tip differences of 10.18%, 1.52% and 0.375% of $\ell$ for 2, 5 and 10 disks.</li>
+<li><b>Rao et al.'s published numbers.</b> For the same robot (their Table 3), Rao et al. report that the difference between the lumen model (VC) and their disk reference (VCref) falls from 9.12% of the length with one disk per segment to 0.16% with ten. Our values (41.6% and 0.38% for a single 90° bend) follow the same trend, and agree at $n=10$ to within a factor of about two. They are not the same quantity: Rao average over 16 two-segment configurations, most of them bent less than 90°, and the error grows steeply with the bend (at 45° our one-disk value is 18.2%). We have not run Rao's own code here.</li>
+</ol>
+<p>So "more than 5 disks per segment is enough" (Rao §8, 6.6) is a statement about their robot and their set of configurations. For a single 90° bend of the same robot, 8 disks are needed to stay within 1% (6 give 1.05%); at 45°, 4 disks suffice. The required number grows with the bend per subsegment and with the subsegment length compared with $r_d$; the course robot (box at the end of this part) needs more.</p>
+</div>
+</div></section>
+
+<!-- 6.5 -->
+<section class="band" id="s65"><div class="wrap prose">
+<span class="num">6.5</span>
+<h2>Several segments: tendons that pass through</h2>
+<p>Real robots stack segments. The tendons of a distal segment run through all the proximal segments on their way to the base. By the cut-the-combination rule of 6.3, every tendon crossing a cut adds its moment there, wherever it ends. So in a proximal segment the moment is the sum over <b>all</b> tendons passing through it (Rao §5.1.3). For the two-segment benchmark of Rao et al., with tendon 1 ending at the first segment and tendon 3 at the second, both on the same side, the tip turns through</p>
+<div class="eqbox">\[\theta=\underbrace{\frac{r_d(T_1+T_3)\,\ell}{EI}}_{\text{proximal}}+\underbrace{\frac{r_dT_3\,\ell}{EI}}_{\text{distal}},\qquad\text{so with }T_1=T_3=T_M:\ \ \theta_M=\frac{3r_dT_M\ell}{EI}\quad\text{(Rao Eq. 55)}.\]</div>
+<p>The same coupling appears in the tendon lengths: the distal tendon also changes length in the proximal segment. If tendon lengths are the inputs, the part due to the proximal segment must be removed first. This is the "tangle/untangle" correction of Jones &amp; Walker (2006), written by Chikhaoui et al. (2019, Eq. 7) as $\Delta\ell^{ut}_{j,i}=\Delta\ell_{j,i}-\frac{d_j}{d_{j-1}}\Delta\ell_{j-1,i}$, where $d_j$ is the tendon distance in segment $j$.</p>
+<div class="rig"><h4>Two segments, four tendons</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Pull only <b>T₃ = 5 N</b> (distal tendon, +x side). Both segments bend: the proximal one because T₃ passes through it. The dashed "naive" model, which lets T₃ act only on the distal segment, keeps the proximal segment straight and reaches only half the tip angle.</li>
+<li>Add <b>T₁ = 5 N</b>. The tip angle becomes r<sub>d</sub>(3T)ℓ/EI ≈ 82° (Rao Eq. 55).</li>
+<li>Now set T₁ = T₂ = 5 N (antagonistic pair, both pulled) with T₃ = T₄ = 0. Nothing bends, but the readout shows the backbone is squeezed by 10 N.</li>
+<li>Set T₃ = 5 N only again and read the tendon displacements: tendon 3 shortens in both segments, and subtracting tendon 1's displacement (Chikhaoui Eq. 7) leaves only the distal part.</li>
+</ol><p class="then"><b>Then explore:</b> find tensions that make the proximal segment bend one way and the distal segment the other (an S-shape).</p><details class="ans"><summary>Show a worked answer</summary><div class="a">The proximal segment feels every tendon that passes through it, a moment $r_d(T_1-T_2+T_3-T_4)$, while the distal segment feels only $r_d(T_3-T_4)$. For an S, make the distal moment positive and the proximal one negative: for example $T_3=5$ N and $T_2=10$ N (others zero), giving $r_d(-10+5)<0$ in the proximal segment and $r_d\cdot5>0$ in the distal one. The two bends are then equal and opposite, and the tip ends up parallel to the base.</div></details></div>
+<div class="riggrid">
+<div><div class="fig" id="fSeg"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Black = backbone, two segments of 50 mm with lumens (fully constrained); the grey tick marks the end of segment 1. Tendons 1, 3 run on the +x side and tendons 2, 4 on the −x side; 1, 2 end at segment 1 and 3, 4 at the tip. Dashed grey = the "naive" model that ignores pass-through. Black arrow = optional tip force. Grey bar = base.</p></div>
+<div><div id="cSeg"></div><div class="readout" id="oSeg"></div></div></div>
+</div></section>
+
+<!-- 6.6 -->
+<section class="band" id="s66"><div class="wrap prose">
+<span class="num">6.6</span>
+<h2>Which model? The families and Rao's benchmark</h2>
+<p class="robotbox" style="border-left-color:var(--acc)"><b>Research reading (optional on a first pass).</b> Sections 6.6 and 6.7 follow the two papers closely: equation numbers, benchmark tables and experimental comparisons. The core ideas of tendon actuation are in 6.1–6.5. Come back here when you want to read Rao et al. (2021) or Chikhaoui et al. (2019) yourself.</p>
+
+<p>Rao et al. (2021) classify TDCR models by two choices: how the <b>backbone</b> is described (distributed: a function of $s$; or lumped: a finite list of numbers) and what the <b>tendon path</b> is assumed to be (fully or partially constrained). They then compare five representative models against a reference on the same robot (Rao Table 2):</p>
+<div class="scroll"><table><thead><tr><th>model</th><th>backbone</th><th>tendons</th><th>inputs</th><th>idea</th><th>course part</th></tr></thead><tbody>
+<tr><td><b>CC</b></td><td>one arc per segment</td><td>lumen</td><td>tendon lengths</td><td>kinematics only, Eqs. 16–18 (Webster &amp; Jones 2010)</td><td>1.9, 6.2</td></tr>
+<tr><td><b>CC<sub>sub</sub></b></td><td>one arc per subsegment, with twist</td><td>disks</td><td>tensions</td><td>moment balance at each disk (Yuan et al. 2019)</td><td>1.10, 6.4</td></tr>
+<tr><td><b>PRB</b></td><td>each subsegment = 4 rigid links and 3 torsion springs ("3R")</td><td>disks</td><td>tensions</td><td>link lengths and spring stiffnesses tuned once for tip-loaded beams (Su 2009; Chen et al. 2011)</td><td>6.6</td></tr>
+<tr><td><b>VC</b></td><td>Cosserat rod</td><td>lumen</td><td>tensions</td><td>distributed tendon loads (Rucker &amp; Webster 2011)</td><td>5, 6.3</td></tr>
+<tr><td><b>VC<sub>ref</sub></b></td><td>Cosserat rod</td><td>disks</td><td>tensions</td><td>point loads at every disk (Gao et al. 2017, as used by Rao); the reference</td><td>5, 6.4</td></tr></tbody></table></div>
+<p>Accuracy is measured by the mean tip-position error $e_P$ in % of the robot length and the mean tip-orientation error $e_R$ in degrees over 16 tension combinations giving up to ±90° (Rao Eqs. 55–57). Their main findings (Rao §8):</p>
+<div class="cc">
+<div><h4>Free space (tendons only)</h4><ul>
+<li>The number of disks matters most. For more than 5 disks per segment, all models are within 1% and 1° of the reference.</li>
+<li>Then the purely kinematic <b>CC</b> model is the best choice: as accurate as the others and by far the fastest (2.7 µs).</li>
+<li>With few disks, <b>PRB</b> is the most accurate (at most 0.47% and 0.43° for one disk) and fast.</li>
+</ul></div>
+<div><h4>With a tip force (0.5 N, n = 10)</h4><ul>
+<li>CC cannot be used: it does not know about forces.</li>
+<li><b>PRB</b> and <b>VC</b> stay close to the reference; errors fall as the backbone gets stiffer.</li>
+<li>PRB is excellent for in-plane forces (0.04%, 0.01°) but worse for transverse ones, which twist the robot.</li>
+<li><b>CC<sub>sub</sub></b> reaches 1.5% and 1.87° for soft backbones; <b>VC</b> is the best balance of accuracy and speed.</li>
+</ul></div></div>
+<p>Three lessons from Rao's discussion (§9) are worth remembering. First, the tendon-path assumption does not have to match the hardware: a lumen model describes a disk robot well when there are enough disks (as 6.4 showed), and vice versa. Second, all errors are relative to a reference model with nominal parameters; calibrating each model's parameters on experiments reduces them (Rucker &amp; Webster 2011, for example, identified a stiffer backbone than the manufacturer's value). Third, solving time depends strongly on the starting guess: during a smooth motion, the previous shape is an excellent guess. All models are available as open-source MATLAB and C++ code (github.com/SvenLilge/tdcr-modeling).</p>
+</div></section>
+
+<!-- 6.7 -->
+<section class="band" id="s67"><div class="wrap prose">
+<span class="num">6.7</span>
+<h2>Case study: two models against experiments (Chikhaoui et al. 2019)</h2>
+<p class="small" style="color:var(--ink2)"><b>Research reading (optional on a first pass).</b></p>
+
+<p><b>The robot.</b> METABot has three segments whose lengths can each change between 20 and 55 mm, because the backbone is made of three nested NiTi tubes (outer diameters 0.5, 0.8 and 1.2 mm) that slide relative to each other. Each segment has ten magnetic spacer disks (7 mm diameter) that repel each other and spread out evenly, and three Dyneema tendons at 120°, pre-tensioned so they can be both pulled and released. The inputs are the tendon displacements and the segment lengths. Shear and extension of the backbone are neglected, $\mathbf v=(0,0,1)$; the authors note their conclusions remain to be checked for soft robots.</p>
+<p><b>Two pipelines.</b></p>
+<div class="cc">
+<div><h4>Beam mechanics (BM)</h4><ol style="margin:0;padding-left:1.2em">
+<li>Untangle the tendon displacements of the segments (Eq. 7).</li>
+<li>Constant-curvature kinematics gives arc parameters per segment, then a fitted correction (sums of sines and cosines).</li>
+<li>Stiffness of the whole cross-section: backbone plus tendons, by the parallel-axis theorem, counting the tendons at half weight because they can only pull (Eqs. 8–11).</li>
+<li>Curvature = arc part + $\mathbf K_{bt}^{-1}\mathbf m$, with the moment of the external loads from cut-and-add (Eqs. 12–14); iterate the load positions.</li>
+</ol></div>
+<div><h4>Cosserat rod (CR)</h4><ol style="margin:0;padding-left:1.2em">
+<li>The Rucker–Webster model with tendon tensions as unknowns: shooting variables $\mathbf u_0$, $\mathbf n_0$ and the nine tensions (Eq. 16).</li>
+<li>Each tendon's arc length is integrated along with the rod (Eqs. 17–18).</li>
+<li>Boundary conditions: tip equilibrium, and every tendon length equal to its commanded value (Eqs. 19–20).</li>
+<li>A smooth tendon law links stretch to tension (Eq. 15; experiment below).</li>
+</ol></div></div>
+<p><b>Tendons only pull.</b> A tendon carries tension when stretched and nothing when slack. Chikhaoui et al. replace that kink by a smooth curve the solver can differentiate (their Eq. 15):</p>
+<div class="eqbox">\[\tau(\varepsilon)=\alpha_\tau\ln\!\Big(1+\exp\Big(\frac{E_{ten}A_{ten}-c_0}{\alpha_\tau}(\varepsilon-\varepsilon_0)\Big)\Big)+c_0\,\varepsilon+\tau_0 ,\]</div>
+<p>which behaves like a spring of stiffness $E_{ten}A_{ten}$ when stretched and has a small slope $c_0$ when slack (added to help convergence); $\alpha_\tau$ sets how sharp the corner is, and $\varepsilon_0,\tau_0$ describe the pre-tension.</p>
+<div class="rig"><h4>A tendon law a solver can handle</h4>
+<div class="look"><b>Start here</b><ol>
+<li>With the defaults, the curve follows the ideal tendon (dashed): flat when slack, a straight line of slope E<sub>ten</sub>A<sub>ten</sub> when stretched, with a rounded corner.</li>
+<li>Raise <b>α<sub>τ</sub></b>: the corner gets rounder. Lower it toward zero: the curve approaches the kink that would stall Newton's method (its slope jumps).</li>
+<li>Raise <b>c₀</b>: the slack branch tilts. A tiny slope means the Jacobian of 5.3 never has a zero entry there.</li>
+</ol><p class="then"><b>Then explore:</b> the stiffness readout shows how much three tendons per segment add to the bending stiffness (Chikhaoui Eq. 9). Why does the first segment, which carries all nine tendons, gain the most?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">Taut tendons act like springs running parallel to the backbone at a distance $r_d$: bending the segment stretches them on one side and relaxes them on the other, which adds bending stiffness, much as fibres away from the neutral axis add to $EI$ (Part 4). The first segment carries all nine tendons (its own three plus the six passing through to segments 2 and 3), the second six and the third three, so the first gains the most.</div></details></div>
+<div class="riggrid">
+<div><div class="fig" id="fTen"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Tension τ (in units of $E_{ten}A_{ten}$) against tendon strain ε (%). Black = Chikhaoui's smooth law; dashed grey = an ideal tendon that only pulls; <span class="sw" style="background:var(--acc)"></span>orange dot = the law at $\varepsilon=\varepsilon_0$, where the pre-tension parameters act.</p></div>
+<div><div id="cTen"></div><div class="readout" id="oTen"></div></div></div>
+</div>
+<p><b>Results</b> (60 measured shapes, laser-scanned; Chikhaoui §IV):</p>
+<ul>
+<li><b>Accuracy:</b> CR was somewhat more accurate: tip (end-effector) RMS error about 5.8% of the robot length vs. 8.3% for BM, and shape (plane) error about 25% vs. 35%. CR was also less sensitive to actuating several segments at once, but more sensitive to external loads than BM.</li>
+<li><b>Speed:</b> BM took 0.2 ms on average, CR about 204 ms: roughly 1000 times slower.</li>
+<li><b>Where errors come from:</b> errors grow from base to tip (uncertainty accumulates along the integration), grow with longer segments (disks farther apart), and grow with the number of actuated segments, pointing to friction and inter-segment coupling as the main unmodelled effects.</li>
+<li><b>Recommendation:</b> CR where accuracy matters and time does not (design, offline look-up tables); BM for real-time feedback control at kHz rates.</li>
+</ul>
+<div class="q"><b>Pause and predict</b>Both studies found modest accuracy differences between models, but very large differences in computation time. What does that suggest about where to invest effort when building a TDCR model?
+<details><summary>Open the answer</summary><div class="a">Beyond a certain point, the equations are not the bottleneck: friction in the tendon guides, uncertain stiffness, coupling between segments and calibration dominate the error. Choose the cheapest model that captures the loads you actually face (CC in free space with enough disks; Cosserat or PRB with external forces), then spend the effort on identifying parameters and modelling friction.</div></details></div>
+</div></section>
+
+<!-- 6.8 -->
+<section class="band" id="s68"><div class="wrap prose">
+<span class="num">6.8</span>
+<h2>Other actuators fit the same picture</h2>
+<p>The cut-the-combination rule of 6.3 works for any actuator built into the body: cut through everything, and the backbone carries the external loads minus what the actuator carries across the cut.</p>
+<div class="scroll"><table><thead><tr><th>actuator</th><th>what it carries across a cut</th><th>effect on the backbone (body frame)</th></tr></thead><tbody>
+<tr><td>tendon at $\mathbf r_k$, tension $T$</td><td>a pull $T\,\mathbf t_k$ at the tendon</td><td>compression $T$ and moment $T\,(\mathbf e_3\times\mathbf r_k)$ (6.3)</td></tr>
+<tr><td>pressure chamber at $\mathbf r_c$, area $A_c$, pressure $P$</td><td>a push $-PA_c\,\mathbf d_3$ by the fluid</td><td>tension $PA_c$ (the arm lengthens, $v_3=1+PA_c/EA$) and moment $PA_c\,(\mathbf r_c\times\mathbf e_3)$: it bends <b>away</b> from the chamber</td></tr>
+<tr><td>pre-curved tube (concentric-tube robot)</td><td>nothing; the actuation is the rest curvature $\mathbf u^*$ (Part 2, 2.5)</td><td>two nested tubes bending in one plane settle at $\kappa=\dfrac{E_1I_1\kappa_1^*+E_2I_2\kappa_2^*}{E_1I_1+E_2I_2}$ (Dupont et al. 2010; Rucker et al. 2010)</td></tr>
+<tr><td>magnetic material in a field $\mathbf B$</td><td>nothing; the field acts on each slice</td><td>distributed moment $\mathbf l=\boldsymbol\mu\times\mathbf B$ per unit length (or a tip moment for a tip magnet), entering $\mathbf m'=-\mathbf p'\times\mathbf n-\mathbf l$</td></tr></tbody></table></div>
+<p>Like the straight tendon, a uniform pressure chamber gives a constant moment and hence an arc, which is why constant curvature also works well for free-space pneumatic segments. Two caveats specific to soft actuators: the chamber walls bulge, which a rigid-section rod cannot represent, and the strains are often large (Part 4, 4.1 and 4.6).</p>
+</div></section>
+
+<section class="band" id="robot"><div class="wrap prose">
+<div class="robotbox"><b>Course robot</b>
+<p>To bend the course robot through 90° with a tendon in a lumen, the moment balance of 6.3 needs $T\,r_d=EI\kappa$:</p>
+<div class="eqbox">\[T=\frac{EI\,(\pi/2)}{L\,r_d}=\frac{2.95\times10^{-3}\times1.571}{0.2\times0.008}=2.89\ \text{N},\]</div>
+<p>and the motor must reel in $r_d\,\theta=8\ \text{mm}\times\pi/2=12.6$ mm of tendon (the opposite tendon pays out the same). With the robot's 10 spacer disks the tendon cuts corners (6.4) and the same tension bends it a little further: the spacer-disk model puts the tip at 92.7° and 4.5 mm (2% of $L$) farther round than the lumen model. That is larger than for Rao's robot with 10 disks (0.4%), because the course robot's subsegments are long compared with $r_d$ (20 mm against 8 mm): the chord sags farther from the bent backbone.</p>
+</div>
+</div></section>
+
+<section class="band" id="ex"><div class="wrap prose">
+<h2>Exercises</h2>
+<div class="exlist"><ol><li>Three tendons at 120°, only tendon 1 pulled with 2 N on the course robot. How far does it bend, and which way?<details><summary>Show the solution</summary><div class="a">$\kappa=Tr_d/EI=2\times0.008/2.95\times10^{-3}=5.43$ m⁻¹ toward tendon 1, a bend of $\kappa L=1.09$ rad, 62°.</div></details></li><li>How much tendon must the motor reel in for a 90° bend of the course robot, and what does the opposite tendon do?<details><summary>Show the solution</summary><div class="a">$r_d\theta=8\times\pi/2=12.6$ mm in; the opposite tendon pays out 12.6 mm. Tendons at 90° to the bending plane do not change length.</div></details></li><li>Why does a pre-curved tube fit the same rod picture as a tendon?<details><summary>Show the solution</summary><div class="a">A pre-curved tube enters through its reference strain $\mathbf u^*\neq\mathbf 0$ in the material law, not as a load: its stress-free shape is bent. A tendon enters as loads (Part 6, 6.3). Both are just different terms in the same Cosserat equations.</div></details></li></ol></div>
+</div></section>
+
+<section class="band" id="sum"><div class="wrap prose">
+<h2>Part 6 in six lines</h2>
+<ol>
+<li>A tendon in a lumen is a fibre: $\ell_{t_k}=\ell-\theta r_d\cos(\sigma_k-\phi)$; three tendons give $(\kappa,\phi,\ell)$ back (Rao Eqs. 15–18, with Eq. 18 corrected).</li>
+<li>A frictionless tendon has constant tension; it pulls at its end and presses wherever it curves.</li>
+<li>Cutting backbone and tendon together: the backbone carries the external loads minus the tendon's pull. A straight tendon adds a constant moment $Tr_d$, hence an arc.</li>
+<li>Spacer disks make the lever arm vary between disks; with more than about 5 disks per segment the difference becomes small (Rao §8; experiment 6.4).</li>
+<li>Tendons of distal segments also bend every proximal segment they pass through ($\theta_M=3r_dT_M\ell/EI$; untangling, Chikhaoui Eq. 7).</li>
+<li>Model choice is a trade-off: CC in free space, PRB or Cosserat with forces; Cosserat was modestly more accurate but about 1000 times slower than beam mechanics on METABot.</li>
+</ol>
+<p><b>Explore further in Python.</b> Every computation of this part is in the companion Jupyter notebook, <a href="rods_python_examples.ipynb" download>rods_python_examples.ipynb</a>, under "Part 6". Open it in Jupyter, VS Code or Google Colab, change the numbers, and take the models beyond what the sliders allow.</p>
+<p><b>Next, Part 7:</b> the simpler rod theories. Which assumptions turn the Cosserat rod into the Kirchhoff rod, the elastica, the Euler–Bernoulli, Timoshenko and Rayleigh beams, and the string, and when each is justified.</p>
+<h3>References for Part 6</h3>
+<ul class="small">
+<li>Rao, P., Peyron, Q., Lilge, S., &amp; Burgner-Kahrs, J. (2021). How to model tendon-driven continuum robots and benchmark modelling performance. <i>Frontiers in Robotics and AI</i> 7, 630245.</li>
+<li>Chikhaoui, M. T., Lilge, S., Kleinschmidt, S., &amp; Burgner-Kahrs, J. (2019). Comparison of modeling approaches for a tendon actuated continuum robot with three extensible segments. <i>IEEE Robotics and Automation Letters</i> 4(2), 989–996.</li>
+<li>Rucker, D. C., &amp; Webster, R. J. (2011). Statics and dynamics of continuum robots with general tendon routing and external loading. <i>IEEE Transactions on Robotics</i> 27(6), 1033–1044.</li>
+<li>Camarillo, D. B., Milne, C. F., Carlson, C. R., Zinn, M. R., &amp; Salisbury, J. K. (2008). Mechanics modeling of tendon-driven continuum manipulators. <i>IEEE Transactions on Robotics</i> 24(6), 1262–1273.</li>
+<li>Webster, R. J., &amp; Jones, B. A. (2010). Design and kinematic modeling of constant curvature continuum robots: a review. <i>International Journal of Robotics Research</i> 29(13), 1661–1683.</li>
+<li>Jones, B. A., &amp; Walker, I. D. (2006). Practical kinematics for real-time implementation of continuum robots. <i>IEEE Transactions on Robotics</i> 22(6), 1087–1099.</li>
+<li>Simaan, N., Taylor, R., &amp; Flint, P. (2004). A dexterous system for laryngeal surgery. <i>Proc. IEEE ICRA</i>, 351–357.</li>
+<li>Su, H.-J. (2009). A pseudorigid-body 3R model for determining large deflection of cantilever beams subject to tip loads. <i>Journal of Mechanisms and Robotics</i> 1(2), 021008.</li>
+<li>Chen, G., Xiong, B., &amp; Huang, X. (2011). Finding the optimal characteristic parameters for 3R pseudo-rigid-body model using an improved particle swarm optimizer. <i>Precision Engineering</i> 35, 505–511.</li>
+<li>Dupont, P. E., Lock, J., Itkowitz, B., &amp; Butler, E. (2010). Design and control of concentric-tube robots. <i>IEEE Transactions on Robotics</i> 26(2), 209–225.</li>
+<li>Rucker, D. C., Jones, B. A., &amp; Webster, R. J. (2010). A geometrically exact model for externally loaded concentric-tube continuum robots. <i>IEEE Transactions on Robotics</i> 26(5), 769–780.</li>
+<li>Yuan et al. (2019), Gao et al. (2017), Gravagne &amp; Walker (2000) and Huang et al. (2019): as cited in Rao et al. (2021).</li>
+</ul>
+<footer><p>© 2026 Suraj Borate and Madhu Vadali. Authors: Suraj Borate, Madhu Vadali, Claude.</p><p>Every interactive figure is computed live in your browser. Each was checked against exact formulas before publishing. The same computations are available in Python in the companion notebook.</p></footer>
+</div></section>
+</main>
+<script>{
+// ===== math core (no DOM) =====
+const M = (() => {
+  const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, k) => a.map(v => v * k);
+  const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), norm = a => Math.sqrt(dot(a, a));
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = a => { const n = norm(a); return n > 1e-300 ? mul(a, 1 / n) : a.slice(); };
+  const I3 = () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const mm = (A, B) => A.map((r, i) => B[0].map((_, j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+  const mv = (A, v) => A.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+  const T = A => A[0].map((_, j) => A.map(r => r[j]));
+  const hat = u => [[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]];
+  const det = A => A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+  const Rx = a => { const c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, -s], [0, s, c]]; };
+  const Ry = a => { const c = Math.cos(a), s = Math.sin(a); return [[c, 0, s], [0, 1, 0], [-s, 0, c]]; };
+  const Rz = a => { const c = Math.cos(a), s = Math.sin(a); return [[c, -s, 0], [s, c, 0], [0, 0, 1]]; };
+  const col = (A, j) => [A[0][j], A[1][j], A[2][j]];
+  // exact step of p' = R e3, R' = R hat(u) for constant u over length h (exponential map of SE(3))
+  function stepSE3(R, p, u, h, v = [0, 0, 1]) {
+    const w = mul(u, h), th = norm(w), W = hat(w), W2 = mm(W, W);
+    let A, B, C;
+    if (th < 1e-8) { A = 1 - th * th / 6; B = 0.5 - th * th / 24; C = 1 / 6 - th * th / 120; }
+    else { A = Math.sin(th) / th; B = (1 - Math.cos(th)) / (th * th); C = (th - Math.sin(th)) / (th * th * th); }
+    const E = I3().map((r, i) => r.map((v, j) => v + A * W[i][j] + B * W2[i][j]));     // Rodrigues: exp(W)
+    const V = I3().map((r, i) => r.map((v, j) => v + B * W[i][j] + C * W2[i][j]));
+    const dp = mv(R, mv(V, mul(v, h)));
+    return [mm(R, E), add(p, dp)];
+  }
+  // integrate a rod from body curvature u(s) (midpoint value per step); returns arrays of s, p, R
+  function rodFromU(uFun, L, N) {
+    let R = I3(), p = [0, 0, 0]; const S = [0], P = [p], RR = [R], h = L / N;
+    for (let i = 0; i < N; i++) { [R, p] = stepSE3(R, p, uFun((i + 0.5) * h), h); S.push((i + 1) * h); P.push(p); RR.push(R); }
+    return { S, P, R: RR };
+  }
+  // integrate a rod from body strains: u(s) angular, v(s) linear (p' = R v, R' = R hat(u)); vFun optional
+  function rodFromUV(uFun, vFun, L, N, R0, p0) {
+    let R = R0 || I3(), p = p0 || [0, 0, 0]; const S = [0], P = [p], RR = [R], h = L / N;
+    for (let i = 0; i < N; i++) { const s = (i + 0.5) * h; [R, p] = stepSE3(R, p, uFun(s), h, vFun ? vFun(s) : [0, 0, 1]); S.push((i + 1) * h); P.push(p); RR.push(R); }
+    return { S, P, R: RR };
+  }
+  // plane curve in the x-z plane from curvature k(s): theta from +z toward +x, x' = sin(theta), z' = cos(theta)
+  function planeFromKappa(kFun, L, N) {
+    let x = 0, z = 0, th = 0; const out = [{ s: 0, x, z, th, k: kFun(0) }], h = L / N;
+    for (let i = 0; i < N; i++) {
+      const s0 = i * h, k0 = kFun(s0), km = kFun(s0 + h / 2), k1 = kFun(s0 + h);
+      const thm = th + h / 2 * (k0 + km) / 2, th1 = th + h * (k0 + 4 * km + k1) / 6;   // Simpson for theta
+      x += h / 6 * (Math.sin(th) + 4 * Math.sin(thm) + Math.sin(th1)); z += h / 6 * (Math.cos(th) + 4 * Math.cos(thm) + Math.cos(th1));
+      th = th1; out.push({ s: s0 + h, x, z, th, k: k1 });
+    }
+    return out;
+  }
+  // curvature and torsion of a sampled 3D curve by central differences
+  function kappaTau(P, h, i) {
+    const d1 = mul(sub(P[i + 1], P[i - 1]), 1 / (2 * h));
+    const d2 = mul(add(sub(P[i + 1], mul(P[i], 2)), P[i - 1]), 1 / (h * h));
+    const d3 = mul(add(sub(sub(P[i + 2], mul(P[i + 1], 2)), P[i - 2]), mul(P[i - 1], 2)), 1 / (2 * h * h * h));
+    const c = cross(d1, d2), nc = norm(c);
+    return { k: nc / Math.pow(norm(d1), 3), t: nc > 1e-12 ? dot(c, d3) / (nc * nc) : 0 };
+  }
+  return { add, sub, mul, dot, norm, cross, unit, I3, mm, mv, T, hat, det, Rx, Ry, Rz, col, stepSE3, rodFromU, rodFromUV, planeFromKappa, kappaTau };
+})();
+if (typeof module !== 'undefined') module.exports = M;
+// ===== UI helpers =====
+const $ = id => document.getElementById(id);
+const DEG = 180 / Math.PI;
+const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
+const C = {};
+function readC() { for (const n of ['ink', 'ink2', 'rule', 'panel', 'panel2', 'bg', 'x', 'y', 'z', 'acc', 'vio', 'curve', 'lookr']) { probe.style.color = `var(--${n})`; C[n] = getComputedStyle(probe).color; } }
+readC();
+const REDRAW = [];
+const redrawAll = () => { readC(); REDRAW.forEach(f => { try { f(); } catch (e) { console.error(e); } }); };
+new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const alpha = (col, a) => col.replace('rgb(', 'rgba(').replace(')', `,${a})`);
+const fmt = (v, d = 3) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d);
+
+function canv(fig) {
+  const cv = fig.querySelector('canvas'), r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
+  const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+  if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d; }
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  return { g, W, H, cv };
+}
+function onResize(fig, draw) { new ResizeObserver(() => draw()).observe(fig); REDRAW.push(draw); }
+
+// 2D world (x right, z up) -> screen, keeping aspect ratio
+function view2d(W, H, b, pad = 28) {
+  const k = Math.min((W - 2 * pad) / (b.x1 - b.x0), (H - 2 * pad) / (b.z1 - b.z0));
+  const ox = W / 2 - k * (b.x0 + b.x1) / 2, oy = H / 2 + k * (b.z0 + b.z1) / 2;
+  return { k, S: (x, z) => [ox + k * x, oy - k * z], inv: (px, py) => [(px - ox) / k, (oy - py) / k] };
+}
+function arrow(g, p0, p1, col, w = 2.5, hs = 9, dash) {
+  const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy); if (L < 1e-6) return;
+  const ux = dx / L, uy = dy / L, h = Math.min(hs, L * 0.45);
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = w; g.setLineDash(dash || []);
+  g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0] - ux * h * 0.7, p1[1] - uy * h * 0.7); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p1[0] - ux * h - uy * h * 0.5, p1[1] - uy * h + ux * h * 0.5); g.lineTo(p1[0] - ux * h + uy * h * 0.5, p1[1] - uy * h - ux * h * 0.5); g.closePath(); g.fill();
+}
+function poly(g, pts, col, w = 2, dash) { if (!pts.length) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]); }
+function dotP(g, p, r, col) { g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], r, 0, 2 * Math.PI); g.fill(); }
+function label(g, txt, p, col, size = 13, align = 'left') { g.fillStyle = col; g.font = `${size}px "IBM Plex Sans", system-ui, sans-serif`; g.textAlign = align; g.fillText(txt, p[0], p[1]); g.textAlign = 'left'; }
+function badge2d(g, W, H) {
+  const o = [16, H - 14];
+  arrow(g, o, [o[0] + 30, o[1]], C.x, 2, 6); arrow(g, o, [o[0], o[1] - 30], C.z, 2, 6);
+  label(g, 'x', [o[0] + 33, o[1] + 4], C.x, 12); label(g, 'z', [o[0] - 4, o[1] - 34], C.z, 12);
+  g.strokeStyle = C.y; g.lineWidth = 1.4; g.beginPath(); g.arc(o[0], o[1], 4.5, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(o[0] - 3, o[1] - 3); g.lineTo(o[0] + 3, o[1] + 3); g.moveTo(o[0] + 3, o[1] - 3); g.lineTo(o[0] - 3, o[1] + 3); g.stroke();
+}
+
+// 3D orthographic view: at yaw = pitch = 0 we look along +y (x right, z up), as in 2D
+class View3D {
+  constructor(fig, draw, yaw = -0.55, pitch = 0.32) {
+    this.yaw = yaw; this.pitch = pitch; this.fig = fig; this.draw = draw;
+    const cv = fig.querySelector('canvas'); let d = null;
+    cv.addEventListener('pointerdown', e => { d = [e.clientX, e.clientY, this.yaw, this.pitch]; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!d) return; this.yaw = d[2] - (e.clientX - d[0]) * 0.01; this.pitch = Math.max(-1.45, Math.min(1.45, d[3] + (e.clientY - d[1]) * 0.01)); draw(); });
+    cv.addEventListener('pointerup', () => d = null); cv.addEventListener('pointercancel', () => d = null);
+    onResize(fig, draw);
+  }
+  rot(p) { const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    const x1 = p[0] * cy + p[1] * sy, y1 = -p[0] * sy + p[1] * cy; return [x1, y1 * sp + p[2] * cp, y1 * cp - p[2] * sp]; }
+  frame(W, H, center, radius) { this.W = W; this.H = H; this.c = center; this.k = Math.min(W, H) * 0.42 / radius; }
+  P(p) { const q = this.rot(M.sub(p, this.c)); return [this.W / 2 + this.k * q[0], this.H / 2 - this.k * q[1], q[2]]; }
+  badge(g) {
+    const o = [34, this.H - 34];
+    [[1, 0, 0, C.x, 'x'], [0, 1, 0, C.y, 'y'], [0, 0, 1, C.z, 'z']].forEach(([a, b, c, col, n]) => {
+      const q = this.rot([a, b, c]); const e = [o[0] + 24 * q[0], o[1] - 24 * q[1]]; arrow(g, o, e, col, 2, 6); label(g, n, [e[0] + 3, e[1] - 2], col, 12);
+    });
+  }
+}
+function bounds(P) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; P.forEach(p => p.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }));
+  const c = lo.map((v, i) => (v + hi[i]) / 2); const r = Math.max(0.05, ...hi.map((v, i) => (v - lo[i]) / 2)); return { c, r: r * 1.15 }; }
+
+// a simple line chart on a canvas; series: [{x:[],y:[],col,w}], cursor x, labels
+function chart(fig, o) {
+  const { g, W, H } = canv(fig); const m = { l: 52, r: 12, t: 12, b: 30 };
+  const xs = o.series.flatMap(s => s.x), ys = o.series.flatMap(s => s.y).filter(isFinite);
+  let x0 = o.x0 ?? Math.min(...xs), x1 = o.x1 ?? Math.max(...xs), y0 = o.y0 ?? Math.min(0, ...ys), y1 = o.y1 ?? Math.max(...ys);
+  if (o.logy) { y0 = Math.log10(Math.max(o.y0 ?? Math.min(...ys), 1e-300)); y1 = Math.log10(Math.max(...ys)); y0 = Math.floor(y0); y1 = Math.ceil(y1); }
+  if (y1 - y0 < 1e-9) { y1 += 1; y0 -= 1; }
+  const tx = o.logx ? Math.log10 : (v => v); const X0 = tx(x0), X1 = tx(x1);
+  const X = v => m.l + (tx(v) - X0) / (X1 - X0) * (W - m.l - m.r), Y = v => H - m.b - ((o.logy ? Math.log10(Math.max(v, 1e-300)) : v) - y0) / (y1 - y0) * (H - m.t - m.b);
+  g.font = '11.5px "IBM Plex Sans", sans-serif'; g.fillStyle = C.ink2; g.strokeStyle = C.rule; g.lineWidth = 1;
+  const ticks = o.logy ? Array.from({ length: y1 - y0 + 1 }, (_, i) => 10 ** (y0 + i)) : niceTicks(y0, y1, 4);
+  ticks.forEach(v => { const yy = Y(v); g.beginPath(); g.moveTo(m.l, yy); g.lineTo(W - m.r, yy); g.stroke(); g.textAlign = 'right'; g.fillText(o.logy ? '1e' + Math.round(Math.log10(v)) : +v.toFixed(3), m.l - 5, yy + 4); });
+  (o.xticks || niceTicks(x0, x1, 5)).forEach(v => { g.textAlign = 'center'; g.fillText(+v.toFixed(3), X(v), H - m.b + 15); });
+  g.textAlign = 'center'; g.fillText(o.xlabel || '', (m.l + W - m.r) / 2, H - 2);
+  g.save(); g.translate(12, (m.t + H - m.b) / 2); g.rotate(-Math.PI / 2); g.fillText(o.ylabel || '', 0, 0); g.restore(); g.textAlign = 'left';
+  if (!o.logy && y0 < 0 && y1 > 0) { g.strokeStyle = C.ink2; g.beginPath(); g.moveTo(m.l, Y(0)); g.lineTo(W - m.r, Y(0)); g.stroke(); }
+  for (const s of o.series) { if (!s.noline) poly(g, s.x.map((x, i) => [X(x), Y(s.y[i])]).filter(p => isFinite(p[1])), s.col, s.w || 2, s.dash); if (s.marks) s.x.forEach((x, i) => dotP(g, [X(x), Y(s.y[i])], 3.5, s.col)); }
+  if (o.cursor != null) { g.strokeStyle = C.x; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(o.cursor), m.t); g.lineTo(X(o.cursor), H - m.b); g.stroke(); g.setLineDash([]); if (o.cursorY != null) dotP(g, [X(o.cursor), Y(o.cursorY)], 5, C.x); }
+}
+function niceTicks(a, b, n) { const r = (b - a) / n, p = 10 ** Math.floor(Math.log10(r || 1)), f = r / p, st = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9 * st; v += st) out.push(+v.toFixed(10)); return out; }
+
+function slider(host, o) {
+  const row = document.createElement('div'); row.className = 'ctl';
+  row.innerHTML = `<label for="${o.id}">${o.label}</label><input type="range" id="${o.id}" min="${o.min}" max="${o.max}" step="${o.step}" value="${o.value}"><output for="${o.id}"></output>`;
+  host.appendChild(row);
+  const inp = row.querySelector('input'), out = row.querySelector('output');
+  const show = () => out.textContent = o.fmt ? o.fmt(+inp.value) : inp.value;
+  inp.addEventListener('input', () => { show(); o.on && o.on(+inp.value); }); show();
+  return { get v() { return +inp.value; }, set(x) { inp.value = x; show(); }, row, inp };
+}
+// play / pause animation helper: f(progress 0..1) is called each frame
+function player(btn, dur, f, done) {
+  let raf = 0, t0 = 0, running = false, prog = 0;
+  const stop = () => { running = false; cancelAnimationFrame(raf); btn.textContent = '▶ ' + (btn.dataset.lab || 'Play'); };
+  btn.dataset.lab = btn.textContent.replace('▶ ', '');
+  const tick = now => { prog = Math.max(0, Math.min(1, (now - t0) / dur)); f(prog); if (prog < 1 && running) raf = requestAnimationFrame(tick); else { stop(); done && done(); } };
+  btn.addEventListener('click', () => {
+    if (running) { stop(); return; }
+    running = true; btn.textContent = '❚❚ Pause'; t0 = performance.now() - (prog >= 1 ? 0 : prog * dur); if (prog >= 1) prog = 0; raf = requestAnimationFrame(tick);
+  });
+  return { stop, reset() { stop(); prog = 0; } };
+}
+
+// ===== in-browser Python (Pyodide), loaded on first Run =====
+const PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/';
+let pyReady = null;
+function getPy(status) {
+  if (!pyReady) pyReady = (async () => {
+    status('downloading Python (first run only, about 20 MB)…');
+    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = PYODIDE_URL + 'pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not load Pyodide')); document.head.appendChild(s); });
+    const py = await loadPyodide({ indexURL: PYODIDE_URL });
+    status('loading numpy and matplotlib…');
+    await py.loadPackage(['numpy', 'matplotlib'], { messageCallback: () => {} });
+    await py.runPythonAsync(`
+import io, base64, warnings
+warnings.filterwarnings('ignore')
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+plt.show = lambda *a, **k: None
+def _grab_figures():
+    out = []
+    for n in plt.get_fignums():
+        b = io.BytesIO(); plt.figure(n).savefig(b, format='png', dpi=90, bbox_inches='tight')
+        out.append(base64.b64encode(b.getvalue()).decode())
+    plt.close('all')
+    return out
+`);
+    return py;
+  })();
+  return pyReady;
+}
+document.querySelectorAll('button[data-run]').forEach(btn => {
+  const box = btn.closest('details'), ta = $(btn.dataset.run), out = box.querySelector('.pyout'), img = box.querySelector('.pyimg'), st = box.querySelector('.pystat');
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; out.textContent = ''; img.innerHTML = '';
+    const status = s => st.textContent = s;
+    try {
+      const py = await getPy(status); status('running…');
+      const lines = []; py.setStdout({ batched: s => lines.push(s) }); py.setStderr({ batched: s => lines.push(s) });
+      try { await py.loadPackagesFromImports(ta.value, { messageCallback: () => {} }); await py.runPythonAsync(ta.value); }
+      catch (e) { lines.push(String(e.message || e).split('\n').slice(-6).join('\n')); }
+      out.textContent = lines.join('\n') || '(no printed output)';
+      const figs = py.runPython('_grab_figures()').toJs();
+      figs.forEach(b64 => { const im = document.createElement('img'); im.alt = 'figure produced by the Python code'; im.src = 'data:image/png;base64,' + b64; img.appendChild(im); });
+      status('done');
+    } catch (e) { status(''); out.textContent = 'Python could not start: ' + e.message + '\nYou can still copy this code into Jupyter or Colab.'; pyReady = null; }
+    btn.disabled = false;
+  });
+});
+// ===== accessibility: give every figure a text alternative (rig title + its key) and announce readouts =====
+document.querySelectorAll('.rig').forEach(rig => {
+  const title = (rig.querySelector('h4') || {}).textContent || 'Interactive figure';
+  const key = ((rig.querySelector('.key') || {}).textContent || '').replace(/\s+/g, ' ').trim();
+  rig.querySelectorAll('.fig canvas').forEach((cv, i, all) => {
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('aria-label', `${title}${all.length > 1 ? ` (panel ${i + 1} of ${all.length})` : ''}. ${key} The numbers shown are also given in the text readout next to the figure.`);
+  });
+  rig.querySelectorAll('.readout').forEach(r => { r.setAttribute('aria-live', 'polite'); r.setAttribute('role', 'status'); });
+});
+// ===== shared constants (Rao et al. 2021, Table 3) =====
+const ELL = 0.05, RD = 0.008, EIb = 4.2e-3;
+const cr2 = (a, b) => a[1] * b[0] - a[0] * b[1];   // y-component of (a_x,0,a_z) x (b_x,0,b_z)
+// planar RK4 integrator for theta, x, z, m with a user moment term
+function planar(m0, N, L, extra, F, onStep) {
+  const h = L / N; let y = [0, 0, 0, m0]; const out = [y];
+  for (let i = 0; i < N; i++) {
+    const f = y => { const mb = y[3] + extra(i, y); return [mb / EIb, Math.sin(y[0]), Math.cos(y[0]), -(Math.cos(y[0]) * F[0] - Math.sin(y[0]) * F[1])]; };
+    const k1 = f(y), k2 = f(y.map((a, j) => a + h / 2 * k1[j])), k3 = f(y.map((a, j) => a + h / 2 * k2[j])), k4 = f(y.map((a, j) => a + h * k3[j]));
+    y = y.map((a, j) => a + h / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j])); out.push(y);
+    if (onStep) onStep(i, y);
+  }
+  return out;
+}
+function shoot1(resid, x0 = 0) {   // 1D Newton with line search
+  let x = x0, r = resid(x);
+  for (let k = 0; k < 40 && Math.abs(r) > 1e-13; k++) { const d = 1e-9, sl = (resid(x + d) - r) / d; let a = 1, xn, rn; for (let q = 0; q < 12; q++) { xn = x - a * r / sl; rn = resid(xn); if (Math.abs(rn) < Math.abs(r)) break; a /= 2; } x = xn; r = rn; }
+  return x;
+}
+function linsolve(A, b) {
+  const n = b.length, a = A.map((r, i) => r.concat([b[i]]));
+  for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(a[r][c]) > Math.abs(a[p][c])) p = r; [a[c], a[p]] = [a[p], a[c]]; for (let r = c + 1; r < n; r++) { const f = a[r][c] / a[c][c]; for (let k = c; k <= n; k++) a[r][k] -= f * a[c][k]; } }
+  const x = new Array(n); for (let r = n - 1; r >= 0; r--) { let s = a[r][n]; for (let k = r + 1; k < n; k++) s -= a[r][k] * x[k]; x[r] = s / a[r][r]; } return x;
+}
+
+// ===== 6.2 tendon lengths: lumen vs disks =====
+(() => {
+  const fig = $('fGeo'), host = $('cGeo'); const o = {}; let view;
+  const up = () => draw();
+  o.k = slider(host, { id: 'gk', label: 'curvature κ (1/m)', min: 0, max: 40, step: 0.5, value: 10, fmt: v => fmt(v, 1), on: up });
+  o.ph = slider(host, { id: 'gph', label: 'bending plane φ', min: -180, max: 180, step: 1, value: 0, fmt: v => v + '°', on: up });
+  o.n = slider(host, { id: 'gn', label: 'disks n', min: 1, max: 20, step: 1, value: 4, fmt: v => v, on: up });
+  const SIG = [0, 2 * Math.PI / 3, 4 * Math.PI / 3], COL = () => [C.acc, C.vio, C.ink];
+  function pose(s) {
+    const k = o.k.v, ph = o.ph.v / DEG, R = M.mm(M.mm(M.Rz(ph), M.Ry(k * s)), M.Rz(-ph));
+    const p = k < 1e-9 ? [0, 0, s] : [Math.cos(ph) * (1 - Math.cos(k * s)) / k, Math.sin(ph) * (1 - Math.cos(k * s)) / k, Math.sin(k * s) / k];
+    return { R, p };
+  }
+  function draw() {
+    const k = o.k.v, ph = o.ph.v / DEG, n = o.n.v, th = k * ELL;
+    const { g, W, H } = canv(fig);
+    const P = Array.from({ length: 101 }, (_, i) => pose(ELL * i / 100).p);
+    const bb = bounds(P.concat([[0, 0, 0], [RD, RD, 0], [-RD, -RD, 0]])); view.frame(W, H, bb.c, Math.max(bb.r, 0.035));
+    // disks
+    for (let j = 0; j <= n; j++) { const { R, p } = pose(ELL * j / n); poly(g, Array.from({ length: 33 }, (_, q) => { const a = 2 * Math.PI * q / 32; return view.P(M.add(p, M.mv(R, [1.3 * RD * Math.cos(a), 1.3 * RD * Math.sin(a), 0]))); }), alpha(C.ink2, j ? 0.7 : 0.9), j ? 1.4 : 2.2); }
+    poly(g, P.map(q => view.P(q)), C.ink, 3);
+    const lFC = [], lPC = [];
+    SIG.forEach((sg, kk) => {
+      const r = [RD * Math.cos(sg), RD * Math.sin(sg), 0];
+      const fc = Array.from({ length: 101 }, (_, i) => { const { R, p } = pose(ELL * i / 100); return M.add(p, M.mv(R, r)); });
+      poly(g, fc.map(q => view.P(q)), COL()[kk], 1.4, [2, 3]);
+      const pts = Array.from({ length: n + 1 }, (_, j) => { const { R, p } = pose(ELL * j / n); return M.add(p, M.mv(R, r)); });
+      poly(g, pts.map(q => view.P(q)), COL()[kk], 2.4);
+      let L = 0; for (let j = 0; j < n; j++) L += M.norm(M.sub(pts[j + 1], pts[j])); lPC.push(L);
+      lFC.push(ELL - th * RD * Math.cos(sg - ph));
+    });
+    const b0 = view.P([0, 0, 0]); g.fillStyle = C.ink2; g.fillRect(b0[0] - 14, b0[1] - 3, 28, 6);
+    view.badge(g);
+    const ik = lt => { const [a, b, c] = lt, S = a + b + c; return { l: S / 3, ph: Math.atan2(Math.sqrt(3) * (c - b), b + c - 2 * a), k: 2 * Math.sqrt(Math.max(0, a * a + b * b + c * c - a * b - a * c - b * c)) / (RD * S) }; };
+    const A = ik(lFC), B = ik(lPC), mm = v => fmt(1000 * v, 3);
+    $('oGeo').innerHTML = `bend θ = κℓ = ${fmt(th * DEG, 1)}°<br>tendon lengths (mm), lumen | disks:<br>` +
+      [0, 1, 2].map(i => `  ${i + 1}: ${mm(lFC[i])} (Δ ${(lFC[i] - ELL >= 0 ? '+' : '') + mm(lFC[i] - ELL)}) | ${mm(lPC[i])}`).join('<br>') +
+      `<br>sum of lumen changes = ${mm(lFC.reduce((a, b) => a + b, 0) - 3 * ELL)} mm<br>Eqs. 16–18 on lumen lengths: κ = ${fmt(A.k, 3)}, φ = ${fmt(A.k > 1e-9 ? A.ph * DEG : 0, 1)}°, ℓ = ${mm(A.l)} mm <span class="ok">✓</span>` +
+      `<br>same formulas on disk lengths: κ = ${fmt(B.k, 3)}, ℓ = ${mm(B.l)} mm<br>  so the bend θ would be ${fmt(B.k * B.l * DEG, 2)}° instead of ${fmt(th * DEG, 2)}° (${fmt(100 * (B.l / ELL - 1), 2)}%)`;
+  }
+  view = new View3D(fig, draw, -0.6, 0.3);
+})();
+
+// ===== 6.3 tendon loads on the backbone =====
+(() => {
+  const fig = $('fLoad'), host = $('cLoad'); const o = {};
+  const up = () => draw();
+  o.T = slider(host, { id: 'lT', label: 'tension T (N)', min: 0, max: 20, step: 0.1, value: 8, fmt: v => fmt(v, 1), on: up });
+  o.s = slider(host, { id: 'ls', label: 'cut s (mm)', min: 0, max: 50, step: 0.5, value: 20, fmt: v => fmt(v, 1), on: up });
+  function draw() {
+    const T = o.T.v, k = Math.max(1e-9, T * RD / EIb), N = 2000, h = ELL / N;
+    const S = Array.from({ length: N + 1 }, (_, i) => i * h), th = S.map(s => k * s);
+    const p = th.map(t => [(1 - Math.cos(t)) / k, Math.sin(t) / k]), d1 = th.map(t => [Math.cos(t), -Math.sin(t)]), d3 = th.map(t => [Math.sin(t), Math.cos(t)]);
+    const pk = p.map((q, i) => [q[0] + RD * d1[i][0], q[1] + RD * d1[i][1]]);
+    const tk = pk.map((_, i) => { const a = pk[Math.max(0, i - 1)], b = pk[Math.min(N, i + 1)], d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(...d); return [d[0] / L, d[1] / L]; });
+    const f = tk.map((_, i) => { const a = tk[Math.max(0, i - 1)], b = tk[Math.min(N, i + 1)], dd = (Math.min(N, i + 1) - Math.max(0, i - 1)) * h; return [T * (b[0] - a[0]) / dd, T * (b[1] - a[1]) / dd]; });
+    const i0 = Math.min(N - 1, Math.round(o.s.v / 1000 / h)), Ft = [-T * tk[N][0], -T * tk[N][1]];
+    let Fx = Ft[0], Fz = Ft[1], Mo = cr2([pk[N][0] - p[i0][0], pk[N][1] - p[i0][1]], Ft);
+    for (let i = i0; i < N; i++) { const w = h * (i === i0 ? 0.5 : 1); Fx += f[i][0] * w; Fz += f[i][1] * w; Mo += cr2([pk[i][0] - p[i0][0], pk[i][1] - p[i0][1]], f[i]) * w; }
+    Fx += 0.5 * h * f[N][0]; Fz += 0.5 * h * f[N][1]; Mo += 0.5 * h * cr2([pk[N][0] - p[i0][0], pk[N][1] - p[i0][1]], f[N]);
+    const all = p.concat(pk, [[-0.012, 0], [0.012, 0]]); const xs = all.map(q => q[0]), zs = all.map(q => q[1]);
+    const { g, W, H } = canv(fig); const V = view2d(W, H, { x0: Math.min(...xs) - 0.012, x1: Math.max(...xs) + 0.012, z0: Math.min(...zs) - 0.01, z1: Math.max(...zs) + 0.014 });
+    poly(g, p.map(q => V.S(...q)), C.ink, 5); poly(g, pk.map(q => V.S(...q)), C.acc, 2);
+    const fm = Math.max(1e-9, ...f.map(q => Math.hypot(...q)));
+    if (T > 0) for (let i = 100; i < N; i += 150) { const a = V.S(...p[i]), L = 0.006 * V.k * Math.hypot(...f[i]) / fm; const u = [f[i][0] / Math.hypot(...f[i]), f[i][1] / Math.hypot(...f[i])]; arrow(g, a, [a[0] + u[0] * L, a[1] - u[1] * L], C.acc, 1.8, 6); }
+    if (T > 0) { const a = V.S(...pk[N]), u = [Ft[0] / T, Ft[1] / T]; arrow(g, a, [a[0] + u[0] * 0.012 * V.k, a[1] - u[1] * 0.012 * V.k], C.acc, 3); }
+    const c0 = [p[i0][0] - 0.004 * d1[i0][0], p[i0][1] - 0.004 * d1[i0][1]], c1 = [p[i0][0] + 0.012 * d1[i0][0], p[i0][1] + 0.012 * d1[i0][1]];
+    poly(g, [V.S(...c0), V.S(...c1)], C.x, 2, [5, 4]);
+    const b0 = V.S(-0.012, 0), b1 = V.S(0.012, 0); g.fillStyle = C.ink2; g.fillRect(b0[0], b0[1], b1[0] - b0[0], 5);
+    badge2d(g, W, H);
+    const d = d3[i0];
+    $('oLoad').innerHTML = `curvature κ = T r<sub>d</sub>/EI = ${fmt(T * RD / EIb, 2)} 1/m, bend ${fmt(T * RD / EIb * ELL * DEG, 1)}°<br>tendon loads beyond the cut, added up numerically:<br>  force (${fmt(Fx, 3)}, ${fmt(Fz, 3)}) N<br>  −T d₃(s) = (${fmt(-T * d[0], 3)}, ${fmt(-T * d[1], 3)}) N <span class="ok">✓</span><br>  moment about the cut ${fmt(Mo, 4)} N·m<br>  T r<sub>d</sub> = ${fmt(T * RD, 4)} N·m <span class="ok">✓</span>`;
+  }
+  onResize(fig, draw);
+})();
+
+// ===== 6.4 spacer disks vs lumen =====
+(() => {
+  const fig = $('fDisk'), figP = $('fDiskPlot'), host = $('cDisk'); const o = {}; let pend = false, curve = null;
+  const req = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; draw(); }); };
+  const reqAll = () => { curve = null; req(); };
+  o.T = slider(host, { id: 'dT', label: 'tension T (N)', min: 0, max: 20, step: 0.1, value: 16.5, fmt: v => fmt(v, 1), on: reqAll });
+  o.fx = slider(host, { id: 'dfx', label: 'tip force F<sub>x</sub> (N)', min: -1, max: 1, step: 0.05, value: 0, fmt: v => fmt(v, 2), on: reqAll });
+  o.fz = slider(host, { id: 'dfz', label: 'tip force F<sub>z</sub> (N)', min: -1, max: 1, step: 0.05, value: 0, fmt: v => fmt(v, 2), on: reqAll });
+  const NS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20];
+  o.n = slider(host, { id: 'dn', label: 'disks n', min: 0, max: NS.length - 1, step: 1, value: 0, fmt: v => NS[v], on: req });
+  const NI = 240;
+  function lumen(T, F) {
+    const run = m0 => planar(m0, NI, ELL, () => RD * T, F);
+    const m0 = shoot1(m0 => run(m0)[NI][3]);
+    return run(m0);
+  }
+  function disks(T, F, n, Yf) {
+    const sub = NI / n, h = ELL / NI;
+    const run = (x, keep) => {
+      let Q = [RD, 0]; const res = [], holes = [Q], al = x.slice(1);
+      const out = planar(x[0], NI, ELL, (i, y) => { const j = Math.floor(i / sub), e = [Math.cos(al[j]), Math.sin(al[j])]; return -cr2([Q[0] - y[1], Q[1] - y[2]], [T * e[0], T * e[1]]); }, F,
+        (i, y) => { if ((i + 1) % sub === 0) { const j = (i + 1) / sub - 1, e = [Math.cos(al[j]), Math.sin(al[j])], Qn = [y[1] + RD * Math.cos(y[0]), y[2] - RD * Math.sin(y[0])], d = [Qn[0] - Q[0], Qn[1] - Q[1]]; res.push(Math.atan2(e[0] * d[1] - e[1] * d[0], e[0] * d[0] + e[1] * d[1])); Q = Qn; holes.push(Q); } });
+      const r = [out[NI][3]].concat(res); return keep ? { r, out, holes } : r;
+    };
+    const Qs = [[RD, 0]]; for (let j = 1; j <= n; j++) { const y = Yf[j * sub]; Qs.push([y[1] + RD * Math.cos(y[0]), y[2] - RD * Math.sin(y[0])]); }
+    let x = [Yf[0][3]].concat(Qs.slice(1).map((q, j) => Math.atan2(q[1] - Qs[j][1], q[0] - Qs[j][0]))), r = run(x), it = 0;
+    const nr = v => Math.hypot(...v);
+    for (; it < 40 && nr(r) > 1e-11; it++) {
+      const J = r.map(() => []);
+      for (let c = 0; c <= n; c++) { const xp = x.slice(); xp[c] += 1e-8; const rp = run(xp); for (let q = 0; q <= n; q++) J[q][c] = (rp[q] - r[q]) / 1e-8; }
+      const dx = linsolve(J, r.map(v => -v)); let a = 1, xn, rn;
+      for (let q = 0; q < 12; q++) { xn = x.map((v, i) => v + a * dx[i]); rn = run(xn); if (nr(rn) < nr(r)) break; a /= 2; }
+      x = xn; r = rn;
+    }
+    return Object.assign(run(x, true), { it });
+  }
+  function draw() {
+    const T = o.T.v, F = [o.fx.v, o.fz.v], n = NS[o.n.v];
+    const Yf = lumen(T, F), D = disks(T, F, n, Yf), Yd = D.out;
+    const err = (a, b) => 100 * Math.hypot(a[NI][1] - b[NI][1], a[NI][2] - b[NI][2]) / ELL;
+    if (!curve) curve = NS.map(m => err(Yf, disks(T, F, m, Yf).out));
+    const pts = Yd.map(y => [y[1], y[2]]).concat(Yf.map(y => [y[1], y[2]]), [[-0.012, 0], [0.012, 0]]); const xs = pts.map(q => q[0]), zs = pts.map(q => q[1]);
+    const { g, W, H } = canv(fig); const V = view2d(W, H, { x0: Math.min(...xs) - 0.014, x1: Math.max(...xs) + 0.014, z0: Math.min(...zs) - 0.01, z1: Math.max(...zs) + 0.014 });
+    poly(g, Yf.map(y => V.S(y[1], y[2])), C.ink2, 2, [6, 5]);
+    poly(g, Yd.map(y => V.S(y[1], y[2])), C.ink, 3.5);
+    for (let j = 0; j <= n; j++) { const y = Yd[j * NI / n], c = [Math.cos(y[0]), -Math.sin(y[0])]; poly(g, [V.S(y[1] - 1.3 * RD * c[0], y[2] - 1.3 * RD * c[1]), V.S(y[1] + 1.3 * RD * c[0], y[2] + 1.3 * RD * c[1])], C.ink2, 3); }
+    poly(g, D.holes.map(q => V.S(...q)), C.acc, 2.2);
+    const t = V.S(Yd[NI][1], Yd[NI][2]); if (Math.hypot(...F) > 1e-9) arrow(g, t, [t[0] + 0.02 * F[0] * V.k, t[1] - 0.02 * F[1] * V.k], C.ink, 2.5);
+    const b0 = V.S(-0.012, 0), b1 = V.S(0.012, 0); g.fillStyle = C.ink2; g.fillRect(b0[0], b0[1], b1[0] - b0[0], 5);
+    badge2d(g, W, H);
+    chart(figP, { series: [{ x: NS, y: curve.map(v => Math.max(v, 1e-4)), col: C.ink, w: 2, marks: true }], logx: true, logy: true, cursor: n, cursorY: Math.max(curve[o.n.v], 1e-4), xlabel: 'disks n (log scale)', ylabel: 'tip difference, % of ℓ' });
+    $('oDisk').innerHTML = `lumen: bend ${fmt(Yf[NI][0] * DEG, 2)}°, tip (${fmt(1000 * Yf[NI][1], 2)}, ${fmt(1000 * Yf[NI][2], 2)}) mm<br>${n} disk${n > 1 ? 's' : ''}: bend ${fmt(Yd[NI][0] * DEG, 2)}°, tip (${fmt(1000 * Yd[NI][1], 2)}, ${fmt(1000 * Yd[NI][2], 2)}) mm<br>tip difference = ${fmt(err(Yf, Yd), 3)}% of ℓ<br>solver: ${D.it} Newton steps, residual ${Math.hypot(...D.r).toExponential(1)}`;
+  }
+  onResize(fig, draw); onResize(figP, draw);
+})();
+
+// ===== 6.5 two segments =====
+(() => {
+  const fig = $('fSeg'), host = $('cSeg'); const o = {};
+  const up = () => draw();
+  ['T1', 'T2', 'T3', 'T4'].forEach((id, i) => o[id] = slider(host, { id: 's' + id, label: `T<sub>${i + 1}</sub> (N)`, min: 0, max: 10, step: 0.1, value: id === 'T3' ? 5 : 0, fmt: v => fmt(v, 1), on: up }));
+  o.fx = slider(host, { id: 'sfx', label: 'tip force F<sub>x</sub> (N)', min: -0.5, max: 0.5, step: 0.01, value: 0, fmt: v => fmt(v, 2), on: up });
+  const N = 240, L2 = 2 * ELL;
+  function solve(mom) {
+    const F = [o.fx.v, 0], run = m0 => planar(m0, N, L2, i => mom(i < N / 2), F);
+    return run(shoot1(m0 => run(m0)[N][3]));
+  }
+  function draw() {
+    const T = [o.T1.v, o.T2.v, o.T3.v, o.T4.v];
+    const Y = solve(prox => RD * (prox ? T[0] - T[1] + T[2] - T[3] : T[2] - T[3]));
+    const Yn = solve(prox => RD * (prox ? T[0] - T[1] : T[2] - T[3]));
+    const pts = Y.map(y => [y[1], y[2]]).concat(Yn.map(y => [y[1], y[2]]), [[-0.015, 0], [0.015, 0]]); const xs = pts.map(q => q[0]), zs = pts.map(q => q[1]);
+    const { g, W, H } = canv(fig); const V = view2d(W, H, { x0: Math.min(...xs) - 0.015, x1: Math.max(...xs) + 0.015, z0: Math.min(...zs) - 0.01, z1: Math.max(...zs) + 0.015 });
+    const side = (sgn, sc, upto) => Y.slice(0, upto + 1).map(y => V.S(y[1] + sgn * sc * RD * Math.cos(y[0]), y[2] - sgn * sc * RD * Math.sin(y[0])));
+    poly(g, Yn.map(y => V.S(y[1], y[2])), C.ink2, 2, [6, 5]);
+    if (T[0] > 0) poly(g, side(1, 0.75, N / 2), C.acc, 1.6); if (T[2] > 0) poly(g, side(1, 1, N), C.acc, 2.2);
+    if (T[1] > 0) poly(g, side(-1, 0.75, N / 2), C.vio, 1.6); if (T[3] > 0) poly(g, side(-1, 1, N), C.vio, 2.2);
+    poly(g, Y.map(y => V.S(y[1], y[2])), C.ink, 4);
+    const ym = Y[N / 2], c = [Math.cos(ym[0]), -Math.sin(ym[0])]; poly(g, [V.S(ym[1] - 1.4 * RD * c[0], ym[2] - 1.4 * RD * c[1]), V.S(ym[1] + 1.4 * RD * c[0], ym[2] + 1.4 * RD * c[1])], C.ink2, 3);
+    const t = V.S(Y[N][1], Y[N][2]); if (Math.abs(o.fx.v) > 1e-9) arrow(g, t, [t[0] + 0.04 * o.fx.v * V.k, t[1]], C.ink, 2.5);
+    const b0 = V.S(-0.015, 0), b1 = V.S(0.015, 0); g.fillStyle = C.ink2; g.fillRect(b0[0], b0[1], b1[0] - b0[0], 5);
+    badge2d(g, W, H);
+    const th1 = Y[N / 2][0], th2 = Y[N][0] - Y[N / 2][0], mm = v => (v >= 0 ? '+' : '') + fmt(1000 * v, 2);
+    const d1 = -RD * th1, d2 = RD * th1, d3 = -RD * (th1 + th2), d4 = RD * (th1 + th2);
+    $('oSeg').innerHTML = `segment bends: θ₁ = ${fmt(th1 * DEG, 1)}°, θ₂ = ${fmt(th2 * DEG, 1)}°, tip ${fmt(Y[N][0] * DEG, 1)}°<br>naive (no pass-through): tip ${fmt(Yn[N][0] * DEG, 1)}°<br>backbone compression: ${fmt(T[0] + T[1] + T[2] + T[3], 1)} N in segment 1, ${fmt(T[2] + T[3], 1)} N in segment 2<br>tendon displacements (mm): 1 ${mm(d1)}, 2 ${mm(d2)}, 3 ${mm(d3)}, 4 ${mm(d4)}<br>untangled (Chikhaoui Eq. 7): 3 − 1 → ${mm(d3 - d1)}, 4 − 2 → ${mm(d4 - d2)}`;
+  }
+  onResize(fig, draw);
+})();
+
+// ===== 6.7 Chikhaoui tendon law =====
+(() => {
+  const fig = $('fTen'), host = $('cTen'); const o = {};
+  const up = () => draw();
+  o.a = slider(host, { id: 'ta', label: 'α<sub>τ</sub> (corner)', min: 0.0002, max: 0.01, step: 0.0002, value: 0.002, fmt: v => fmt(v, 4), on: up });
+  o.c0 = slider(host, { id: 'tc', label: 'c₀ (slack slope)', min: 0, max: 0.2, step: 0.005, value: 0.02, fmt: v => fmt(v, 3), on: up });
+  o.e0 = slider(host, { id: 'te', label: 'ε₀ (%)', min: -0.5, max: 0.5, step: 0.01, value: 0, fmt: v => fmt(v, 2), on: up });
+  o.t0 = slider(host, { id: 'tt', label: 'τ₀ (× EA)', min: 0, max: 0.005, step: 0.0001, value: 0, fmt: v => fmt(v, 4), on: up });
+  o.EA = slider(host, { id: 'tEA', label: 'E<sub>ten</sub>A<sub>ten</sub> (N)', min: 10, max: 200, step: 5, value: 50, fmt: v => v, on: up });
+  o.d = slider(host, { id: 'td', label: 'tendon distance d (mm)', min: 1, max: 5, step: 0.1, value: 3, fmt: v => fmt(v, 1), on: up });
+  const sp = x => x > 30 ? x : Math.log1p(Math.exp(x));
+  function draw() {
+    const a = o.a.v, c0 = o.c0.v, e0 = o.e0.v / 100, t0 = o.t0.v;
+    const tau = e => a * sp((1 - c0) / a * (e - e0)) + c0 * e + t0;
+    const X = Array.from({ length: 201 }, (_, i) => -0.01 + 0.0001 * i);
+    chart(fig, { series: [{ x: X.map(e => 100 * e), y: X.map(e => Math.max(e, 0)), col: C.ink2, w: 2, dash: [6, 5] }, { x: X.map(e => 100 * e), y: X.map(tau), col: C.ink, w: 2.5 }, { x: [100 * e0], y: [tau(e0)], col: C.acc, w: 0.001, marks: true }], xlabel: 'tendon strain ε (%)', ylabel: 'tension τ / (E A)' });
+    const kb = j => 0.75 * o.EA.v * (o.d.v / 1000) ** 2 * (3 * (3 + 1 - j)) / 3;
+    $('oTen').innerHTML = `slope when stretched → ${fmt(1, 2)} EA, when slack → ${fmt(c0, 3)} EA<br>τ at ε = 0: ${fmt(tau(0), 5)} EA<br>tendon bending stiffness (Chikhaoui Eq. 9),<br>k<sub>b</sub> = 0.75 E<sub>ten</sub>A<sub>ten</sub> d² n<sub>ten</sub>/3:<br>  segment 1 (9 tendons): ${kb(1).toExponential(2)} N·m²<br>  segment 2 (6 tendons): ${kb(2).toExponential(2)} N·m²<br>  segment 3 (3 tendons): ${kb(3).toExponential(2)} N·m²`;
+  }
+  onResize(fig, draw);
+})();
+}</script>
+<script>
+
+/* Companion-notebook download: plain links work offline and on a normal website; in the published viewer the file is offered through the downloads capability as a .zip. */
+(function(){
+  // only inside the Claude artifact viewer (an iframe with the claude runtime); on a normal website or from a folder the plain link works
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;
+  var links = Array.prototype.slice.call(document.querySelectorAll('a[href$="rods_python_examples.ipynb"]'));
+  if (!links.length) return;
+
+  function crc32(u){var t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}}
+    var x=0xFFFFFFFF;for(var i=0;i<u.length;i++)x=t[(x^u[i])&255]^(x>>>8);return (x^0xFFFFFFFF)>>>0;}
+  function makeZip(name,data){ /* single stored (uncompressed) entry */
+    var nm=new TextEncoder().encode(name), crc=crc32(data), sz=data.length;
+    var d=new Date(), dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,
+        dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+    var L=new DataView(new ArrayBuffer(30)), C=new DataView(new ArrayBuffer(46)), E=new DataView(new ArrayBuffer(22));
+    L.setUint32(0,0x04034b50,true);L.setUint16(4,20,true);L.setUint16(6,0x0800,true);L.setUint16(8,0,true);
+    L.setUint16(10,dt,true);L.setUint16(12,dd,true);L.setUint32(14,crc,true);L.setUint32(18,sz,true);L.setUint32(22,sz,true);
+    L.setUint16(26,nm.length,true);L.setUint16(28,0,true);
+    C.setUint32(0,0x02014b50,true);C.setUint16(4,20,true);C.setUint16(6,20,true);C.setUint16(8,0x0800,true);C.setUint16(10,0,true);
+    C.setUint16(12,dt,true);C.setUint16(14,dd,true);C.setUint32(16,crc,true);C.setUint32(20,sz,true);C.setUint32(24,sz,true);
+    C.setUint16(28,nm.length,true);C.setUint32(42,0,true);
+    var cdOff=30+nm.length+sz, cdSize=46+nm.length;
+    E.setUint32(0,0x06054b50,true);E.setUint16(8,1,true);E.setUint16(10,1,true);E.setUint32(12,cdSize,true);E.setUint32(16,cdOff,true);
+    return new Blob([L.buffer,nm,data,C.buffer,nm,E.buffer],{type:'application/zip'});
+  }
+  function note(a, text){
+    var s = a.nextElementSibling;
+    if (!s || !s.classList || !s.classList.contains('nbnote')) {
+      s = document.createElement('span'); s.className = 'nbnote small';
+      a.parentNode.insertBefore(s, a.nextSibling);
+    }
+    s.textContent = text;
+  }
+  links.forEach(function(a){ a.removeAttribute('download'); });
+  var ready = (window.claude && typeof window.claude.use === 'function')
+    ? window.claude.use('downloads') : Promise.resolve(null);
+  ready.then(function(dl){
+    links.forEach(function(a){
+      if (!dl) {
+        a.addEventListener('click', function(e){ e.preventDefault(); });
+        note(a, ' (downloading is not available in this view; open the course page in a web browser to get the notebook)');
+        return;
+      }
+      note(a, ' (saved as rods_python_examples.zip; unzip it to get the .ipynb)');
+      a.addEventListener('click', function(e){
+        e.preventDefault();
+        note(a, ' (preparing the file…)');
+        fetch('rods_python_examples.json').then(function(r){
+          if (!r.ok) throw {code:'fetch', message:'HTTP ' + r.status};
+          return r.arrayBuffer();
+        }).then(function(b){
+          return dl.save({filename:'rods_python_examples.zip', data:makeZip('rods_python_examples.ipynb', new Uint8Array(b))});
+        }).then(function(){
+          note(a, ' (saved: unzip rods_python_examples.zip to get the .ipynb)');
+        }).catch(function(err){
+          var c = err && err.code;
+          note(a, c === 'declined' ? ' (download cancelled; click again to retry)'
+            : c === 'rate_limited' ? ' (a download prompt is already open; try again in a moment)'
+            : c === 'host_unavailable' ? ' (this app cannot save files; open the page in a web browser)'
+            : ' (download is not available here; open the page in a web browser)');
+        });
+      });
+    });
+  });
+})();
+
+// Course links: local file names work when the pages are opened from a folder; on the published pages they are mapped to each part's address.
+(function(){
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;   // folder or normal website: keep the relative file names
+  var MAP = {"rods_course_index.html": "https://claude.ai/artifact/DUgftL3zrcstMFRL2sehKi", "rods_part1_curves.html": "https://claude.ai/artifact/Poq3CCmexbXeVeirbdE646", "rods_part2_strains.html": "https://claude.ai/artifact/GGEfqs32jcJjTqhFUshsLc", "rods_part3_internal_forces.html": "https://claude.ai/artifact/MpsLhARjTui6qr3wNWMF21", "rods_part4_material_law.html": "https://claude.ai/artifact/217bsFGfpxqbZ1NADnZg4X", "rods_part5_cosserat_rod.html": "https://claude.ai/artifact/EmxvYJHdpprJaw4ya4ZGUu", "rods_part6_actuation.html": "https://claude.ai/artifact/39GHAwsZfrCLHVP7JLFXfQ", "rods_part7_simpler_theories.html": "https://claude.ai/artifact/4Na6GJe4qJyKhbABkzcWLP", "rods_part0_why_model.html": "https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi", "rods_part1b_frames.html": "https://claude.ai/artifact/SuWDam6nLAvgGUqVuFSnH1", "rods_part8_dynamics.html": "https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw"};
+  document.querySelectorAll('a[href]').forEach(function(a){
+    var h = a.getAttribute('href'), m = h.match(/^(rods_[a-z0-9_]+\.html)(#.*)?$/);
+    if (m && MAP[m[1]]) { a.setAttribute('href', MAP[m[1]]); a.setAttribute('target', '_top'); }
+  });
+})();
+</script>
+</body></html>

@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rods from first principles · Part 1b</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<style>
+/*
+VOICE: a patient lab notebook: every idea is something you can grab and move.
+IDEA: a drafting table with a bent wire on it: curves, rulers, little frames riding along.
+PICTURE: each section is built around one live drawing that you drag, scrub or play.
+COLOUR and TYPE: paper white / ink, frame colours fixed everywhere (d1/x red, d2/y teal, d3/z and tangent blue; checked for colour-blind separation), one warm accent; IBM Plex.
+LAYOUT: reading column 820px; rigs widen to 1180px; sticky section links above 900px.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1218);--panel:light-dark(#f4f5f7,#171b24);--panel2:light-dark(#e9ebf0,#202634);
+--ink:light-dark(#141821,#e7eaf0);--ink2:light-dark(#4d5466,#a3abbb);--rule:light-dark(#d7dae2,#2d3445);
+--x:light-dark(#d8322a,#ff6b5e);--y:light-dark(#0f9d8a,#22b89b);--z:light-dark(#1f66d1,#5c9dff);
+--acc:light-dark(#c96a00,#ffa53a);--vio:light-dark(#8f2f8f,#d27fd2);--curve:light-dark(#141821,#e7eaf0);
+--q:light-dark(#fff6ea,#2a2216);--qr:light-dark(#e8a23a,#a8741e);--ans:light-dark(#eef5ff,#15202f);--look:light-dark(#eef8f1,#14251a);--lookr:light-dark(#3aa364,#2f8a54)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;font-weight:600;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px);margin:0 0 .3em}h2{font-size:clamp(26px,3.2vw,36px);margin:0 0 .4em}h3{font-size:21px;margin:1.5em 0 .4em}h4{font-size:17px;margin:0 0 .4em}
+p,li{max-width:72ch}a{color:var(--z)}
+code,.mono{font-family:"IBM Plex Mono",monospace;font-size:.92em}
+.band{padding:clamp(28px,4.5vw,60px) max(4.5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}.prose{max-width:820px}
+section.band:nth-of-type(even){background:var(--panel)}
+section.band:nth-of-type(even) .rig{background:var(--bg)}
+.num{font-family:"IBM Plex Mono",monospace;color:var(--acc);font-size:15px;display:block;margin-bottom:4px}
+nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 93%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px max(4.5vw,16px);overflow-x:auto}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink2);font-size:14px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+nav.toc a:hover{background:var(--panel2);color:var(--ink)}
+@media(max-width:900px){nav.toc{position:static}}
+.roadmap{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.roadmap span{font-size:13.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);color:var(--ink2)}
+.roadmap span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.need{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 14px;font-size:14px;color:var(--ink2)}
+.need details{display:inline-block}
+.need summary{list-style:none;cursor:pointer;border:1px dashed var(--ink2);border-radius:20px;padding:2px 10px;color:var(--ink)}
+.need summary::-webkit-details-marker{display:none}
+.need details[open]{display:block;width:100%}
+.need details[open] summary{display:inline-block;margin-bottom:6px}
+.need .ref{background:var(--panel2);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:15px}
+.q{border-left:4px solid var(--qr);background:var(--q);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;max-width:820px}
+.q>b:first-child{display:block;font-family:"IBM Plex Sans Condensed";font-size:15px;color:light-dark(#8a5300,#f0b860)}
+.q summary{cursor:pointer;font-weight:600;color:var(--z);min-height:32px;display:flex;align-items:center}
+.q .a{background:var(--ans);padding:10px 14px;border-radius:8px;margin-top:6px}
+.look{border-left:4px solid var(--lookr);background:var(--look);padding:10px 16px;border-radius:0 10px 10px 0;margin:4px 0 14px}
+.look .then{margin:.4em 0 0;font-size:15px}
+.key{font-size:14px;line-height:1.5;color:var(--ink2);margin:8px 2px 0}
+.key b{color:var(--ink);font-weight:600}
+.key .sw{width:12px;height:12px}
+.cc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media(max-width:700px){.cc{grid-template-columns:minmax(0,1fr)}}
+.cc>div{border:1px solid var(--rule);border-radius:10px;padding:10px 14px;background:var(--bg)}
+.cc h4{margin:0 0 4px}.cc ul{margin:.2em 0;padding-left:1.1em}.cc li{font-size:15px;margin:.2em 0}
+.look>b:first-child{display:block;margin-bottom:2px;letter-spacing:.01em}
+.look ol{margin:.3em 0;padding-left:1.2em}.look li{margin:.25em 0}
+.eqbox{border:1px solid var(--rule);border-radius:10px;padding:4px 16px;margin:14px 0;max-width:820px;overflow-x:auto}
+.rig{border:1px solid var(--rule);border-radius:14px;padding:16px;margin:22px 0;background:var(--panel)}
+.rig>h4{margin-bottom:8px}
+.riggrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.riggrid{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;min-height:360px;border-radius:10px;background:var(--bg);border:1px solid var(--rule)}
+.fig.short{min-height:170px}.fig.tall{min-height:440px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.fig .hint{position:absolute;right:8px;top:6px;font-size:12px;color:var(--ink2);pointer-events:none}
+.ctl{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.2em;gap:8px;align-items:center;margin:3px 0;font-size:14.5px}
+.ctl output{font-family:"IBM Plex Mono",monospace;font-size:13.5px;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:30px;accent-color:var(--z)}
+button,select{font:inherit;font-size:14.5px;min-height:38px;padding:5px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button.play{background:var(--z);color:#fff;border-color:transparent;min-width:6.5em}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--z);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.row .lab{font-size:13.5px;color:var(--ink2);margin-right:2px}
+.readout{font-family:"IBM Plex Mono",monospace;font-size:13.5px;background:var(--panel2);border-radius:8px;padding:9px 12px;line-height:1.6;overflow-x:auto;margin-top:8px}
+.ok{color:var(--lookr);font-weight:600}.bad{color:var(--x);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13.5px;color:var(--ink2);margin:6px 0}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.mat{display:inline-grid;grid-template-columns:repeat(3,auto);gap:2px 14px;font-family:"IBM Plex Mono",monospace;font-size:13.5px;padding:6px 12px;border-left:2px solid var(--ink2);border-right:2px solid var(--ink2);border-radius:6px}
+.mat span{text-align:right}
+.py{margin-top:12px}
+.py>summary{cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px;border:1px solid var(--rule);border-radius:8px;padding:6px 12px;background:var(--bg)}
+.py textarea{width:100%;min-height:220px;font:13.5px/1.5 "IBM Plex Mono",monospace;background:light-dark(#fbfbfc,#0b0e14);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:10px;margin-top:8px;tab-size:4;white-space:pre;overflow:auto}
+.py .pyout{font:13px/1.5 "IBM Plex Mono",monospace;white-space:pre-wrap;background:var(--panel2);border-radius:8px;padding:8px 10px;margin-top:6px;min-height:1.5em}
+.py .pyimg img{max-width:100%;background:#fff;border-radius:8px;margin-top:6px}
+.conv{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:600px){.conv{grid-template-columns:minmax(0,1fr)}.ctl{grid-template-columns:7em minmax(0,1fr) 4.6em;font-size:13.5px}}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-family:"IBM Plex Sans Condensed";font-weight:600}
+.scroll{overflow-x:auto}
+mjx-container[jax="SVG"]:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+footer{font-size:14px;color:var(--ink2)}
+.robotbox{border-left:4px solid var(--z);background:var(--ans);padding:12px 16px;border-radius:0 10px 10px 0;margin:12px 0;max-width:820px} .robotbox>b:first-child{display:block;font-family:"IBM Plex Sans Condensed";font-size:16px;margin-bottom:4px} .objectives li{margin:.25em 0} .look details.ans{margin-top:6px}.look details.ans summary{cursor:pointer;color:var(--z);font-weight:600;font-size:14.5px;min-height:30px;display:flex;align-items:center} .look details.ans .a{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;margin-top:4px;font-size:15px} .exlist ol>li{margin:.9em 0}.exlist details summary{cursor:pointer;color:var(--z);font-weight:600;min-height:30px;display:flex;align-items:center} .exlist details .a{background:var(--ans);border-radius:8px;padding:10px 14px;margin-top:4px} .labin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px}.labin input{width:100%;font:inherit;min-height:34px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)} .roadmap a{font-size:13.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);color:var(--ink2);text-decoration:none} .roadmap a:hover{background:var(--panel2);color:var(--ink)} .roadmap a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)} .small{font-size:14px} 
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:28px">
+<div class="wrap prose">
+<p class="small" style="color:var(--ink2);margin:0 0 8px">Rods from first principles · an interactive course for undergraduates</p>
+<h1>Part 1b · Frames along a rod: directors and the curvature vector</h1>
+<p class="small" style="color:var(--ink2);margin:6px 0 12px"><b>Authors:</b> Suraj Borate, Madhu Vadali, Claude</p>
+<p style="font-size:18px;color:var(--ink2)">A rod is more than its centreline: each cross-section has an orientation, and a tendon glued to one side of the rod goes wherever that side goes. This half of Part 1 shows why the textbook Frenet frame cannot track that, and builds the frame robot models actually use: three directors glued to the material, stored as a rotation matrix, whose rate of turning along the rod is the curvature vector $\mathbf u$. It ends with the constant-curvature arc and with shapes made of varying curvature.</p>
+<div class="roadmap" aria-label="course roadmap"><a href="rods_course_index.html">Contents</a><a href="rods_part0_why_model.html">0 Why model</a><a href="rods_part1_curves.html">1a Curves</a><a href="rods_part1b_frames.html" class="on" aria-current="page">1b Frames</a><a href="rods_part2_strains.html">2 Strains</a><a href="rods_part3_internal_forces.html">3 Internal forces</a><a href="rods_part4_material_law.html">4 Material law</a><a href="rods_part5_cosserat_rod.html">5 Cosserat rod</a><a href="rods_part6_actuation.html">6 Actuation</a><a href="rods_part7_simpler_theories.html">7 Simpler theories</a><a href="rods_part8_dynamics.html">8 Motion, contact, friction</a></div>
+</div></header>
+
+<nav class="toc" aria-label="sections"><div class="scroll">
+<a href="#obj">Goals</a><a href="#use">How to use</a><a href="#conv">Conventions</a><a href="#s16">1.6 Why not Frenet</a><a href="#s17">1.7 Directors</a><a href="#s18">1.8 Curvature vector</a><a href="#s19">1.9 Arc</a><a href="#s110">1.10 Varying curvature</a><a href="#robot">Course robot</a><a href="#sum">Summary</a><a href="#ex">Exercises</a>
+</div></nav>
+
+<main>
+<section class="band" id="obj"><div class="wrap prose">
+<h2>What you will be able to do</h2>
+<ul class="objectives">
+<li>Explain why the Frenet frame fails on straight pieces and inflection points, and why it cannot see the twist of the material.</li>
+<li>Describe the orientation of a cross-section by three directors and a rotation matrix $\mathbf R$.</li>
+<li>Define the curvature vector $\mathbf u$ through $\mathbf R'=\mathbf R\hat{\mathbf u}$, and say what each of its three components does.</li>
+<li>Write the constant-curvature arc in closed form, and build shapes from piecewise-constant or smoothly varying curvature.</li>
+</ul>
+<p>This page uses curves, arc length, curvature and the Frenet frame from <a href="rods_part1_curves.html">Part 1a</a>.</p>
+</div></section>
+<section class="band" id="use"><div class="wrap prose">
+<h2>How to use this page</h2>
+<ul>
+<li><b>Every figure is live.</b> Drag points on 2D pictures, drag 3D pictures to rotate them, use sliders, and use the <b>preset buttons</b> that jump to the interesting cases.</li>
+<li>Each experiment opens with a green <b>"Start here"</b> box: a few exact settings to try first, each with what you should see. It ends with a suggestion of what to explore on your own.</li>
+<li>Under every figure, a <b>key</b> says what each line, arrow and symbol means.</li>
+<li><b>Orange boxes ("Pause and predict")</b> ask a question. Commit to an answer before opening it.</li>
+<li><b>"You need" chips</b> list the prerequisites of a section. Click one for a short refresher.</li>
+<li><b>Python:</b> every computation on this page is also available as Python code in the companion Jupyter notebook, linked at the end of the page, for when you want to go beyond the sliders.</li>
+</ul>
+</div></section>
+
+<section class="band" id="conv"><div class="wrap prose">
+<h2>One set of axes, used everywhere (repeated from Part 1a)</h2>
+<div class="conv">
+<svg viewBox="0 0 200 180" role="img" aria-label="axes: x to the right, z up, y into the screen" style="max-width:200px">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs>
+<line x1="50" y1="140" x2="170" y2="140" stroke="var(--x)" stroke-width="3" marker-end="url(#ah)"/><text x="172" y="160" fill="var(--x)" font-size="18" font-family="IBM Plex Mono, monospace">x</text>
+<line x1="50" y1="140" x2="50" y2="20" stroke="var(--z)" stroke-width="3" marker-end="url(#ah)"/><text x="58" y="22" fill="var(--z)" font-size="18" font-family="IBM Plex Mono, monospace">z</text>
+<circle cx="50" cy="140" r="11" fill="none" stroke="var(--y)" stroke-width="2.5"/><path d="M43 133L57 147M57 133L43 147" stroke="var(--y)" stroke-width="2.5"/><text x="18" y="168" fill="var(--y)" font-size="18" font-family="IBM Plex Mono, monospace">y ⊗</text>
+<path d="M120 60 A28 28 0 0 1 140 100" fill="none" stroke="var(--ink2)" stroke-width="2" marker-end="url(#ah)"/><text x="142" y="62" fill="var(--ink2)" font-size="12" font-family="IBM Plex Sans, sans-serif">+θ</text>
+</svg>
+<div>
+<p style="margin-top:0"><b>x</b> points right, <b>z</b> points up, and <b>y</b> points <i>into</i> the screen (⊗). This is a right-handed frame: $\mathbf e_x\times\mathbf e_y=\mathbf e_z$. Because y points away from you, a <b>positive rotation about y looks clockwise</b> on screen.</p>
+<p>Flat curves are drawn in the <b>x–z plane</b>. Their direction is the angle <b>θ measured from +z toward +x</b> (from "straight up", leaning right). Why up? From Part 2 on, our robot stands on its base and points up along z, so using the same picture from the start means nothing has to be re-learned later.</p>
+<p style="margin-bottom:0">Colours are fixed: <span class="sw" style="background:var(--x)"></span>x and the frame vector $\mathbf d_1$ are <b>red</b>; <span class="sw" style="background:var(--y)"></span>y and $\mathbf d_2$ are <b>teal</b> (blue-green); <span class="sw" style="background:var(--z)"></span>z, $\mathbf d_3$ and the tangent are <b>blue</b>.</p>
+</div></div>
+<h3 id="notation">Notation used in every part</h3>
+<div class="scroll"><table><thead><tr><th>symbol</th><th>means</th></tr></thead><tbody>
+<tr><td>$\mathbf a$ (bold)</td><td>a vector or a matrix; plain italic letters such as $a$, $\kappa$ are single numbers</td></tr>
+<tr><td>$\mathbf e_x,\mathbf e_y,\mathbf e_z$ (also $\mathbf e_1,\mathbf e_2,\mathbf e_3$)</td><td>unit vectors along the fixed world axes x, y, z</td></tr>
+<tr><td>$\mathbf I$</td><td>the identity matrix (ones on the diagonal, zeros elsewhere)</td></tr>
+<tr><td>$s$</td><td>arc length along the curve or rod, in metres; on a rod it is a label painted on the material</td></tr>
+<tr><td>$X'$ (prime)</td><td><b>rate of change along the curve</b>: $X'=dX/ds$, "per metre of rod". (In 1.1–1.2 only, before we have $s$, the prime means the derivative with respect to the curve's own parameter $t$; we say so there.)</td></tr>
+<tr><td>$\dot X$ (dot)</td><td><b>rate of change in time</b>: $\dot X=dX/dt$, "per second". A dot appears only once the robot moves (dynamics, Part 5).</td></tr></tbody></table></div>
+<p>Keep the two apart: a robot can be strongly bent (large $\mathbf R'$: its frame turns a lot from base to tip) while standing perfectly still ($\dot{\mathbf R}=\mathbf 0$).</p>
+</div></section>
+
+<section class="band" id="s16"><div class="wrap prose">
+<span class="num">1.6</span>
+<h2>Why robot models do not use the Frenet frame</h2>
+<p>The Frenet frame is a fine tool for describing a <i>curve</i>. A robot, though, is a piece of <i>material</i>, and the frame we need must describe the material. The Frenet frame fails at this for four concrete reasons:</p>
+<ol>
+<li><b>It does not exist on straight pieces.</b> $\mathbf N=\mathbf T'/\kappa$ needs $\kappa\neq0$. The rest pose of most continuum and soft robots is straight, so the frame is undefined exactly where the robot starts.</li>
+<li><b>It flips at inflections.</b> Where the curvature changes sign (any S-shape), $\mathbf N$ jumps to the other side. A real cross-section cannot jump.</li>
+<li><b>It cannot see the material's orientation or twist.</b> The Frenet frame is built from the centreline alone. Two robots with the same centreline but with their cross-sections rotated differently about it (twisted) have identical Frenet frames. Yet that rotation decides where the tendons, chambers, sensors and stiff directions of the cross-section point. The second experiment below shows this.</li>
+<li><b>Mechanics is written in the material frame.</b> Bending stiffness belongs to the cross-section: a flat strip is much stiffer about one axis than the other. The material law (Part 4) therefore needs a frame aligned with the cross-section's axes, not with whichever way the centreline happens to curve. Also, at small curvature, computing $\mathbf N=\mathbf T'/\kappa$ divides by a small number and amplifies noise, which matters when shape is estimated from sensors.</li>
+</ol>
+<p>The fix is a frame <b>glued to the material</b>: the directors $\mathbf d_1,\mathbf d_2,\mathbf d_3$ (1.7–1.8). In the plane it is easy: rotate the tangent by a fixed quarter turn. $\mathbf d_1=(\cos\theta,-\sin\theta)$ is always perpendicular to $\mathbf T=(\sin\theta,\cos\theta)$, always defined, and always smooth.</p>
+<div class="rig"><h4>Experiment A · reasons 1 and 2: straight pieces and inflections</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Drag the red point along the <b>first arc</b>. The orange Frenet N and the red material d₁ are the same arrow.</li>
+<li>Drag into the <b>straight middle</b>. N disappears (undefined), while d₁ carries on unchanged.</li>
+<li>Drag into the <b>second arc</b>, which bends the other way. N reappears on the <b>opposite</b> side (it flipped), while d₁ does not.</li>
+</ol></div>
+<div class="riggrid">
+<div><div class="fig" id="fFail"><canvas></canvas><span class="hint">drag the red point</span></div>
+<p class="key"><b>Key.</b> Black = arcs (left: κ = +5, right: κ = −5); grey = straight middle (κ = 0). <span class="sw" style="background:var(--z)"></span>blue = tangent $\mathbf T$. <span class="sw" style="background:var(--acc)"></span>orange = Frenet normal $\mathbf N$ (drawn a little longer so it shows when it overlaps). <span class="sw" style="background:var(--x)"></span>red = material director $\mathbf d_1$.</p></div>
+<div><div class="readout" id="oFail"></div></div></div></div>
+<div class="rig"><h4>Experiment B · reason 3: same centreline, different material</h4>
+<div class="look"><b>Start here</b><ol>
+<li>With <b>total twist Φ = 0°</b>, the ribbon lies flat in the plane of the circle, and the material frame equals the Frenet frame.</li>
+<li>Set <b>Φ = 180°</b>. The centreline and the Frenet frames (orange and purple) are unchanged, but the ribbon turns over along its length. The readout shows a twist $u_3=\Phi/L\neq0$, while the curve's torsion τ stays 0.</li>
+<li>Set <b>Φ = 360°</b>: a full turn of material twist that is invisible to the curve.</li>
+</ol><p class="then"><b>Then explore:</b> imagine a tendon glued along the red edge of the ribbon. Where does it end up for Φ = 0, 90° and 180°? The Frenet frame cannot answer that.</p><details class="ans"><summary>Show a worked answer</summary><div class="a">With $\Phi=0$ the red edge (the $+\mathbf d_1$ side) stays on the inside of the circle all the way: a tendon there would pull the ring tighter. With $\Phi=90°$ the edge turns a quarter turn along the length and ends on the side of the circle (along $\pm y$, out of its plane). With $\Phi=180°$ it ends on the outside. A tendon glued there would spiral around the rod, and pulling it would bend the rod out of the plane. The centreline, and so the Frenet frame, is identical in all three cases: only the directors know where the tendon is.</div></details></div>
+<div class="riggrid">
+<div><div class="fig tall" id="fRib"><canvas></canvas><span class="hint">drag to rotate</span></div>
+<p class="key"><b>Key.</b> Black = centreline (a circle of radius 0.5 in the x–z plane). Light ribbon = a flat strip glued to the material, spanned by $\mathbf d_1$; its <span class="sw" style="background:var(--x)"></span>red edge marks the $+\mathbf d_1$ side. <span class="sw" style="background:var(--acc)"></span>orange = Frenet $\mathbf N$, <span class="sw" style="background:var(--vio)"></span>purple = Frenet $\mathbf B$ (they depend on the centreline only). <span class="sw" style="background:var(--x)"></span>red arrows = material $\mathbf d_1$.</p></div>
+<div><div id="cRib"></div><div class="readout" id="oRib"></div></div></div></div>
+</div></section>
+
+<!-- 1.7 -->
+<section class="band" id="s17"><div class="wrap prose">
+<span class="num">1.7</span>
+<h2>Directors: a frame glued to every cross-section</h2>
+<div class="need">You need: <details><summary>cross product</summary><div class="ref">$\mathbf a\times\mathbf b$ is perpendicular to both, right-hand rule (see the refresher at the top).</div></details><details><summary>matrix × vector</summary><div class="ref">$(\mathbf A\mathbf v)_i=\sum_j A_{ij}v_j$. The result is a combination of the columns of $\mathbf A$ weighted by the entries of $\mathbf v$: $\mathbf A\mathbf v=v_1\mathbf a_1+v_2\mathbf a_2+v_3\mathbf a_3$.</div></details><details><summary>transpose</summary><div class="ref">$\mathbf A^\top$ swaps rows and columns: $(\mathbf A^\top)_{ij}=A_{ji}$.</div></details></div>
+<p>A curve is infinitely thin, but a robot is not. Picture the robot as a stack of thin discs, its <b>cross-sections</b>, threaded on the centreline like coins on a string. To know which way each disc faces, we glue three perpendicular unit vectors to it. They are called the <b>directors</b>:</p>
+<div class="scroll"><table><thead><tr><th>director</th><th>where it points</th><th>example on a tendon robot</th></tr></thead><tbody>
+<tr><td><span class="sw" style="background:var(--z)"></span>$\mathbf d_3$</td><td>perpendicular to the disc. As long as the rod does not shear (Part 2), this is the tangent $\mathbf T$ of the centreline.</td><td>along the backbone</td></tr>
+<tr><td><span class="sw" style="background:var(--x)"></span>$\mathbf d_1$</td><td>in the disc, from its centre toward a mark that <i>we choose</i> on the material</td><td>toward the channel of tendon 1</td></tr>
+<tr><td><span class="sw" style="background:var(--y)"></span>$\mathbf d_2$</td><td>in the disc, completing a right-handed frame: $\mathbf d_2=\mathbf d_3\times\mathbf d_1$</td><td>toward tendon 2, a quarter turn away</td></tr></tbody></table></div>
+<p>Two things make directors different from the Frenet frame of 1.5 (Part 1a). They are <b>glued to the material</b>: when the rod bends, the discs tilt and $\mathbf d_3$ follows; when the rod twists, the discs spin and $\mathbf d_1,\mathbf d_2$ follow, so the mark stays under $\mathbf d_1$. And they <b>exist everywhere</b>, including on straight pieces. At the base we choose them equal to the world axes: $\mathbf d_1(0)=\mathbf e_x$, $\mathbf d_2(0)=\mathbf e_y$, $\mathbf d_3(0)=\mathbf e_z$.</p>
+<div class="rig"><h4>Directors riding along a rod (drag to rotate)</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Press <b>bent</b> and leave <b>station s = 0</b>. At the base the three directors lie on the world axes x, y, z (compare the axis badge).</li>
+<li>Drag <b>station s</b> slowly to 1. The highlighted disc tilts as the rod bends: <span class="sw" style="background:var(--z)"></span>$\mathbf d_3$ stays along the centreline, and <span class="sw" style="background:var(--x)"></span>$\mathbf d_1$ keeps pointing at the red stripe (tendon 1). $\mathbf d_2$ never moves: this rod bends about $\mathbf d_2$.</li>
+<li>Press <b>twisted</b>. The rod is straight, so $\mathbf d_3$ stays vertical, but the stripes spiral and $\mathbf d_1,\mathbf d_2$ spin with them. The Frenet frame does not even exist here (κ = 0); the directors do.</li>
+<li>Press <b>3D curl</b> and press <b>▶ Walk</b>. All three directors turn, yet the readout checks stay true at every station: each has length 1, each pair is perpendicular, and $\mathbf d_3\times\mathbf d_1=\mathbf d_2$.</li>
+</ol><p class="then"><b>Then explore:</b> watch the nine numbers in the matrix panel while you walk. Each coloured column is one director written in world coordinates. The next paragraph gives this matrix its name.</p><details class="ans"><summary>Show a worked answer</summary><div class="a">Each column of $\mathbf R$ is one director in world coordinates: column 1 is $\mathbf d_1$, column 2 is $\mathbf d_2$, column 3 is $\mathbf d_3$. On the <b>bent</b> rod the middle column stays $(0,1,0)$, because $\mathbf d_2$ never moves, while the first and third columns turn in the x–z plane: $(\cos\theta,0,-\sin\theta)$ and $(\sin\theta,0,\cos\theta)$.</div></details></div>
+<div class="riggrid">
+<div><div class="fig tall" id="fDir"><canvas></canvas><span class="hint">drag to rotate</span></div>
+<p class="key"><b>Key.</b> Black = centreline. Grey rings = cross-sections (discs). <span class="sw" style="background:var(--x)"></span>red stripe = a line painted on the surface at $+\mathbf d_1$ (think: tendon 1); <span class="sw" style="background:var(--y)"></span>teal stripe = the line at $+\mathbf d_2$ (tendon 2). Shaded disc = the cross-section at the chosen station, with its directors <span class="sw" style="background:var(--x)"></span>$\mathbf d_1$, <span class="sw" style="background:var(--y)"></span>$\mathbf d_2$, <span class="sw" style="background:var(--z)"></span>$\mathbf d_3$ drawn as large arrows. Faint dashed arrows at the base = world axes x, y, z. Grey bar = base.</p></div>
+<div><div id="cDir"></div>
+<div class="row"><span class="lab">shape:</span><button data-dp="straight">straight</button><button data-dp="bent">bent</button><button data-dp="twist">twisted</button><button data-dp="curl">3D curl</button></div>
+<div class="row"><button class="play" id="dirWalk">▶ Walk</button></div>
+<p class="small" style="margin:6px 0 2px">directors in world coordinates, as columns: $[\,\mathbf d_1\ \mathbf d_2\ \mathbf d_3\,]$</p>
+<div id="oDirM"></div><div class="readout" id="oDir"></div></div></div></div>
+<h3>Collect the directors in a matrix</h3>
+<p>Put the three directors side by side as the columns of a matrix, as in the panel above:</p>
+<div class="eqbox">\[\mathbf R=\big[\ \mathbf d_1\ \ \mathbf d_2\ \ \mathbf d_3\ \big],\qquad \mathbf R\,\mathbf e_i=\mathbf d_i,\qquad \mathbf R^\top\mathbf R=\mathbf I,\qquad \det\mathbf R=+1.\]</div>
+<p>$\mathbf R^\top\mathbf R=\mathbf I$ says "unit length and mutually perpendicular": each entry of $\mathbf R^\top\mathbf R$ is a dot product $\mathbf d_i\cdot\mathbf d_j$. $\det\mathbf R=+1$ says "right-handed". Such matrices are <b>rotation matrices</b>, and their set is called $SO(3)$. A vector with components $\mathbf a_b$ <i>measured along the directors</i> (the <b>body frame</b>) is $\mathbf a=\mathbf R\mathbf a_b$ in world coordinates, and $\mathbf a_b=\mathbf R^\top\mathbf a$.</p>
+<p>The simplest rotations turn about one world axis. Rotating by an angle $\beta$ about y, for example, is</p>
+<div class="eqbox">\[\mathbf R_y(\beta)=\begin{bmatrix}\cos\beta&0&\sin\beta\\0&1&0\\-\sin\beta&0&\cos\beta\end{bmatrix},\]</div>
+<p>and $\mathbf R_x(\gamma)$ and $\mathbf R_z(\alpha)$ are built the same way about x and z. These are the <b>elementary rotations</b>. Any rotation can be made by applying three of them in a row; the experiment below uses $\mathbf R=\mathbf R_z(\alpha)\mathbf R_y(\beta)\mathbf R_x(\gamma)$.</p>
+<div class="rig"><h4>One frame on its own: rotate it and watch its matrix</h4>
+<div class="look"><b>Start here</b> (the frame starts as the identity: $\mathbf d_i=\mathbf e_i$)<ol>
+<li>Look at the start: the matrix is $\mathbf I$, and each director sits on its world axis.</li>
+<li>Set <b>β = 90°</b>. $\mathbf d_3$ (blue) tips over to point along +x, and the blue <i>third column</i> of $\mathbf R$ becomes (1, 0, 0). <b>Columns are where the axes went.</b></li>
+<li>Set β back to 0 and set <b>α = 90°</b>. $\mathbf d_1$ (red) now points along +y, so the red first column becomes (0, 1, 0).</li>
+<li>Move all three sliders together. The checks $\mathbf R^\top\mathbf R=\mathbf I$ and $\det\mathbf R=1$ stay true: rotations never stretch or mirror.</li>
+</ol><p class="then"><b>Then explore:</b> find settings where $\mathbf d_3$ points straight down. Several different (α, β, γ) work. Why?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">With $\mathbf R=\mathbf R_z(\alpha)\mathbf R_y(\beta)\mathbf R_x(\gamma)$, the z-component of $\mathbf d_3$ is $\cos\beta\cos\gamma$, which must be $-1$: either $\beta=\pm180°$ with $\gamma=0$, or $\gamma=\pm180°$ with $\beta=0$, and $\alpha$ can be anything (a spin about z no longer moves $\mathbf d_3$, which now lies along z). Pointing one vector fixes only two of a rotation's three degrees of freedom; the third is a spin about that vector, so many frames share the same $\mathbf d_3$. Look at $\mathbf d_1$ and $\mathbf d_2$: they differ between these settings.</div></details></div>
+<div class="riggrid">
+<div><div class="fig" id="fRot"><canvas></canvas><span class="hint">drag to change the view</span></div>
+<p class="key"><b>Key.</b> Faint dashed arrows = the fixed world axes $\mathbf e_1,\mathbf e_2,\mathbf e_3$ (x, y, z). Solid arrows = the rotated directors <span class="sw" style="background:var(--x)"></span>$\mathbf d_1$, <span class="sw" style="background:var(--y)"></span>$\mathbf d_2$, <span class="sw" style="background:var(--z)"></span>$\mathbf d_3$. The matrix shows $\mathbf R$ with each column in the colour of the director it is.</p></div>
+<div><div id="cRot"></div><div class="row"><button id="rotReset">Reset to identity</button></div>
+<p class="small" style="margin:4px 0">$\mathbf R=\mathbf R_z(\alpha)\mathbf R_y(\beta)\mathbf R_x(\gamma)$:</p>
+<div id="oRotM"></div><div class="readout" id="oRot"></div></div></div>
+</div>
+<p>Along a rod the frame changes with position, so the matrix becomes a function, $\mathbf R(s)=[\mathbf d_1(s)\ \mathbf d_2(s)\ \mathbf d_3(s)]$, with $\mathbf R(0)=\mathbf I$ at the base. That is exactly the matrix panel of the "directors riding along a rod" experiment above: one rotation matrix per cross-section. Section 1.8 asks how fast $\mathbf R(s)$ changes with $s$.</p>
+<h3>The hat map: a cross product written as a matrix</h3>
+<p>For any vector $\mathbf u$ we define the <b>skew-symmetric</b> matrix (one equal to minus its transpose)</p>
+<div class="eqbox">\[\hat{\mathbf u}=\begin{bmatrix}0&-u_3&u_2\\u_3&0&-u_1\\-u_2&u_1&0\end{bmatrix}\quad\text{so that}\quad\hat{\mathbf u}\,\mathbf b=\mathbf u\times\mathbf b .\]</div>
+<p>It is just "cross with $\mathbf u$" written as a matrix. It appears in the next section, because rotating a vector at rate $\mathbf u$ changes it by $\mathbf u\times(\text{vector})$.</p>
+</div></section>
+
+<!-- 1.8 -->
+<section class="band" id="s18"><div class="wrap prose">
+<span class="num">1.8</span>
+<h2>The curvature vector u: how fast the frame rotates along the rod</h2>
+<div class="need">You need: <details><summary>rotation matrix (1.7)</summary><div class="ref">$\mathbf R=[\mathbf d_1\ \mathbf d_2\ \mathbf d_3]$, $\mathbf R^\top\mathbf R=\mathbf I$.</div></details><details><summary>hat map (1.7)</summary><div class="ref">$\hat{\mathbf u}\mathbf b=\mathbf u\times\mathbf b$.</div></details><details><summary>product rule</summary><div class="ref">$(\mathbf A\mathbf B)'=\mathbf A'\mathbf B+\mathbf A\mathbf B'$, and $(\mathbf A^\top)'=(\mathbf A')^\top$.</div></details></div>
+<p>Now let the frame vary along the rod, $\mathbf R(s)$. How fast does it rotate? Differentiate $\mathbf R^\top\mathbf R=\mathbf I$ with the product rule:</p>
+<div class="eqbox">\[\mathbf R'^\top\mathbf R+\mathbf R^\top\mathbf R'=\mathbf 0\ \Rightarrow\ \mathbf R^\top\mathbf R' \text{ is skew-symmetric}\ \Rightarrow\ \mathbf R^\top\mathbf R'=\hat{\mathbf u}\ \text{ for some }\mathbf u\ \Rightarrow\ \boxed{\ \mathbf R'=\mathbf R\,\hat{\mathbf u}\ }\]</div>
+<p>$\mathbf u(s)=(u_1,u_2,u_3)$ is the <b>curvature vector</b>, measured in the body frame, in 1/m: the <i>rate of rotation of the frame per unit length</i>.</p>
+<div class="scroll"><table><thead><tr><th>component</th><th>rotation about</th><th>what you see</th></tr></thead><tbody>
+<tr><td>$u_1$</td><td><span class="sw" style="background:var(--x)"></span>$\mathbf d_1$</td><td>the rod bends in the $\mathbf d_2$–$\mathbf d_3$ plane</td></tr>
+<tr><td>$u_2$</td><td><span class="sw" style="background:var(--y)"></span>$\mathbf d_2$</td><td>the rod bends in the $\mathbf d_1$–$\mathbf d_3$ plane (toward $\mathbf d_1$ when positive)</td></tr>
+<tr><td>$u_3$</td><td><span class="sw" style="background:var(--z)"></span>$\mathbf d_3$</td><td><b>twist</b>: the cross-sections spin about the rod's axis</td></tr></tbody></table></div>
+<p><b>A picture to hold on to.</b> Walk along the rod at unit speed holding a gyroscope: the gyroscope reads $\mathbf u$. Rod geometry <i>is</i> rigid-body rotation, with time replaced by distance along the rod. Given $\mathbf u(s)$, the shape follows by integration, since the walker always moves along $\mathbf d_3$:</p>
+<div class="eqbox">\[\mathbf R'=\mathbf R\hat{\mathbf u},\qquad \mathbf p'=\mathbf R\,\mathbf e_3=\mathbf d_3,\qquad \mathbf R(0)=\mathbf I,\ \mathbf p(0)=\mathbf 0 .\]</div>
+<p>The curve's own curvature is $\kappa=\sqrt{u_1^2+u_2^2}$, and for constant $\mathbf u$ its torsion is $\tau=u_3$. (The Frenet frame of <a href="rods_part1_curves.html#s15">1.5</a> is the special frame with $\mathbf u=(0,\kappa,\tau)$; experiment B in 1.6 showed a material frame whose $u_3$ differs from τ.)</p>
+<div class="rig"><h4>Build a rod from u (drag to rotate)</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Press <b>closed circle</b> ($u_2=2\pi$), then <b>▶ Grow</b>. The frame rotates about the teal $\mathbf d_2$ as it advances, and after one unit of length it has turned 360°.</li>
+<li>Press <b>pure twist</b> ($u_3$ only). The rod stays straight, yet the red stripe spirals. <i>Twist changes the material, not the centreline.</i></li>
+<li>Press <b>helix</b> and tick <b>show rotation axis</b>. The purple axes $\mathbf R\mathbf u$ are parallel everywhere: the frame rotates steadily about one fixed axis, which is why constant $\mathbf u$ always gives a helix. The readout confirms κ = √(u₁²+u₂²) and τ = u₃.</li>
+<li>Press <b>S-bend</b> and <b>▶ Grow</b>. $u_2$ changes sign halfway, giving an inflection, and the frame passes straight through it. Compare 1.6, experiment A.</li>
+</ol><p class="then"><b>Then explore:</b> compare u₁ = 6 (others 0) with u₂ = 6: the same circle, but in which plane? Then use the "extra u₂" slider to make u₂ vary along the rod.</p><details class="ans"><summary>Show a worked answer</summary><div class="a">$u_1=6$ bends about $\mathbf d_1$: since $\mathbf d_3'=\mathbf R(\mathbf u\times\mathbf e_3)=-u_1\mathbf d_2$, the rod curls toward $-y$ in the y–z plane. $u_2=6$ bends about $\mathbf d_2$, toward $+x$ in the x–z plane. Both are circles of radius 1/6 (344° over a length of 1), in perpendicular planes. Adding $A\cos(\pi s)$ to $u_2$ makes the curvature vary along the rod: the shape stays in the x–z plane but is no longer a circle.</div></details></div>
+<div class="riggrid">
+<div><div class="fig tall" id="fU"><canvas></canvas><span class="hint">drag to rotate</span></div>
+<p class="key"><b>Key.</b> Black = centreline $\mathbf p(s)$; dotted grey = the part not yet grown. <span class="sw" style="background:var(--x)"></span>red line = a stripe painted on the surface along $\mathbf d_1$ (it makes twist visible). Grey rings = cross-sections. Small arrows = the frame <span class="sw" style="background:var(--x)"></span>$\mathbf d_1$ <span class="sw" style="background:var(--y)"></span>$\mathbf d_2$ <span class="sw" style="background:var(--z)"></span>$\mathbf d_3$ at a few points. <span class="sw" style="background:var(--vio)"></span>purple dashed = the rotation axis $\mathbf R\mathbf u$ (world frame). Grey bar = the base, at the origin.</p></div>
+<div><div id="cU"></div>
+<div class="row"><span class="lab">presets:</span><button data-up="circle">closed circle</button><button data-up="helix">helix</button><button data-up="twist">pure twist</button><button data-up="S">S-bend</button><button data-up="curl">3D curl</button></div>
+<div class="row"><button class="play" id="uGrow">▶ Grow</button><label class="row" style="margin:0"><input type="checkbox" id="uAxis"> show rotation axis R u</label></div>
+<div class="readout" id="oU"></div></div></div>
+</div>
+<div class="q"><b>Pause and predict</b>Set $u_1=6$ (others 0), then compare with $u_2=6$. Same circle? Same plane?
+<details><summary>Open the answer</summary><div class="a">The same circle of radius 1/6, in different planes. $u_2$ rotates about $\mathbf d_2=\mathbf e_y$ and bends toward +x (the x–z plane). $u_1$ rotates about $\mathbf d_1=\mathbf e_x$ and bends in the y–z plane toward −y, because $\mathbf d_3'=\mathbf u\times\mathbf d_3$ and $\mathbf e_x\times\mathbf e_z=-\mathbf e_y$.</div></details></div>
+</div></section>
+
+<!-- 1.9 -->
+<section class="band" id="s19"><div class="wrap prose">
+<span class="num">1.9</span>
+<h2>The arc in closed form: the constant-curvature shape</h2>
+<p>With $u_3=0$ and $(u_1,u_2)$ constant, the integration can be done by hand. Write the curvature as a size $\kappa$ and a bending direction $\phi$ (the angle of the bending plane, measured about z from the x axis), so that $\mathbf u=\kappa(-\sin\phi,\ \cos\phi,\ 0)$. The result is a circular arc:</p>
+<div class="eqbox">\[\mathbf p(s)=\Big(\cos\phi\,\frac{1-\cos\kappa s}{\kappa},\ \ \sin\phi\,\frac{1-\cos\kappa s}{\kappa},\ \ \frac{\sin\kappa s}{\kappa}\Big),\qquad \mathbf R(s)=\mathbf R_z(\phi)\,\mathbf R_y(\kappa s)\,\mathbf R_z(-\phi).\]</div>
+<p>Read the rotation from right to left: turn the bending plane onto x–z, bend about y by the angle $\kappa s$, and turn back. Three numbers $(\kappa,\phi,\ell)$ describe the whole shape.</p>
+<div class="rig"><h4>Closed-form arc vs. integrating u step by step (drag to rotate)</h4>
+<div class="look"><b>Start here</b><ol>
+<li>At the start (κ = 4, ℓ = 1), the black dots from step-by-step integration sit exactly on the blue formula curve. The readout difference is around $10^{-15}$ m: rounding error.</li>
+<li>Drag <b>φ</b> from 30° to 120°. The shaded bending plane spins about z, and the arc swings with it without changing shape. φ is the bending <i>direction</i>.</li>
+<li>Raise <b>κ</b> to about 6.3 (with ℓ = 1). κℓ = 360°, and the arc closes into a full circle.</li>
+</ol><p class="then"><b>Then explore:</b> slide κ toward 0. The formula contains 1/κ, yet the shape smoothly becomes a straight line. Why is that not a contradiction?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">Both coordinates are 0/0 limits with finite values: $(1-\cos\kappa\ell)/\kappa\approx\kappa\ell^2/2\to0$ and $\sin(\kappa\ell)/\kappa\to\ell$. The singularity is in the formula, not in the geometry (a removable singularity). Codes switch to the Taylor series for very small $\kappa$; the step function used on these pages does exactly that.</div></details></div>
+<div class="riggrid">
+<div><div class="fig tall" id="fArc"><canvas></canvas><span class="hint">drag to rotate</span></div>
+<p class="key"><b>Key.</b> <span class="sw" style="background:var(--z)"></span>blue = the arc from the closed-form formula. Black dots = the same arc obtained by integrating $\mathbf R'=\mathbf R\hat{\mathbf u}$ step by step. <span class="sw" style="background:var(--acc)"></span>shaded vertical plane = the bending plane; the orange arc on the floor shows its angle φ from the x axis. Grey bar = base.</p></div>
+<div><div id="cArc"></div><div class="readout" id="oArc"></div></div></div>
+</div>
+<h3>Is "constant curvature" a good model of a soft robot?</h3>
+<p>Modelling each segment of a robot as one such arc is the <b>constant-curvature (CC)</b> assumption; several segments chained together give <b>piecewise constant curvature (PCC)</b> <span class="small">(review: Webster &amp; Jones 2010)</span>. Part 7 derives exactly when mechanics justifies it. The geometric trade-off is already visible:</p>
+<div class="cc">
+<div><h4>Why it is useful</h4><ul>
+<li><b>Few numbers:</b> 3 per segment $(\kappa,\phi,\ell)$, instead of a whole function $\mathbf u(s)$.</li>
+<li><b>Closed form:</b> the pose of any point is the formula above. It needs no integration, is fast enough for real-time control, and has an easy Jacobian (the matrix that converts small changes of $(\kappa,\phi,\ell)$ into small motions of the tip, used for control).</li>
+<li><b>Simple link to actuators:</b> for a uniform segment bent only by internal actuators (tendons, pressure chambers) and free of external loads, the shape really <i>is</i> an arc, and the actuator lengths map neatly onto $(\kappa,\phi,\ell)$.</li>
+</ul></div>
+<div><h4>When it breaks down</h4><ul>
+<li><b>External loads:</b> gravity, a payload or contact create a bending moment that varies along the robot, so the curvature varies too. Long, heavy or very soft arms sag away from an arc.</li>
+<li><b>Non-uniform segments:</b> stiffness that changes along the body (tapering, different materials) gives non-constant curvature even without loads.</li>
+<li><b>Shapes it cannot make:</b> one arc cannot bend both ways (an S) within a segment, cannot represent twist, and does not by itself capture shear or extension.</li>
+</ul></div></div>
+</div></section>
+
+<!-- 1.10 -->
+<section class="band" id="s110"><div class="wrap prose">
+<span class="num">1.10</span>
+<h2>Beyond one arc: kinematics with varying curvature</h2>
+<p>When the curvature is not constant, we can still describe the shape with a few numbers by choosing a <b>form</b> for $\mathbf u(s)$. Two families are common in soft and continuum robotics:</p>
+<ul>
+<li><b>Piecewise constant curvature (PCC):</b> chain several arcs, each with its own $(\kappa_i,\phi_i,\ell_i)$. Inside each piece $\mathbf u$ is constant; it jumps at the joints. The pose at the end of the chain is the product of the arcs' transforms.</li>
+<li><b>Smoothly varying (modal or polynomial) curvature:</b> write each component as a short series, e.g. $u_2(s)=q_0+q_1s+q_2s^2$ (polynomial curvature, Della Santina &amp; Rus 2020), or more generally $u(s)=\sum_i q_i\,\Phi_i(s)$ with chosen shape functions $\Phi_i$ (the modal approach of Chirikjian &amp; Burdick 1994). The coefficients $q_i$ become the robot's <b>configuration</b>: the short list of numbers that fixes its whole shape.</li>
+</ul>
+<p>Either way, the geometry is the same as in 1.8: choose $\mathbf u(s)$, integrate $\mathbf R'=\mathbf R\hat{\mathbf u}$ and $\mathbf p'=\mathbf d_3$. Below, a smooth curvature profile (the "true" shape) is approximated by $N$ arcs, each arc using the <b>average</b> of $\mathbf u$ over its piece. How many arcs do we need?</p>
+<div class="rig"><h4>Smooth curvature (black) approximated by N constant-curvature arcs (orange)</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Press <b>affine κ</b> ($u_2=2+10s$, curvature growing along the body) and set <b>arcs N = 1</b>. The single orange arc misses the tip by about 17% of the length.</li>
+<li>Step <b>N = 2, 4, 8</b>. The orange chain hugs the black curve; the tip error drops to about 4%, 1.3% and 0.3%. Each doubling of N cuts the error about 4×.</li>
+<li>Press <b>S-shape</b> with N = 1. The average curvature is about zero, so the single arc is a <b>straight line</b>, completely wrong. With N = 2 the two arcs can bend opposite ways.</li>
+</ol><p class="then"><b>Then explore:</b> press <b>3D</b>, which also bends about $\mathbf d_1$, and rotate the view. Then shape your own profile with the q sliders and find the smallest N that keeps the tip error below 1%.</p><details class="ans"><summary>Show a worked answer</summary><div class="a">For the default affine profile ($u_2=2+10s$) the tip error is 1.33% with 4 arcs and 0.59% with 6, so 6 arcs keep it below 1% (5 would also do: the $1/N^2$ trend predicts about 0.85%). Profiles that change sign or wiggle need more arcs, and in 3D every arc also needs its own bending direction $\varphi$.</div></details></div>
+<div class="riggrid">
+<div><div class="fig tall" id="fPcc"><canvas></canvas><span class="hint">drag to rotate</span></div><div class="fig short" id="fPccPlot" style="margin-top:8px"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Black = the shape from the smooth curvature $\mathbf u(s)$. <span class="sw" style="background:var(--acc)"></span>orange = the PCC approximation: $N$ arcs, with joints marked by dots. Grey bar = base. Lower plot: black = smooth bending curvature $u_2(s)$; orange steps = the constant value used in each arc (the average over that piece); <span class="sw" style="background:var(--x)"></span>red = $u_1(s)$ when non-zero (3D bending).</p></div>
+<div><div id="cPcc"></div>
+<div class="row"><span class="lab">presets:</span><button data-pp="affine">affine κ</button><button data-pp="S">S-shape</button><button data-pp="hook">hook</button><button data-pp="3d">3D</button></div>
+<div class="readout" id="oPcc"></div></div></div>
+</div>
+<p><b>Which one to use?</b> PCC keeps the closed-form arcs and physical meaning per segment, but needs many pieces for strongly varying curvature. Polynomial or modal curvature captures smooth variation with very few numbers, but each pose needs a short numerical integration. Neither is mechanics yet: these are only ways to <i>describe</i> shapes. Parts 2–6 supply the mechanics that decides <i>which</i> $\mathbf u(s)$ a loaded robot actually takes. The "piecewise constant strain" model (Renda et al. 2018) extends the PCC idea to all six strains of Part 2.</p>
+</div></section>
+
+<section class="band" id="robot"><div class="wrap prose">
+<div class="robotbox"><b>Course robot</b>
+<p>Pull two neighbouring tendons of the course robot equally (those at 0° and 90° around the axis): the robot bends toward the direction halfway between them, $\varphi=45°$. If the curvature is again 7.85 m⁻¹ (a 90° bend), the arc of 1.9 simply swings about z: the tip moves to</p>
+<div class="eqbox">\[\mathbf p(L)=\big(127\cos45°,\ 127\sin45°,\ 127\big)\ \text{mm}=(90,\ 90,\ 127)\ \text{mm}.\]</div>
+<p>In the material frame, the curvature vector $\mathbf u$ has bending components $(u_1,u_2)$ of total size 7.85 m⁻¹ and no twist, $u_3=0$: straight tendons pulling on a round wire cannot twist it. The tip disk's frame $\mathbf R(L)$ is turned 90° about the horizontal axis perpendicular to the bending plane.</p>
+</div>
+</div></section>
+
+<section class="band" id="sum"><div class="wrap prose">
+<h2>Part 1b in four lines</h2>
+<ol>
+<li>The Frenet frame fails on straight pieces and inflections, and it cannot see material twist.</li>
+<li>A material frame is a rotation matrix $\mathbf R=[\mathbf d_1\,\mathbf d_2\,\mathbf d_3]$, and $\mathbf R'=\mathbf R\hat{\mathbf u}$ defines the curvature vector: two bending rates and one twist rate.</li>
+<li>Given $\mathbf u(s)$, integrating gives the shape. Constant $\mathbf u$ gives a helix; with no twist, a circular arc (constant curvature).</li>
+<li>Varying curvature can be described by chains of arcs (PCC) or by a few coefficients of a smooth series.</li>
+</ol>
+<p><b>Explore further in Python.</b> Every computation of this part is in the companion Jupyter notebook, <a href="rods_python_examples.ipynb" download>rods_python_examples.ipynb</a>, under "Part 1b". Open it in Jupyter, VS Code or Google Colab, change the numbers, and take the models beyond what the sliders allow.</p>
+<p><b>Next, Part 2:</b> the rod is allowed to stretch and shear, so $\mathbf p'$ need no longer equal $\mathbf d_3$. That adds three more strains, $\mathbf v$, and completes the description of how a rod can deform.</p>
+</div></section>
+
+<section class="band" id="ex"><div class="wrap prose">
+<h2>Exercises</h2>
+<div class="exlist"><ol><li>Write the rotation matrix of a frame turned by 90° about y, and read off the three directors.<details><summary>Show the solution</summary><div class="a">$\mathbf R_y(90°)=\begin{pmatrix}0&0&1\\0&1&0\\-1&0&0\end{pmatrix}$. Its columns are $\mathbf d_1=(0,0,-1)$, $\mathbf d_2=(0,1,0)$, $\mathbf d_3=(1,0,0)$: the rod's axis now points along +x, and $\mathbf d_1$ points down.</div></details></li><li>Show that $\mathbf R'=\mathbf R\hat{\mathbf u}$ with constant $\mathbf u=(0,\kappa,0)$ and $\mathbf R(0)=\mathbf I$ gives $\mathbf d_3(s)=(\sin\kappa s,0,\cos\kappa s)$.<details><summary>Show the solution</summary><div class="a">The solution is $\mathbf R(s)=\exp(s\hat{\mathbf u})=\mathbf R_y(\kappa s)$, a rotation about y by $\kappa s$. Its third column is $(\sin\kappa s,0,\cos\kappa s)$. Check: $\mathbf d_3'=\kappa(\cos\kappa s,0,-\sin\kappa s)=\kappa\mathbf d_1$, which is $\mathbf R(\mathbf u\times\mathbf e_3)$ with $\mathbf u\times\mathbf e_3=(\kappa,0,0)$.</div></details></li><li>Compute $\hat{\mathbf u}$ for $\mathbf u=(1,2,3)$ and verify that $\hat{\mathbf u}\mathbf e_1=\mathbf u\times\mathbf e_1$.<details><summary>Show the solution</summary><div class="a">$\hat{\mathbf u}=\begin{pmatrix}0&-3&2\\3&0&-1\\-2&1&0\end{pmatrix}$; its first column is $(0,3,-2)$, and $\mathbf u\times\mathbf e_1=(1,2,3)\times(1,0,0)=(0,3,-2)$.</div></details></li><li>Course robot: it bends 90° toward +y (the tendon at 90° pulled). Where is the tip, and what is its $\mathbf u$?<details><summary>Show the solution</summary><div class="a">The arc swings into the y–z plane: tip at (0, 127, 127) mm. The bend is about $-\mathbf d_1$: $\mathbf u=(-7.85,0,0)$ m⁻¹, since $\mathbf d_3'=-u_1\mathbf d_2$ must point toward +y.</div></details></li></ol></div>
+</div></section>
+
+<section class="band" id="refs"><div class="wrap prose">
+<h3>References for Part 1b</h3>
+<ul class="small reflist">
+<li>Bishop, R. L. (1975). There is more than one way to frame a curve. <i>American Mathematical Monthly</i> 82(3), 246–251.</li>
+<li>Hirose, S. (1993). <i>Biologically Inspired Robots: Snake-like Locomotors and Manipulators</i>. Oxford University Press.</li>
+<li>Webster, R. J., &amp; Jones, B. A. (2010). Design and kinematic modeling of constant curvature continuum robots: a review. <i>International Journal of Robotics Research</i> 29(13), 1661–1683.</li>
+<li>Chirikjian, G. S., &amp; Burdick, J. W. (1994). A modal approach to hyper-redundant manipulator kinematics. <i>IEEE Transactions on Robotics and Automation</i> 10(3), 343–354.</li>
+<li>Della Santina, C., &amp; Rus, D. (2020). Control oriented modeling of soft robots: the polynomial curvature case. <i>IEEE Robotics and Automation Letters</i> 5(2), 290–298.</li>
+<li>Renda, F., Boyer, F., Dias, J., &amp; Seneviratne, L. (2018). Discrete Cosserat approach for multisection soft manipulator dynamics. <i>IEEE Transactions on Robotics</i> 34(6), 1518–1533.</li>
+</ul>
+<footer><p>© 2026 Suraj Borate and Madhu Vadali. Authors: Suraj Borate, Madhu Vadali, Claude.</p><p>Every interactive figure is computed live in your browser. Each was checked against exact formulas before publishing. The same computations are available in Python in the companion notebook.</p></footer>
+</div></section>
+</main>
+<script>{
+// ===== math core (no DOM) =====
+const M = (() => {
+  const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, k) => a.map(v => v * k);
+  const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), norm = a => Math.sqrt(dot(a, a));
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = a => { const n = norm(a); return n > 1e-300 ? mul(a, 1 / n) : a.slice(); };
+  const I3 = () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const mm = (A, B) => A.map((r, i) => B[0].map((_, j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+  const mv = (A, v) => A.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+  const T = A => A[0].map((_, j) => A.map(r => r[j]));
+  const hat = u => [[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]];
+  const det = A => A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+  const Rx = a => { const c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, -s], [0, s, c]]; };
+  const Ry = a => { const c = Math.cos(a), s = Math.sin(a); return [[c, 0, s], [0, 1, 0], [-s, 0, c]]; };
+  const Rz = a => { const c = Math.cos(a), s = Math.sin(a); return [[c, -s, 0], [s, c, 0], [0, 0, 1]]; };
+  const col = (A, j) => [A[0][j], A[1][j], A[2][j]];
+  // exact step of p' = R e3, R' = R hat(u) for constant u over length h (exponential map of SE(3))
+  function stepSE3(R, p, u, h) {
+    const w = mul(u, h), th = norm(w), W = hat(w), W2 = mm(W, W);
+    let A, B, C;
+    if (th < 1e-8) { A = 1 - th * th / 6; B = 0.5 - th * th / 24; C = 1 / 6 - th * th / 120; }
+    else { A = Math.sin(th) / th; B = (1 - Math.cos(th)) / (th * th); C = (th - Math.sin(th)) / (th * th * th); }
+    const E = I3().map((r, i) => r.map((v, j) => v + A * W[i][j] + B * W2[i][j]));     // Rodrigues: exp(W)
+    const V = I3().map((r, i) => r.map((v, j) => v + B * W[i][j] + C * W2[i][j]));
+    const dp = mv(R, mv(V, [0, 0, h]));
+    return [mm(R, E), add(p, dp)];
+  }
+  // integrate a rod from body curvature u(s) (midpoint value per step); returns arrays of s, p, R
+  function rodFromU(uFun, L, N) {
+    let R = I3(), p = [0, 0, 0]; const S = [0], P = [p], RR = [R], h = L / N;
+    for (let i = 0; i < N; i++) { [R, p] = stepSE3(R, p, uFun((i + 0.5) * h), h); S.push((i + 1) * h); P.push(p); RR.push(R); }
+    return { S, P, R: RR };
+  }
+  // plane curve in the x-z plane from curvature k(s): theta from +z toward +x, x' = sin(theta), z' = cos(theta)
+  function planeFromKappa(kFun, L, N) {
+    let x = 0, z = 0, th = 0; const out = [{ s: 0, x, z, th, k: kFun(0) }], h = L / N;
+    for (let i = 0; i < N; i++) {
+      const s0 = i * h, k0 = kFun(s0), km = kFun(s0 + h / 2), k1 = kFun(s0 + h);
+      const thm = th + h / 2 * (k0 + km) / 2, th1 = th + h * (k0 + 4 * km + k1) / 6;   // Simpson for theta
+      x += h / 6 * (Math.sin(th) + 4 * Math.sin(thm) + Math.sin(th1)); z += h / 6 * (Math.cos(th) + 4 * Math.cos(thm) + Math.cos(th1));
+      th = th1; out.push({ s: s0 + h, x, z, th, k: k1 });
+    }
+    return out;
+  }
+  // curvature and torsion of a sampled 3D curve by central differences
+  function kappaTau(P, h, i) {
+    const d1 = mul(sub(P[i + 1], P[i - 1]), 1 / (2 * h));
+    const d2 = mul(add(sub(P[i + 1], mul(P[i], 2)), P[i - 1]), 1 / (h * h));
+    const d3 = mul(add(sub(sub(P[i + 2], mul(P[i + 1], 2)), P[i - 2]), mul(P[i - 1], 2)), 1 / (2 * h * h * h));
+    const c = cross(d1, d2), nc = norm(c);
+    return { k: nc / Math.pow(norm(d1), 3), t: nc > 1e-12 ? dot(c, d3) / (nc * nc) : 0 };
+  }
+  return { add, sub, mul, dot, norm, cross, unit, I3, mm, mv, T, hat, det, Rx, Ry, Rz, col, stepSE3, rodFromU, planeFromKappa, kappaTau };
+})();
+if (typeof module !== 'undefined') module.exports = M;
+// ===== UI helpers =====
+const $ = id => document.getElementById(id);
+const DEG = 180 / Math.PI;
+const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
+const C = {};
+function readC() { for (const n of ['ink', 'ink2', 'rule', 'panel', 'panel2', 'bg', 'x', 'y', 'z', 'acc', 'vio', 'curve', 'lookr']) { probe.style.color = `var(--${n})`; C[n] = getComputedStyle(probe).color; } }
+readC();
+const REDRAW = [];
+const redrawAll = () => { readC(); REDRAW.forEach(f => { try { f(); } catch (e) { console.error(e); } }); };
+new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const alpha = (col, a) => col.replace('rgb(', 'rgba(').replace(')', `,${a})`);
+const fmt = (v, d = 3) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d);
+
+function canv(fig) {
+  const cv = fig.querySelector('canvas'), r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
+  const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+  if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d; }
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  return { g, W, H, cv };
+}
+function onResize(fig, draw) { new ResizeObserver(() => draw()).observe(fig); REDRAW.push(draw); }
+
+// 2D world (x right, z up) -> screen, keeping aspect ratio
+function view2d(W, H, b, pad = 28) {
+  const k = Math.min((W - 2 * pad) / (b.x1 - b.x0), (H - 2 * pad) / (b.z1 - b.z0));
+  const ox = W / 2 - k * (b.x0 + b.x1) / 2, oy = H / 2 + k * (b.z0 + b.z1) / 2;
+  return { k, S: (x, z) => [ox + k * x, oy - k * z], inv: (px, py) => [(px - ox) / k, (oy - py) / k] };
+}
+function arrow(g, p0, p1, col, w = 2.5, hs = 9, dash) {
+  const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy); if (L < 1e-6) return;
+  const ux = dx / L, uy = dy / L, h = Math.min(hs, L * 0.45);
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = w; g.setLineDash(dash || []);
+  g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0] - ux * h * 0.7, p1[1] - uy * h * 0.7); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p1[0] - ux * h - uy * h * 0.5, p1[1] - uy * h + ux * h * 0.5); g.lineTo(p1[0] - ux * h + uy * h * 0.5, p1[1] - uy * h - ux * h * 0.5); g.closePath(); g.fill();
+}
+function poly(g, pts, col, w = 2, dash) { if (!pts.length) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]); }
+function dotP(g, p, r, col) { g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], r, 0, 2 * Math.PI); g.fill(); }
+function label(g, txt, p, col, size = 13, align = 'left') { g.fillStyle = col; g.font = `${size}px "IBM Plex Sans", system-ui, sans-serif`; g.textAlign = align; g.fillText(txt, p[0], p[1]); g.textAlign = 'left'; }
+function badge2d(g, W, H) {
+  const o = [16, H - 14];
+  arrow(g, o, [o[0] + 30, o[1]], C.x, 2, 6); arrow(g, o, [o[0], o[1] - 30], C.z, 2, 6);
+  label(g, 'x', [o[0] + 33, o[1] + 4], C.x, 12); label(g, 'z', [o[0] - 4, o[1] - 34], C.z, 12);
+  g.strokeStyle = C.y; g.lineWidth = 1.4; g.beginPath(); g.arc(o[0], o[1], 4.5, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(o[0] - 3, o[1] - 3); g.lineTo(o[0] + 3, o[1] + 3); g.moveTo(o[0] + 3, o[1] - 3); g.lineTo(o[0] - 3, o[1] + 3); g.stroke();
+}
+
+// 3D orthographic view: at yaw = pitch = 0 we look along +y (x right, z up), as in 2D
+class View3D {
+  constructor(fig, draw, yaw = -0.55, pitch = 0.32) {
+    this.yaw = yaw; this.pitch = pitch; this.fig = fig; this.draw = draw;
+    const cv = fig.querySelector('canvas'); let d = null;
+    cv.addEventListener('pointerdown', e => { d = [e.clientX, e.clientY, this.yaw, this.pitch]; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!d) return; this.yaw = d[2] - (e.clientX - d[0]) * 0.01; this.pitch = Math.max(-1.45, Math.min(1.45, d[3] + (e.clientY - d[1]) * 0.01)); draw(); });
+    cv.addEventListener('pointerup', () => d = null); cv.addEventListener('pointercancel', () => d = null);
+    onResize(fig, draw);
+  }
+  rot(p) { const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    const x1 = p[0] * cy + p[1] * sy, y1 = -p[0] * sy + p[1] * cy; return [x1, y1 * sp + p[2] * cp, y1 * cp - p[2] * sp]; }
+  frame(W, H, center, radius) { this.W = W; this.H = H; this.c = center; this.k = Math.min(W, H) * 0.42 / radius; }
+  P(p) { const q = this.rot(M.sub(p, this.c)); return [this.W / 2 + this.k * q[0], this.H / 2 - this.k * q[1], q[2]]; }
+  badge(g) {
+    const o = [34, this.H - 34];
+    [[1, 0, 0, C.x, 'x'], [0, 1, 0, C.y, 'y'], [0, 0, 1, C.z, 'z']].forEach(([a, b, c, col, n]) => {
+      const q = this.rot([a, b, c]); const e = [o[0] + 24 * q[0], o[1] - 24 * q[1]]; arrow(g, o, e, col, 2, 6); label(g, n, [e[0] + 3, e[1] - 2], col, 12);
+    });
+  }
+}
+function bounds(P) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; P.forEach(p => p.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }));
+  const c = lo.map((v, i) => (v + hi[i]) / 2); const r = Math.max(0.05, ...hi.map((v, i) => (v - lo[i]) / 2)); return { c, r: r * 1.15 }; }
+
+// a simple line chart on a canvas; series: [{x:[],y:[],col,w}], cursor x, labels
+function chart(fig, o) {
+  const { g, W, H } = canv(fig); const m = { l: 52, r: 12, t: 12, b: 30 };
+  const xs = o.series.flatMap(s => s.x), ys = o.series.flatMap(s => s.y).filter(isFinite);
+  let x0 = o.x0 ?? Math.min(...xs), x1 = o.x1 ?? Math.max(...xs), y0 = o.y0 ?? Math.min(0, ...ys), y1 = o.y1 ?? Math.max(...ys);
+  if (o.logy) { y0 = Math.log10(Math.max(o.y0 ?? Math.min(...ys), 1e-300)); y1 = Math.log10(Math.max(...ys)); y0 = Math.floor(y0); y1 = Math.ceil(y1); }
+  if (y1 - y0 < 1e-9) { y1 += 1; y0 -= 1; }
+  const tx = o.logx ? Math.log10 : (v => v); const X0 = tx(x0), X1 = tx(x1);
+  const X = v => m.l + (tx(v) - X0) / (X1 - X0) * (W - m.l - m.r), Y = v => H - m.b - ((o.logy ? Math.log10(Math.max(v, 1e-300)) : v) - y0) / (y1 - y0) * (H - m.t - m.b);
+  g.font = '11.5px "IBM Plex Sans", sans-serif'; g.fillStyle = C.ink2; g.strokeStyle = C.rule; g.lineWidth = 1;
+  const ticks = o.logy ? Array.from({ length: y1 - y0 + 1 }, (_, i) => 10 ** (y0 + i)) : niceTicks(y0, y1, 4);
+  ticks.forEach(v => { const yy = Y(v); g.beginPath(); g.moveTo(m.l, yy); g.lineTo(W - m.r, yy); g.stroke(); g.textAlign = 'right'; g.fillText(o.logy ? '1e' + Math.round(Math.log10(v)) : +v.toFixed(3), m.l - 5, yy + 4); });
+  (o.xticks || niceTicks(x0, x1, 5)).forEach(v => { g.textAlign = 'center'; g.fillText(+v.toFixed(3), X(v), H - m.b + 15); });
+  g.textAlign = 'center'; g.fillText(o.xlabel || '', (m.l + W - m.r) / 2, H - 2);
+  g.save(); g.translate(12, (m.t + H - m.b) / 2); g.rotate(-Math.PI / 2); g.fillText(o.ylabel || '', 0, 0); g.restore(); g.textAlign = 'left';
+  if (!o.logy && y0 < 0 && y1 > 0) { g.strokeStyle = C.ink2; g.beginPath(); g.moveTo(m.l, Y(0)); g.lineTo(W - m.r, Y(0)); g.stroke(); }
+  for (const s of o.series) { if (!s.noline) poly(g, s.x.map((x, i) => [X(x), Y(s.y[i])]).filter(p => isFinite(p[1])), s.col, s.w || 2, s.dash); if (s.marks) s.x.forEach((x, i) => dotP(g, [X(x), Y(s.y[i])], 3.5, s.col)); }
+  if (o.cursor != null) { g.strokeStyle = C.x; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(o.cursor), m.t); g.lineTo(X(o.cursor), H - m.b); g.stroke(); g.setLineDash([]); if (o.cursorY != null) dotP(g, [X(o.cursor), Y(o.cursorY)], 5, C.x); }
+}
+function niceTicks(a, b, n) { const r = (b - a) / n, p = 10 ** Math.floor(Math.log10(r || 1)), f = r / p, st = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9 * st; v += st) out.push(+v.toFixed(10)); return out; }
+
+function slider(host, o) {
+  const row = document.createElement('div'); row.className = 'ctl';
+  row.innerHTML = `<label for="${o.id}">${o.label}</label><input type="range" id="${o.id}" min="${o.min}" max="${o.max}" step="${o.step}" value="${o.value}"><output for="${o.id}"></output>`;
+  host.appendChild(row);
+  const inp = row.querySelector('input'), out = row.querySelector('output');
+  const show = () => out.textContent = o.fmt ? o.fmt(+inp.value) : inp.value;
+  inp.addEventListener('input', () => { show(); o.on && o.on(+inp.value); }); show();
+  return { get v() { return +inp.value; }, set(x) { inp.value = x; show(); }, row, inp };
+}
+// play / pause animation helper: f(progress 0..1) is called each frame
+function player(btn, dur, f, done) {
+  let raf = 0, t0 = 0, running = false, prog = 0;
+  const stop = () => { running = false; cancelAnimationFrame(raf); btn.textContent = '▶ ' + (btn.dataset.lab || 'Play'); };
+  btn.dataset.lab = btn.textContent.replace('▶ ', '');
+  const tick = now => { prog = Math.max(0, Math.min(1, (now - t0) / dur)); f(prog); if (prog < 1 && running) raf = requestAnimationFrame(tick); else { stop(); done && done(); } };
+  btn.addEventListener('click', () => {
+    if (running) { stop(); return; }
+    running = true; btn.textContent = '❚❚ Pause'; t0 = performance.now() - (prog >= 1 ? 0 : prog * dur); if (prog >= 1) prog = 0; raf = requestAnimationFrame(tick);
+  });
+  return { stop, reset() { stop(); prog = 0; } };
+}
+
+// ===== in-browser Python (Pyodide), loaded on first Run =====
+const PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/';
+let pyReady = null;
+function getPy(status) {
+  if (!pyReady) pyReady = (async () => {
+    status('downloading Python (first run only, about 20 MB)…');
+    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = PYODIDE_URL + 'pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not load Pyodide')); document.head.appendChild(s); });
+    const py = await loadPyodide({ indexURL: PYODIDE_URL });
+    status('loading numpy and matplotlib…');
+    await py.loadPackage(['numpy', 'matplotlib'], { messageCallback: () => {} });
+    await py.runPythonAsync(`
+import io, base64, warnings
+warnings.filterwarnings('ignore')
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+plt.show = lambda *a, **k: None
+def _grab_figures():
+    out = []
+    for n in plt.get_fignums():
+        b = io.BytesIO(); plt.figure(n).savefig(b, format='png', dpi=90, bbox_inches='tight')
+        out.append(base64.b64encode(b.getvalue()).decode())
+    plt.close('all')
+    return out
+`);
+    return py;
+  })();
+  return pyReady;
+}
+document.querySelectorAll('button[data-run]').forEach(btn => {
+  const box = btn.closest('details'), ta = $(btn.dataset.run), out = box.querySelector('.pyout'), img = box.querySelector('.pyimg'), st = box.querySelector('.pystat');
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; out.textContent = ''; img.innerHTML = '';
+    const status = s => st.textContent = s;
+    try {
+      const py = await getPy(status); status('running…');
+      const lines = []; py.setStdout({ batched: s => lines.push(s) }); py.setStderr({ batched: s => lines.push(s) });
+      try { await py.loadPackagesFromImports(ta.value, { messageCallback: () => {} }); await py.runPythonAsync(ta.value); }
+      catch (e) { lines.push(String(e.message || e).split('\n').slice(-6).join('\n')); }
+      out.textContent = lines.join('\n') || '(no printed output)';
+      const figs = py.runPython('_grab_figures()').toJs();
+      figs.forEach(b64 => { const im = document.createElement('img'); im.alt = 'figure produced by the Python code'; im.src = 'data:image/png;base64,' + b64; img.appendChild(im); });
+      status('done');
+    } catch (e) { status(''); out.textContent = 'Python could not start: ' + e.message + '\nYou can still copy this code into Jupyter or Colab.'; pyReady = null; }
+    btn.disabled = false;
+  });
+});
+// ===== accessibility: give every figure a text alternative (rig title + its key) and announce readouts =====
+document.querySelectorAll('.rig').forEach(rig => {
+  const title = (rig.querySelector('h4') || {}).textContent || 'Interactive figure';
+  const key = ((rig.querySelector('.key') || {}).textContent || '').replace(/\s+/g, ' ').trim();
+  rig.querySelectorAll('.fig canvas').forEach((cv, i, all) => {
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('aria-label', `${title}${all.length > 1 ? ` (panel ${i + 1} of ${all.length})` : ''}. ${key} The numbers shown are also given in the text readout next to the figure.`);
+  });
+  rig.querySelectorAll('.readout').forEach(r => { r.setAttribute('aria-live', 'polite'); r.setAttribute('role', 'status'); });
+});
+// ===== 1.6 Frenet failure =====
+(() => {
+  const fig = $('fFail'); const kf = s => s < 0.35 ? 5 : s < 0.65 ? 0 : -5;
+  const N = 2000, c = M.planeFromKappa(kf, 1, N); let i0 = 200, V;
+  function draw() {
+    const { g, W, H } = canv(fig); const xs = c.map(q => q.x), zs = c.map(q => q.z);
+    V = view2d(W, H, { x0: Math.min(...xs) - 0.2, x1: Math.max(...xs) + 0.2, z0: Math.min(...zs) - 0.1, z1: Math.max(...zs) + 0.1 });
+    const seg = (a, b, col) => poly(g, c.slice(a, b + 1).map(q => V.S(q.x, q.z)), col, 4);
+    seg(0, 700, C.ink); seg(700, 1300, alpha(C.ink2, 0.7)); seg(1300, N, C.ink);
+    const q = c[i0], p = V.S(q.x, q.z), T = [Math.sin(q.th), Math.cos(q.th)], d1 = [Math.cos(q.th), -Math.sin(q.th)], k = kf(q.s), Lp = 60;
+    arrow(g, p, [p[0] + Lp * T[0], p[1] - Lp * T[1]], C.z, 3);
+    arrow(g, p, [p[0] + Lp * d1[0], p[1] - Lp * d1[1]], C.x, 5);
+    let st;
+    if (k !== 0) { const Nn = [Math.sign(k) * d1[0], Math.sign(k) * d1[1]]; arrow(g, p, [p[0] + 1.3 * Lp * Nn[0], p[1] - 1.3 * Lp * Nn[1]], C.acc, 2.5); st = Math.sign(k) > 0 ? 'N = +d₁ (same side)' : '<b>N = −d₁ (flipped to the other side)</b>'; }
+    else st = '<b>κ = 0: N is undefined</b> (no arrow drawn)';
+    dotP(g, p, 7, C.x); label(g, 'straight', V.S(c[1000].x + 0.04, c[1000].z), C.ink2, 12);
+    badge2d(g, W, H);
+    $('oFail').innerHTML = `s = ${fmt(q.s, 3)}   κ = ${k}<br>${st}<br>material d₁ is always defined and changes smoothly`;
+  }
+  const cv = fig.querySelector('canvas'); let dg = false;
+  const pick = e => { const r = cv.getBoundingClientRect(), w = V.inv(e.clientX - r.left, e.clientY - r.top); let b = 0, bd = 1e9; c.forEach((q, i) => { const d = (q.x - w[0]) ** 2 + (q.z - w[1]) ** 2; if (d < bd) { bd = d; b = i; } }); i0 = b; draw(); };
+  cv.addEventListener('pointerdown', e => { dg = true; cv.setPointerCapture(e.pointerId); pick(e); }); cv.addEventListener('pointermove', e => { if (dg) pick(e); }); cv.addEventListener('pointerup', () => dg = false);
+  onResize(fig, draw);
+})();
+
+// ===== 1.7 directors along a rod =====
+(() => {
+  const fig = $('fDir'), host = $('cDir'); let view, shape = 'bent';
+  const st = slider(host, { id: 'dirS', label: 'station s', min: 0, max: 1, step: 0.005, value: 0, fmt: v => fmt(v, 3), on: () => draw() });
+  const SH = { straight: [0, 0, 0], bent: [0, 4, 0], twist: [0, 0, 6], curl: [2.5, 4, 5] };
+  document.querySelectorAll('[data-dp]').forEach(b => b.addEventListener('click', () => { shape = b.dataset.dp; walk.reset(); draw(); }));
+  function draw() {
+    const N = 400, u = SH[shape], rod = M.rodFromU(() => u, 1, N);
+    const { g, W, H } = canv(fig); const bb = bounds(rod.P.concat([[0, 0, 0], [0.3, 0.3, 0]])); const RR = Math.max(bb.r, 0.45); view.frame(W, H, bb.c, RR);
+    const rr = 0.07, fl = 0.24;
+    // world axes at the base
+    [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach((e, j) => arrow(g, view.P([0, 0, 0]), view.P(M.mul(e, 0.32)), alpha([C.x, C.y, C.z][j], 0.35), 1.5, 7, [4, 4]));
+    for (let i = 0; i <= N; i += 20) {
+      const R = rod.R[i], P = rod.P[i];
+      poly(g, Array.from({ length: 29 }, (_, k) => { const a = 2 * Math.PI * k / 28; return view.P(M.add(P, M.add(M.mul(M.col(R, 0), rr * Math.cos(a)), M.mul(M.col(R, 1), rr * Math.sin(a))))); }), alpha(C.ink2, 0.45), 1.1);
+    }
+    poly(g, rod.P.map(p => view.P(p)), C.ink, 3);
+    poly(g, rod.P.map((p, i) => view.P(M.add(p, M.mul(M.col(rod.R[i], 0), rr)))), C.x, 2.2);
+    poly(g, rod.P.map((p, i) => view.P(M.add(p, M.mul(M.col(rod.R[i], 1), rr)))), C.y, 2.2);
+    const i = Math.round(st.v * N), R = rod.R[i], P = rod.P[i], p = view.P(P);
+    const disc = Array.from({ length: 41 }, (_, k) => { const a = 2 * Math.PI * k / 40; return view.P(M.add(P, M.add(M.mul(M.col(R, 0), 1.6 * rr * Math.cos(a)), M.mul(M.col(R, 1), 1.6 * rr * Math.sin(a))))); });
+    g.fillStyle = alpha(C.acc, 0.22); g.beginPath(); disc.forEach((q, k) => k ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.fill(); poly(g, disc, C.acc, 1.5);
+    [0, 1, 2].map(j => ({ j, d: view.P(M.add(P, M.mul(M.col(R, j), fl)))[2] })).sort((a, b) => b.d - a.d).forEach(({ j }) => {
+      const e = view.P(M.add(P, M.mul(M.col(R, j), fl))); arrow(g, p, e, [C.x, C.y, C.z][j], 3.5, 10);
+      label(g, ['d₁', 'd₂', 'd₃'][j], view.P(M.add(P, M.mul(M.col(R, j), fl * 1.18))), [C.x, C.y, C.z][j], 14);
+    });
+    dotP(g, p, 4, C.ink);
+    const b0 = view.P([0, 0, 0]); g.fillStyle = C.ink2; g.fillRect(b0[0] - 12, b0[1] - 3, 24, 6);
+    view.badge(g);
+    const cl = ['var(--x)', 'var(--y)', 'var(--z)'];
+    $('oDirM').innerHTML = `<div class="mat" aria-label="directors as columns">${R.map(r => r.map((v, j) => `<span style="color:${cl[j]}">${fmt(v, 3)}</span>`).join('')).join('')}</div>`;
+    const d = [0, 1, 2].map(j => M.col(R, j)), c31 = M.cross(d[2], d[0]);
+    $('oDir').innerHTML = `s = ${fmt(st.v, 3)}   u = (${u.join(', ')}) 1/m<br>|d₁|, |d₂|, |d₃| = ${d.map(x => fmt(M.norm(x), 4)).join(', ')}<br>d₁·d₂ = ${fmt(M.dot(d[0], d[1]), 4)}, d₂·d₃ = ${fmt(M.dot(d[1], d[2]), 4)}, d₃·d₁ = ${fmt(M.dot(d[2], d[0]), 4)}<br>|d₃ × d₁ − d₂| = ${M.norm(M.sub(c31, d[1])).toExponential(1)} <span class="ok">✓</span>` + (Math.hypot(u[0], u[1]) < 1e-9 ? '<br>centreline straight: κ = 0, no Frenet frame here' : '');
+  }
+  view = new View3D(fig, draw, -0.55, 0.3);
+  const walk = player($('dirWalk'), 5000, q => { st.set(q); draw(); });
+})();
+
+// ===== 1.7 rotation matrix =====
+(() => {
+  const fig = $('fRot'), host = $('cRot'); const o = {}; let view;
+  o.al = slider(host, { id: 'ral', label: 'α about z (°)', min: -180, max: 180, step: 1, value: 0, fmt: v => v + '°', on: () => draw() });
+  o.be = slider(host, { id: 'rbe', label: 'β about y (°)', min: -180, max: 180, step: 1, value: 0, fmt: v => v + '°', on: () => draw() });
+  o.ga = slider(host, { id: 'rga', label: 'γ about x (°)', min: -180, max: 180, step: 1, value: 0, fmt: v => v + '°', on: () => draw() });
+  function draw() {
+    const R = M.mm(M.mm(M.Rz(o.al.v / DEG), M.Ry(o.be.v / DEG)), M.Rx(o.ga.v / DEG));
+    const { g, W, H } = canv(fig); view.frame(W, H, [0, 0, 0], 1.25); const O = view.P([0, 0, 0]);
+    [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach((e, i) => { arrow(g, O, view.P(e), alpha([C.x, C.y, C.z][i], 0.3), 1.5, 7, [4, 4]); { const q = view.P(M.mul(e, 0.92)); label(g, ['e₁', 'e₂', 'e₃'][i], [q[0] + 12, q[1] + 16], alpha([C.x, C.y, C.z][i], 0.7), 12); } });
+    const cols = [0, 1, 2].map(j => M.col(R, j));
+    cols.map((d, i) => ({ d, i, depth: view.P(d)[2] })).sort((a, b) => b.depth - a.depth).forEach(({ d, i }) => { arrow(g, O, view.P(d), [C.x, C.y, C.z][i], 4, 11); label(g, ['d₁', 'd₂', 'd₃'][i], view.P(M.mul(d, 1.12)), [C.x, C.y, C.z][i], 14); });
+    view.badge(g);
+    const cl = ['var(--x)', 'var(--y)', 'var(--z)'];
+    $('oRotM').innerHTML = `<div class="mat" aria-label="rotation matrix">${R.map(r => r.map((v, j) => `<span style="color:${cl[j]}">${fmt(v, 3)}</span>`).join('')).join('')}</div>`;
+    const RtR = M.mm(M.T(R), R); const dev = Math.max(...RtR.flat().map((v, k) => Math.abs(v - (k % 4 === 0 ? 1 : 0))));
+    $('oRot').innerHTML = `max |RᵀR − I| = ${dev.toExponential(1)} <span class="ok">✓</span><br>det R = ${fmt(M.det(R), 6)} <span class="ok">✓</span>`;
+  }
+  $('rotReset').addEventListener('click', () => { o.al.set(0); o.be.set(0); o.ga.set(0); draw(); });
+  view = new View3D(fig, draw, -0.5, 0.3);
+})();
+
+// ===== 1.8 rod from u =====
+(() => {
+  const fig = $('fU'), host = $('cU'); const o = {}; let view, prog = 1;
+  const up = () => draw();
+  o.u1 = slider(host, { id: 'u1', label: 'u₁ bend about d₁', min: -12, max: 12, step: 0.05, value: 0, fmt: v => fmt(v, 2), on: up });
+  o.u2 = slider(host, { id: 'u2', label: 'u₂ bend about d₂', min: -12, max: 12, step: 0.05, value: 6.28, fmt: v => fmt(v, 2), on: up });
+  o.u3 = slider(host, { id: 'u3', label: 'u₃ twist', min: -20, max: 20, step: 0.1, value: 0, fmt: v => fmt(v, 1), on: up });
+  o.A = slider(host, { id: 'uA', label: 'extra u₂: A cos(πs)', min: -15, max: 15, step: 0.1, value: 0, fmt: v => fmt(v, 1), on: up });
+  $('uAxis').addEventListener('change', up);
+  const UP = { circle: [0, 6.28, 0, 0], helix: [0, 8, 5, 0], twist: [0, 0, 15, 0], S: [0, 0, 0, 8], curl: [4, 3, 6, 4] };
+  document.querySelectorAll('[data-up]').forEach(b => b.addEventListener('click', () => { const v = UP[b.dataset.up]; o.u1.set(v[0]); o.u2.set(v[1]); o.u3.set(v[2]); o.A.set(v[3]); draw(); }));
+  const uf = s => [o.u1.v, o.u2.v + o.A.v * Math.cos(Math.PI * s), o.u3.v];
+  function draw() {
+    const N = 600, rod = M.rodFromU(uf, 1, N), n = Math.round(prog * N);
+    const { g, W, H } = canv(fig); const bb = bounds(rod.P.concat([[0, 0, 0]])); const RR = Math.max(bb.r, 0.25); view.frame(W, H, bb.c, RR);
+    const rr = 0.06 * RR, fl = 0.22 * RR;
+    poly(g, rod.P.map(p => view.P(p)), alpha(C.ink2, 0.2), 1.5, [3, 4]);
+    for (let i = 0; i <= n; i += 25) {  // cross-section rings
+      const R = rod.R[i], P = rod.P[i]; const ring = Array.from({ length: 25 }, (_, k) => { const a = 2 * Math.PI * k / 24; return view.P(M.add(P, M.add(M.mul(M.col(R, 0), rr * Math.cos(a)), M.mul(M.col(R, 1), rr * Math.sin(a))))); });
+      poly(g, ring, alpha(C.ink2, 0.55), 1.2);
+    }
+    poly(g, rod.P.slice(0, n + 1).map(p => view.P(p)), C.ink, 4);
+    poly(g, rod.P.slice(0, n + 1).map((p, i) => view.P(M.add(p, M.mul(M.col(rod.R[i], 0), rr)))), C.x, 2);
+    const fr = prog < 1 ? [n] : [0, 150, 300, 450, 600];
+    fr.forEach(i => { const P = rod.P[i], R = rod.R[i], p = view.P(P); [0, 1, 2].forEach(j => arrow(g, p, view.P(M.add(P, M.mul(M.col(R, j), fl))), [C.x, C.y, C.z][j], 2.2, 7)); });
+    if ($('uAxis').checked) [0, 300, 600].forEach(i => { const w = M.mv(rod.R[i], uf(i / N)), nw = M.norm(w); if (nw < 1e-9) return; const e = M.mul(w, 0.5 * RR / nw); poly(g, [view.P(M.sub(rod.P[i], e)), view.P(M.add(rod.P[i], e))], C.vio, 2.5, [6, 4]); });
+    const b0 = view.P([0, 0, 0]); g.fillStyle = C.ink2; g.fillRect(b0[0] - 10, b0[1] - 3, 20, 6);
+    view.badge(g);
+    let txt = `u(s) at s = ${fmt(prog < 1 ? n / N : 0.5, 2)}: (${uf(prog < 1 ? n / N : 0.5).map(v => fmt(v, 2)).join(', ')}) 1/m<br>tip p(1) = (${rod.P[N].map(v => fmt(v, 3)).join(', ')})`;
+    if (o.A.v === 0 && Math.hypot(o.u1.v, o.u2.v) > 1e-6) {
+      const kt = M.kappaTau(rod.P, 1 / N, N / 2);
+      txt += `<br>measured from the curve: κ = ${fmt(kt.k, 3)}, τ = ${fmt(kt.t, 3)}<br>predicted: √(u₁²+u₂²) = ${fmt(Math.hypot(o.u1.v, o.u2.v), 3)}, u₃ = ${fmt(o.u3.v, 3)}`;
+    } else if (Math.hypot(o.u1.v, o.u2.v) < 1e-6 && o.A.v === 0) txt += '<br>no bending: the centreline is straight (κ = 0)';
+    $('oU').innerHTML = txt;
+  }
+  view = new View3D(fig, draw, -0.6, 0.3);
+  player($('uGrow'), 3500, q => { prog = q; draw(); }, () => { prog = 1; draw(); });
+})();
+
+// ===== 1.9 constant-curvature arc =====
+(() => {
+  const fig = $('fArc'), host = $('cArc'); const o = {}; let view;
+  o.k = slider(host, { id: 'ak', label: 'curvature κ (1/m)', min: 0, max: 12, step: 0.05, value: 4, fmt: v => fmt(v, 2), on: () => draw() });
+  o.p = slider(host, { id: 'ap', label: 'bending direction φ', min: -180, max: 180, step: 1, value: 30, fmt: v => v + '°', on: () => draw() });
+  o.l = slider(host, { id: 'al', label: 'length ℓ (m)', min: 0.1, max: 1, step: 0.01, value: 1, fmt: v => fmt(v, 2), on: () => draw() });
+  function draw() {
+    const k = o.k.v, ph = o.p.v / DEG, L = o.l.v;
+    const form = s => k < 1e-9 ? [0, 0, s] : [Math.cos(ph) * (1 - Math.cos(k * s)) / k, Math.sin(ph) * (1 - Math.cos(k * s)) / k, Math.sin(k * s) / k];
+    const pts = Array.from({ length: 201 }, (_, i) => form(L * i / 200));
+    const rod = M.rodFromU(() => [-k * Math.sin(ph), k * Math.cos(ph), 0], L, 200);
+    const diff = Math.max(...rod.P.map((p, i) => M.norm(M.sub(p, pts[i]))));
+    const { g, W, H } = canv(fig); view.frame(W, H, [0, 0, 0.45], 0.62);
+    const dir = [Math.cos(ph), Math.sin(ph), 0], q = [[0, 0, 0], M.mul(dir, 0.9), M.add(M.mul(dir, 0.9), [0, 0, 1]), [0, 0, 1]].map(x => view.P(x));
+    g.fillStyle = alpha(C.acc, 0.12); g.beginPath(); q.forEach((x, i) => i ? g.lineTo(x[0], x[1]) : g.moveTo(x[0], x[1])); g.closePath(); g.fill();
+    // top-view hint: phi arc on the floor
+    poly(g, Array.from({ length: 31 }, (_, i) => view.P([0.3 * Math.cos(ph * i / 30), 0.3 * Math.sin(ph * i / 30), 0])), C.acc, 1.5);
+    label(g, 'φ', view.P([0.36 * Math.cos(ph / 2), 0.36 * Math.sin(ph / 2), 0]), C.acc, 14);
+    poly(g, pts.map(p => view.P(p)), C.z, 4);
+    rod.P.forEach((p, i) => { if (i % 10 === 0) dotP(g, view.P(p), 3.5, C.ink); });
+    const b0 = view.P([0, 0, 0]); g.fillStyle = C.ink2; g.fillRect(b0[0] - 10, b0[1] - 3, 20, 6);
+    view.badge(g);
+    $('oArc').innerHTML = `bending angle κℓ = ${fmt(k * L * DEG, 1)}°<br>tip = (${pts[200].map(v => fmt(v, 4)).join(', ')}) m<br>max |formula − integration| = ${diff.toExponential(1)} m <span class="ok">✓</span>`;
+  }
+  view = new View3D(fig, draw, -0.5, 0.35);
+})();
+
+// ===== 1.6 B: same centreline, different material twist =====
+(() => {
+  const fig = $('fRib'), host = $('cRib'); let view;
+  const r0 = 0.5, k = 1 / r0, L = 1.5 * Math.PI * r0;            // 270 degrees of a circle of radius 0.5
+  const ph = slider(host, { id: 'ribPhi', label: 'total twist Φ', min: -360, max: 360, step: 5, value: 0, fmt: v => v + '°', on: () => draw() });
+  function draw() {
+    const Phi = ph.v / DEG, N = 120;
+    const uf = s => { const f = Phi * s / L; return [k * Math.sin(f), k * Math.cos(f), Phi / L]; };   // u = (κ sinφ, κ cosφ, φ′)
+    const rod = M.rodFromU(uf, L, N);
+    const { g, W, H } = canv(fig); view.frame(W, H, [r0, 0, 0], 0.75);
+    const w = 0.09;
+    // ribbon quads, painter's order (far first)
+    const quads = [];
+    for (let i = 0; i < N; i++) {
+      const a = rod.P[i], b = rod.P[i + 1], da = M.col(rod.R[i], 0), db = M.col(rod.R[i + 1], 0);
+      const q = [M.add(a, M.mul(da, w)), M.add(b, M.mul(db, w)), M.sub(b, M.mul(db, w)), M.sub(a, M.mul(da, w))].map(x => view.P(x));
+      quads.push({ q, z: (q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4, i });
+    }
+    quads.sort((A, B) => B.z - A.z).forEach(({ q }) => { g.fillStyle = alpha(C.ink2, 0.16); g.strokeStyle = alpha(C.ink2, 0.12); g.lineWidth = 1; g.beginPath(); q.forEach((x, j) => j ? g.lineTo(x[0], x[1]) : g.moveTo(x[0], x[1])); g.closePath(); g.fill(); g.stroke(); });
+    poly(g, rod.P.map((p, i) => view.P(M.add(p, M.mul(M.col(rod.R[i], 0), w)))), C.x, 2);
+    poly(g, rod.P.map(p => view.P(p)), C.ink, 2.5);
+    const fl = 0.2;
+    [0, 30, 60, 90, 120].forEach(i => {
+      const P = rod.P[i], R = rod.R[i], p = view.P(P), T = M.col(R, 2);
+      const Nf = M.unit(M.sub([r0, 0, 0], P)), Bf = M.cross(T, Nf);               // Frenet: N toward the centre, B = T × N
+      arrow(g, p, view.P(M.add(P, M.mul(Nf, fl))), C.acc, 2, 7);
+      arrow(g, p, view.P(M.add(P, M.mul(Bf, fl))), C.vio, 2, 7);
+      arrow(g, p, view.P(M.add(P, M.mul(M.col(R, 0), fl * 0.9))), C.x, 3, 8);
+    });
+    const b0 = view.P([0, 0, 0]); g.fillStyle = C.ink2; g.fillRect(b0[0] - 10, b0[1] - 3, 20, 6);
+    label(g, 'N', view.P(M.add(rod.P[60], M.mul(M.unit(M.sub([r0, 0, 0], rod.P[60])), fl * 1.25))), C.acc, 13);
+    label(g, 'B', view.P(M.add(rod.P[60], [0, fl * 1.25, 0])), C.vio, 13);
+    view.badge(g);
+    const u = uf(L / 2), kt = M.kappaTau(rod.P, L / N, N / 2);
+    $('oRib').innerHTML = `curvature of the centreline κ = ${fmt(kt.k, 3)} 1/m (= 1/0.5)<br>torsion of the centreline τ = ${fmt(Math.abs(kt.t) < 5e-3 ? 0 : kt.t, 3)} (it is flat)<br>material curvature vector at mid-length:<br>u = (${u.map(v => fmt(v, 2)).join(', ')}) 1/m<br>twist u₃ = Φ/L = ${fmt(Phi / L, 3)} 1/m ${Math.abs(Phi) > 1e-9 ? '≠ τ' : '= τ'}<br>Frenet frame: the same for every Φ`;
+  }
+  view = new View3D(fig, draw, -0.55, 0.4);
+})();
+
+// ===== 1.10 smooth curvature vs piecewise constant curvature =====
+(() => {
+  const fig = $('fPcc'), figP = $('fPccPlot'), host = $('cPcc'); const o = {}; let view;
+  const NS = [1, 2, 3, 4, 6, 8, 12, 16];
+  const up = () => draw();
+  o.N = slider(host, { id: 'pN', label: 'arcs N', min: 0, max: NS.length - 1, step: 1, value: 0, fmt: v => NS[v], on: up });
+  o.q0 = slider(host, { id: 'pq0', label: 'u₂: q₀', min: -15, max: 15, step: 0.5, value: 2, fmt: v => fmt(v, 1), on: up });
+  o.q1 = slider(host, { id: 'pq1', label: 'u₂: q₁ (× s)', min: -30, max: 30, step: 0.5, value: 10, fmt: v => fmt(v, 1), on: up });
+  o.q2 = slider(host, { id: 'pq2', label: 'u₂: q₂ (× s²)', min: -30, max: 30, step: 0.5, value: 0, fmt: v => fmt(v, 1), on: up });
+  o.p1 = slider(host, { id: 'pp1', label: 'u₁: p₁ (× s)', min: -10, max: 10, step: 0.5, value: 0, fmt: v => fmt(v, 1), on: up });
+  const PP = { affine: [2, 10, 0, 0], S: [8, -16, 0, 0], hook: [1, 0, 15, 0], '3d': [4, -6, 8, 3] };
+  document.querySelectorAll('[data-pp]').forEach(b => b.addEventListener('click', () => { const v = PP[b.dataset.pp]; o.q0.set(v[0]); o.q1.set(v[1]); o.q2.set(v[2]); o.p1.set(v[3]); draw(); }));
+  const uf = s => [o.p1.v * s, o.q0.v + o.q1.v * s + o.q2.v * s * s, 0];
+  // exact average of the polynomial over [a,b]
+  const avg = (a, b) => { const m = (x, n) => (b ** (n + 1) - a ** (n + 1)) / ((n + 1) * (b - a)); return [o.p1.v * m(0, 1), o.q0.v + o.q1.v * m(0, 1) + o.q2.v * m(0, 2), 0]; };
+  function draw() {
+    const N = NS[o.N.v], sub = Math.ceil(480 / N), NT = N * sub;
+    const smooth = M.rodFromU(uf, 1, 960);
+    const pieces = Array.from({ length: N }, (_, i) => avg(i / N, (i + 1) / N));
+    const pcc = M.rodFromU(s => pieces[Math.min(N - 1, Math.floor(s * N))], 1, NT);   // step midpoints never sit on a joint
+    const { g, W, H } = canv(fig); const bb = bounds(smooth.P.concat(pcc.P, [[0, 0, 0]])); const RR = Math.max(bb.r, 0.3); view.frame(W, H, bb.c, RR);
+    poly(g, smooth.P.map(p => view.P(p)), C.ink, 4);
+    poly(g, pcc.P.map(p => view.P(p)), C.acc, 2.5);
+    for (let i = 0; i <= N; i++) dotP(g, view.P(pcc.P[i * sub]), i === 0 ? 0 : 4.5, C.acc);
+    dotP(g, view.P(smooth.P[960]), 4.5, C.ink);
+    const b0 = view.P([0, 0, 0]); g.fillStyle = C.ink2; g.fillRect(b0[0] - 10, b0[1] - 3, 20, 6);
+    view.badge(g);
+    const ss = Array.from({ length: 201 }, (_, i) => i / 200), stx = [], st2 = [], st1 = [];
+    pieces.forEach((u, i) => { stx.push(i / N, (i + 1) / N); st2.push(u[1], u[1]); st1.push(u[0], u[0]); });
+    const ser = [{ x: ss, y: ss.map(s => uf(s)[1]), col: C.ink, w: 2.5 }, { x: stx, y: st2, col: C.acc, w: 2.5 }];
+    if (o.p1.v !== 0) ser.push({ x: ss, y: ss.map(s => uf(s)[0]), col: C.x, w: 2 }, { x: stx, y: st1, col: alpha(C.x, 0.5), w: 2 });
+    chart(figP, { series: ser, xlabel: 'arc length s', ylabel: 'curvature (1/m)' });
+    const err = M.norm(M.sub(pcc.P[NT], smooth.P[960])) * 100;
+    const Rerr = M.mm(M.T(pcc.R[NT]), smooth.R[960]), ang = Math.acos(Math.max(-1, Math.min(1, (Rerr[0][0] + Rerr[1][1] + Rerr[2][2] - 1) / 2))) * DEG;
+    $('oPcc').innerHTML = `length L = 1 m, N = ${N} arc${N > 1 ? 's' : ''}, ${3 * N} numbers (κ, φ, ℓ per arc)<br>tip position error = ${fmt(err, 2)} % of L<br>tip direction error = ${fmt(ang, 1)}°${o.p1.v === 0 && ang < 0.05 ? ' (flat curve: the arcs keep the total turning ∫κ ds, so the end direction is exact)' : ''}` + (N === 1 && Math.abs(pieces[0][1]) < 1e-9 && Math.abs(pieces[0][0]) < 1e-9 ? '<br><b>average curvature is 0: the single "arc" is a straight line</b>' : '');
+  }
+  view = new View3D(fig, draw, -0.5, 0.3);
+})();
+
+// typeset math in dynamically created content once MathJax is ready (static content is handled by MathJax itself)
+}</script>
+<script>
+
+/* Companion-notebook download: plain links work offline and on a normal website; in the published viewer the file is offered through the downloads capability as a .zip. */
+(function(){
+  // only inside the Claude artifact viewer (an iframe with the claude runtime); on a normal website or from a folder the plain link works
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;
+  var links = Array.prototype.slice.call(document.querySelectorAll('a[href$="rods_python_examples.ipynb"]'));
+  if (!links.length) return;
+
+  function crc32(u){var t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}}
+    var x=0xFFFFFFFF;for(var i=0;i<u.length;i++)x=t[(x^u[i])&255]^(x>>>8);return (x^0xFFFFFFFF)>>>0;}
+  function makeZip(name,data){ /* single stored (uncompressed) entry */
+    var nm=new TextEncoder().encode(name), crc=crc32(data), sz=data.length;
+    var d=new Date(), dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,
+        dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+    var L=new DataView(new ArrayBuffer(30)), C=new DataView(new ArrayBuffer(46)), E=new DataView(new ArrayBuffer(22));
+    L.setUint32(0,0x04034b50,true);L.setUint16(4,20,true);L.setUint16(6,0x0800,true);L.setUint16(8,0,true);
+    L.setUint16(10,dt,true);L.setUint16(12,dd,true);L.setUint32(14,crc,true);L.setUint32(18,sz,true);L.setUint32(22,sz,true);
+    L.setUint16(26,nm.length,true);L.setUint16(28,0,true);
+    C.setUint32(0,0x02014b50,true);C.setUint16(4,20,true);C.setUint16(6,20,true);C.setUint16(8,0x0800,true);C.setUint16(10,0,true);
+    C.setUint16(12,dt,true);C.setUint16(14,dd,true);C.setUint32(16,crc,true);C.setUint32(20,sz,true);C.setUint32(24,sz,true);
+    C.setUint16(28,nm.length,true);C.setUint32(42,0,true);
+    var cdOff=30+nm.length+sz, cdSize=46+nm.length;
+    E.setUint32(0,0x06054b50,true);E.setUint16(8,1,true);E.setUint16(10,1,true);E.setUint32(12,cdSize,true);E.setUint32(16,cdOff,true);
+    return new Blob([L.buffer,nm,data,C.buffer,nm,E.buffer],{type:'application/zip'});
+  }
+  function note(a, text){
+    var s = a.nextElementSibling;
+    if (!s || !s.classList || !s.classList.contains('nbnote')) {
+      s = document.createElement('span'); s.className = 'nbnote small';
+      a.parentNode.insertBefore(s, a.nextSibling);
+    }
+    s.textContent = text;
+  }
+  links.forEach(function(a){ a.removeAttribute('download'); });
+  var ready = (window.claude && typeof window.claude.use === 'function')
+    ? window.claude.use('downloads') : Promise.resolve(null);
+  ready.then(function(dl){
+    links.forEach(function(a){
+      if (!dl) {
+        a.addEventListener('click', function(e){ e.preventDefault(); });
+        note(a, ' (downloading is not available in this view; open the course page in a web browser to get the notebook)');
+        return;
+      }
+      note(a, ' (saved as rods_python_examples.zip; unzip it to get the .ipynb)');
+      a.addEventListener('click', function(e){
+        e.preventDefault();
+        note(a, ' (preparing the file…)');
+        fetch('rods_python_examples.json').then(function(r){
+          if (!r.ok) throw {code:'fetch', message:'HTTP ' + r.status};
+          return r.arrayBuffer();
+        }).then(function(b){
+          return dl.save({filename:'rods_python_examples.zip', data:makeZip('rods_python_examples.ipynb', new Uint8Array(b))});
+        }).then(function(){
+          note(a, ' (saved: unzip rods_python_examples.zip to get the .ipynb)');
+        }).catch(function(err){
+          var c = err && err.code;
+          note(a, c === 'declined' ? ' (download cancelled; click again to retry)'
+            : c === 'rate_limited' ? ' (a download prompt is already open; try again in a moment)'
+            : c === 'host_unavailable' ? ' (this app cannot save files; open the page in a web browser)'
+            : ' (download is not available here; open the page in a web browser)');
+        });
+      });
+    });
+  });
+})();
+
+// Course links: local file names work when the pages are opened from a folder; on the published pages they are mapped to each part's address.
+(function(){
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;   // folder or normal website: keep the relative file names
+  var MAP = {"rods_course_index.html": "https://claude.ai/artifact/DUgftL3zrcstMFRL2sehKi", "rods_part1_curves.html": "https://claude.ai/artifact/Poq3CCmexbXeVeirbdE646", "rods_part2_strains.html": "https://claude.ai/artifact/GGEfqs32jcJjTqhFUshsLc", "rods_part3_internal_forces.html": "https://claude.ai/artifact/MpsLhARjTui6qr3wNWMF21", "rods_part4_material_law.html": "https://claude.ai/artifact/217bsFGfpxqbZ1NADnZg4X", "rods_part5_cosserat_rod.html": "https://claude.ai/artifact/EmxvYJHdpprJaw4ya4ZGUu", "rods_part6_actuation.html": "https://claude.ai/artifact/39GHAwsZfrCLHVP7JLFXfQ", "rods_part7_simpler_theories.html": "https://claude.ai/artifact/4Na6GJe4qJyKhbABkzcWLP", "rods_part0_why_model.html": "https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi", "rods_part1b_frames.html": "https://claude.ai/artifact/SuWDam6nLAvgGUqVuFSnH1", "rods_part8_dynamics.html": "https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw"};
+  document.querySelectorAll('a[href]').forEach(function(a){
+    var h = a.getAttribute('href'), m = h.match(/^(rods_[a-z0-9_]+\.html)(#.*)?$/);
+    if (m && MAP[m[1]]) { a.setAttribute('href', MAP[m[1]]); a.setAttribute('target', '_top'); }
+  });
+})();
+</script>
+</body></html>

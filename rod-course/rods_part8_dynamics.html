@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rods from first principles · Part 8</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<style>
+/*
+VOICE: a patient lab notebook: every idea is something you can grab and move.
+IDEA: a drafting table with a bent wire on it: curves, rulers, little frames riding along.
+PICTURE: each section is built around one live drawing that you drag, scrub or play.
+COLOUR and TYPE: paper white / ink, frame colours fixed everywhere (d1/x red, d2/y teal, d3/z and tangent blue; checked for colour-blind separation), one warm accent; IBM Plex.
+LAYOUT: reading column 820px; rigs widen to 1180px; sticky section links above 900px.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1218);--panel:light-dark(#f4f5f7,#171b24);--panel2:light-dark(#e9ebf0,#202634);
+--ink:light-dark(#141821,#e7eaf0);--ink2:light-dark(#4d5466,#a3abbb);--rule:light-dark(#d7dae2,#2d3445);
+--x:light-dark(#d8322a,#ff6b5e);--y:light-dark(#0f9d8a,#22b89b);--z:light-dark(#1f66d1,#5c9dff);
+--acc:light-dark(#c96a00,#ffa53a);--vio:light-dark(#8f2f8f,#d27fd2);--curve:light-dark(#141821,#e7eaf0);
+--q:light-dark(#fff6ea,#2a2216);--qr:light-dark(#e8a23a,#a8741e);--ans:light-dark(#eef5ff,#15202f);--look:light-dark(#eef8f1,#14251a);--lookr:light-dark(#3aa364,#2f8a54)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;font-weight:600;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px);margin:0 0 .3em}h2{font-size:clamp(26px,3.2vw,36px);margin:0 0 .4em}h3{font-size:21px;margin:1.5em 0 .4em}h4{font-size:17px;margin:0 0 .4em}
+p,li{max-width:72ch}a{color:var(--z)}
+code,.mono{font-family:"IBM Plex Mono",monospace;font-size:.92em}
+.band{padding:clamp(28px,4.5vw,60px) max(4.5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}.prose{max-width:820px}
+section.band:nth-of-type(even){background:var(--panel)}
+section.band:nth-of-type(even) .rig{background:var(--bg)}
+.num{font-family:"IBM Plex Mono",monospace;color:var(--acc);font-size:15px;display:block;margin-bottom:4px}
+nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 93%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px max(4.5vw,16px);overflow-x:auto}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink2);font-size:14px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+nav.toc a:hover{background:var(--panel2);color:var(--ink)}
+@media(max-width:900px){nav.toc{position:static}}
+.roadmap{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.roadmap span{font-size:13.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);color:var(--ink2)}
+.roadmap span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.need{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 14px;font-size:14px;color:var(--ink2)}
+.need details{display:inline-block}
+.need summary{list-style:none;cursor:pointer;border:1px dashed var(--ink2);border-radius:20px;padding:2px 10px;color:var(--ink)}
+.need summary::-webkit-details-marker{display:none}
+.need details[open]{display:block;width:100%}
+.need details[open] summary{display:inline-block;margin-bottom:6px}
+.need .ref{background:var(--panel2);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:15px}
+.treegrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}@media(max-width:700px){.treegrid{grid-template-columns:minmax(0,1fr)}}
+.warn{border-left:4px solid var(--x);background:var(--panel2);padding:12px 16px;border-radius:0 10px 10px 0;max-width:820px}
+.q{border-left:4px solid var(--qr);background:var(--q);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;max-width:820px}
+.q>b:first-child{display:block;font-family:"IBM Plex Sans Condensed";font-size:15px;color:light-dark(#8a5300,#f0b860)}
+.q summary{cursor:pointer;font-weight:600;color:var(--z);min-height:32px;display:flex;align-items:center}
+.q .a{background:var(--ans);padding:10px 14px;border-radius:8px;margin-top:6px}
+.look{border-left:4px solid var(--lookr);background:var(--look);padding:10px 16px;border-radius:0 10px 10px 0;margin:4px 0 14px}
+.look .then{margin:.4em 0 0;font-size:15px}
+.key{font-size:14px;line-height:1.5;color:var(--ink2);margin:8px 2px 0}
+.key b{color:var(--ink);font-weight:600}
+.key .sw{width:12px;height:12px}
+.cc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media(max-width:700px){.cc{grid-template-columns:minmax(0,1fr)}}
+.cc>div{border:1px solid var(--rule);border-radius:10px;padding:10px 14px;background:var(--bg)}
+.cc h4{margin:0 0 4px}.cc ul{margin:.2em 0;padding-left:1.1em}.cc li{font-size:15px;margin:.2em 0}
+.look>b:first-child{display:block;margin-bottom:2px;letter-spacing:.01em}
+.look ol{margin:.3em 0;padding-left:1.2em}.look li{margin:.25em 0}
+.eqbox{border:1px solid var(--rule);border-radius:10px;padding:4px 16px;margin:14px 0;max-width:820px;overflow-x:auto}
+.rig{border:1px solid var(--rule);border-radius:14px;padding:16px;margin:22px 0;background:var(--panel)}
+.rig>h4{margin-bottom:8px}
+.riggrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.riggrid{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;min-height:360px;border-radius:10px;background:var(--bg);border:1px solid var(--rule)}
+.fig.short{min-height:170px}.fig.tall{min-height:440px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.fig .hint{position:absolute;right:8px;top:6px;font-size:12px;color:var(--ink2);pointer-events:none}
+.ctl{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.2em;gap:8px;align-items:center;margin:3px 0;font-size:14.5px}
+.ctl output{font-family:"IBM Plex Mono",monospace;font-size:13.5px;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:30px;accent-color:var(--z)}
+button,select{font:inherit;font-size:14.5px;min-height:38px;padding:5px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button.play{background:var(--z);color:#fff;border-color:transparent;min-width:6.5em}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--z);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.row .lab{font-size:13.5px;color:var(--ink2);margin-right:2px}
+.readout{font-family:"IBM Plex Mono",monospace;font-size:13.5px;background:var(--panel2);border-radius:8px;padding:9px 12px;line-height:1.6;overflow-x:auto;margin-top:8px}
+.ok{color:var(--lookr);font-weight:600}.bad{color:var(--x);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13.5px;color:var(--ink2);margin:6px 0}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.mat{display:inline-grid;grid-template-columns:repeat(3,auto);gap:2px 14px;font-family:"IBM Plex Mono",monospace;font-size:13.5px;padding:6px 12px;border-left:2px solid var(--ink2);border-right:2px solid var(--ink2);border-radius:6px}
+.mat span{text-align:right}
+.py{margin-top:12px}
+.py>summary{cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px;border:1px solid var(--rule);border-radius:8px;padding:6px 12px;background:var(--bg)}
+.py textarea{width:100%;min-height:220px;font:13.5px/1.5 "IBM Plex Mono",monospace;background:light-dark(#fbfbfc,#0b0e14);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:10px;margin-top:8px;tab-size:4;white-space:pre;overflow:auto}
+.py .pyout{font:13px/1.5 "IBM Plex Mono",monospace;white-space:pre-wrap;background:var(--panel2);border-radius:8px;padding:8px 10px;margin-top:6px;min-height:1.5em}
+.py .pyimg img{max-width:100%;background:#fff;border-radius:8px;margin-top:6px}
+.conv{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:600px){.conv{grid-template-columns:minmax(0,1fr)}.ctl{grid-template-columns:7em minmax(0,1fr) 4.6em;font-size:13.5px}}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-family:"IBM Plex Sans Condensed";font-weight:600}
+.scroll{overflow-x:auto}
+mjx-container[jax="SVG"]:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+footer{font-size:14px;color:var(--ink2)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}@media(max-width:560px){.pair{grid-template-columns:minmax(0,1fr)}.pair .fig{min-height:300px}}
+.robotbox{border-left:4px solid var(--z);background:var(--ans);padding:12px 16px;border-radius:0 10px 10px 0;margin:12px 0;max-width:820px} .robotbox>b:first-child{display:block;font-family:"IBM Plex Sans Condensed";font-size:16px;margin-bottom:4px} .objectives li{margin:.25em 0} .look details.ans{margin-top:6px}.look details.ans summary{cursor:pointer;color:var(--z);font-weight:600;font-size:14.5px;min-height:30px;display:flex;align-items:center} .look details.ans .a{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;margin-top:4px;font-size:15px} .exlist ol>li{margin:.9em 0}.exlist details summary{cursor:pointer;color:var(--z);font-weight:600;min-height:30px;display:flex;align-items:center} .exlist details .a{background:var(--ans);border-radius:8px;padding:10px 14px;margin-top:4px} .labin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px}.labin input{width:100%;font:inherit;min-height:34px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)} .roadmap a{font-size:13.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);color:var(--ink2);text-decoration:none} .roadmap a:hover{background:var(--panel2);color:var(--ink)} .roadmap a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)} .small{font-size:14px} 
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:28px">
+<div class="wrap prose">
+<p class="small" style="color:var(--ink2);margin:0 0 8px">Rods from first principles · an interactive course for undergraduates</p>
+<h1>Part 8 · Rods in motion, in contact, with friction</h1>
+<p class="small" style="color:var(--ink2);margin:6px 0 12px"><b>Authors:</b> Suraj Borate, Madhu Vadali, Claude</p>
+<p style="font-size:18px;color:var(--ink2)">Parts 3–7 described robots standing still. Real robots move, touch things, and drag their tendons through holes. This part adds the three effects the static models leave out: inertia (so the robot can swing), contact (so it can lean on a wall), and friction (so the tendon does not deliver all of its pull). Along the way you will build a working simulator, see why a constant-curvature model vibrates at the wrong frequency, and compare the theory with measurements you make yourself.</p>
+<div class="roadmap" aria-label="course roadmap"><a href="rods_course_index.html">Contents</a><a href="rods_part0_why_model.html">0 Why model</a><a href="rods_part1_curves.html">1a Curves</a><a href="rods_part1b_frames.html">1b Frames</a><a href="rods_part2_strains.html">2 Strains</a><a href="rods_part3_internal_forces.html">3 Internal forces</a><a href="rods_part4_material_law.html">4 Material law</a><a href="rods_part5_cosserat_rod.html">5 Cosserat rod</a><a href="rods_part6_actuation.html">6 Actuation</a><a href="rods_part7_simpler_theories.html">7 Simpler theories</a><a href="rods_part8_dynamics.html" class="on" aria-current="page">8 Motion, contact, friction</a></div>
+</div></header>
+
+<nav class="toc" aria-label="sections"><div class="scroll">
+<a href="#obj">Goals</a><a href="#s80">Symbols</a><a href="#s81">8.1 Dynamic rod</a><a href="#s82">8.2 Simulate</a><a href="#s83">8.3 Tendon in motion</a><a href="#s84">8.4 Contact</a><a href="#s85">8.5 Friction</a><a href="#s86">8.6 Models for control</a><a href="#s87">8.7 Real data</a><a href="#sum">Summary</a><a href="#ex">Exercises</a><a href="#refs">References</a>
+</div></nav>
+
+<main>
+<section class="band" id="obj"><div class="wrap prose">
+<h2>What you will be able to do</h2>
+<ul class="objectives">
+<li>Write Newton's laws for a thin slice of a moving rod, and reduce them to the Euler–Bernoulli, Rayleigh and Timoshenko beam equations used in Part 7.</li>
+<li>Turn the rod into a chain of rigid links and springs, and explain why the time step of an explicit simulation must shrink as the chain gets finer.</li>
+<li>Decide from the first natural frequency whether a quasi-static model is good enough for a given motion.</li>
+<li>Describe how contact and tendon friction change the shape, and why friction makes a tendon robot hysteretic.</li>
+<li>Explain what the lumped models used in control papers (constant curvature, piecewise constant strain, discrete Cosserat) keep and what they lose.</li>
+<li>Measure the deflection of a real rod and test the linear and large-deflection models against it.</li>
+</ul>
+<p>This part uses the <b>course robot</b> introduced in <a href="rods_part0_why_model.html">Part 0</a>: a 200 mm superelastic NiTi backbone of diameter 1 mm ($E=60$ GPa, density 6450 kg/m³), carrying 10 spacer disks of 0.8 g every 20 mm, with tendons 8 mm from the axis. Its bending stiffness is $EI=2.95\times10^{-3}$ N·m², and a tendon tension of 2.89 N bends it through 90°.</p>
+</div></section>
+
+<section class="band" id="s80"><div class="wrap prose">
+<span class="num">8.0</span>
+<h2>Symbols in this part</h2>
+<p>Everything from Parts 1–7 keeps its meaning. New here:</p>
+<div class="scroll"><table><thead><tr><th>symbol</th><th>means</th><th>unit</th></tr></thead><tbody>
+<tr><td>$t$, $\dot X$, $\ddot X$</td><td>time; rate of change in time; second rate of change (acceleration)</td><td>s</td></tr>
+<tr><td>$\rho$</td><td>density of the rod material</td><td>kg/m³</td></tr>
+<tr><td>$\rho A$</td><td>mass per metre of rod</td><td>kg/m</td></tr>
+<tr><td>$\boldsymbol\omega$</td><td>angular velocity of the cross-section, in its own frame: $\dot{\mathbf R}=\mathbf R\,\hat{\boldsymbol\omega}$ (the time twin of $\mathbf R'=\mathbf R\,\hat{\mathbf u}$)</td><td>rad/s</td></tr>
+<tr><td>$\rho\mathbf J_b$</td><td>rotary inertia of the cross-sections per metre, in the body frame: $\rho\,\mathrm{diag}(I,I,2I)$ for a circle (not the Jacobian $\mathbf J$ of Part 5)</td><td>kg·m</td></tr>
+<tr><td>$w(s,t)$, $\psi(s,t)$</td><td>small sideways displacement, and small rotation of the cross-section (flat motions only)</td><td>m, rad</td></tr>
+<tr><td>$N_\ell$, $h=L/N_\ell$</td><td>number of rigid links in the simulation, and their length</td><td>–, m</td></tr>
+<tr><td>$\varphi_j$</td><td>angle of link $j$ from +z toward +x (positive = leaning right, as θ in Part 1)</td><td>rad</td></tr>
+<tr><td>$\mathbf M(\boldsymbol\varphi)$</td><td>mass matrix of the chain (kinetic energy $=\tfrac12\dot{\boldsymbol\varphi}^{\mathsf T}\mathbf M\dot{\boldsymbol\varphi}$)</td><td>kg·m²</td></tr>
+<tr><td>$f_1$, $\omega_1=2\pi f_1$</td><td>first natural frequency, in hertz and in rad/s</td><td>Hz, rad/s</td></tr>
+<tr><td>$\zeta$</td><td>damping ratio: the fraction of critical damping (0 = rings forever, 1 = just stops without swinging)</td><td>–</td></tr>
+<tr><td>$\Delta t$</td><td>time step of the simulation</td><td>s</td></tr>
+<tr><td>$\mu$</td><td>friction coefficient between tendon and its hole</td><td>–</td></tr>
+<tr><td>$T_0$</td><td>tendon tension where it leaves the base (what the motor pulls)</td><td>N</td></tr></tbody></table></div>
+</div></section>
+
+<section class="band" id="s81"><div class="wrap prose">
+<span class="num">8.1</span>
+<h2>Newton for a thin slice: the dynamic Cosserat rod</h2>
+<div class="need">You need: <details><summary>balance laws (Part 3, 3.2)</summary><div class="ref">For a slice in equilibrium, $\mathbf n'+\mathbf f=\mathbf 0$ and $\mathbf m'+\mathbf p'\times\mathbf n+\mathbf l=\mathbf 0$.</div></details><details><summary>Newton's second law</summary><div class="ref">Force = rate of change of momentum; moment = rate of change of angular momentum.</div></details></div>
+<p>In Part 3 we cut out a slice of length $ds$ and demanded that the forces on it add up to zero. That was a choice: we assumed the slice is not accelerating. If it is, Newton says the forces add up to mass times acceleration instead. The slice has mass $\rho A\,ds$ and its centre accelerates at $\ddot{\mathbf p}$, so the force balance becomes</p>
+<div class="eqbox">\[\mathbf n'+\mathbf f=\rho A\,\ddot{\mathbf p}.\]</div>
+<p>The slice also spins. Its angular momentum is $\mathbf R\,\rho\mathbf J_b\boldsymbol\omega\,ds$ (rotary inertia times angular velocity, turned into world coordinates by $\mathbf R$), so the moment balance becomes</p>
+<div class="eqbox">\[\mathbf m'+\mathbf p'\times\mathbf n+\mathbf l=\frac{\partial}{\partial t}\big(\mathbf R\,\rho\mathbf J_b\,\boldsymbol\omega\big).\]</div>
+<p>Nothing else changes: the strains (Part 2), the material law (Part 4) and the actuation loads (Part 6) are the same. What changes is the kind of problem. In statics we integrated along $s$ only. Now every quantity depends on $s$ <i>and</i> $t$: we must give the shape and velocity at $t=0$ (initial conditions) as well as what holds the ends (boundary conditions), and step forward in time. These are the equations solved in real time by Till et al. (2019).</p>
+<div class="q"><b>Pause and predict</b>The right-hand side of the moment balance is usually tiny for a slender rod. Why? Compare $\rho A$ with $\rho I$ for a circle of radius $r$.
+<details><summary>Open the answer</summary><div class="a">$\rho I/\rho A=I/A=r^2/4$. For the course robot $r=0.5$ mm, so the rotary inertia per metre is $6\times10^{-8}$ times the mass per metre (in m²). Spinning the cross-sections costs almost nothing compared with moving them sideways, unless the motion has a very short wavelength (a high mode, 7.5). Heavy disks change this: each 0.8 g disk carries real rotary inertia, and the simulator below includes it.</div></details></div>
+
+<h3>From the dynamic rod to the three beams of Part 7</h3>
+<p>Part 7 listed three beam equations of motion. Here is where they come from. Keep the rod flat in the x–z plane, standing along z, and keep every motion small: the centreline moves sideways by $w(s,t)$ and the cross-section turns by a small angle $\psi(s,t)$ (positive leaning toward +x). Call the sideways internal force $V$ (the x-component of $\mathbf n$), the bending moment $M$ (the y-component of $\mathbf m$), and the sideways load per metre $q$. With no axial force, the x-component of the force balance and the y-component of the moment balance read</p>
+<div class="eqbox">\[V'+q=\rho A\,\ddot w,\qquad M'+V=\rho I\,\ddot\psi .\]</div>
+<p>(The term $V$ in the second equation is $\mathbf p'\times\mathbf n$ with $\mathbf p'\approx\mathbf e_z$.) The material law of Part 4 gives $M=EI\,\psi'$ for bending and $V=kGA\,(w'-\psi)$ for shear, where $w'-\psi$ is the shear angle: the angle between the centreline's tangent and the cross-section's normal. Now make one assumption at a time:</p>
+<ol>
+<li><b>Timoshenko</b> (keep everything): substitute the two laws. \[\rho A\,\ddot w=\big(kGA(w'-\psi)\big)'+q,\qquad \rho I\,\ddot\psi=(EI\psi')'+kGA(w'-\psi).\]</li>
+<li><b>Rayleigh</b> (no shear, $\psi=w'$): the shear force can no longer be computed from the shear angle (it is zero over zero), so take it from the moment balance instead: $V=\rho I\,\ddot w'-EI\,w'''$. Put it in the force balance: \[\rho A\,\ddot w-\rho I\,\ddot w''+EI\,w''''=q.\]</li>
+<li><b>Euler–Bernoulli</b> (also drop rotary inertia, $\rho I\to0$): \[\rho A\,\ddot w+EI\,w''''=q.\]</li>
+</ol>
+<p>Each step throws away one physical effect, exactly as in Part 7's family tree. With an axial tension $P$ the term $\mathbf p'\times\mathbf n$ adds $-(P w')'$ to the left side of Euler–Bernoulli; when bending is negligible that is the <b>string</b> equation $\rho A\ddot w=Pw''+q$.</p>
+</div></section>
+
+<section class="band" id="s82"><div class="wrap prose">
+<span class="num">8.2</span>
+<h2>From equations to a simulation: links, springs and time steps</h2>
+<div class="need">You need: <details><summary>RK4 (Part 5, 5.7)</summary><div class="ref">A way to step an equation $y'=F(y)$ forward using four slope evaluations per step; error proportional to (step)⁴.</div></details><details><summary>kinetic and potential energy</summary><div class="ref">Kinetic $\tfrac12mv^2$; a spring of stiffness $k$ stretched by $x$ stores $\tfrac12kx^2$.</div></details></div>
+<p>A computer cannot store a function of $s$, so we chop the rod into $N_\ell$ rigid links of length $h=L/N_\ell$, joined by rotational springs. Bending is now concentrated at the joints. The state of the robot is the list of link angles $\boldsymbol\varphi=(\varphi_1,\dots,\varphi_{N_\ell})$ and their rates $\dot{\boldsymbol\varphi}$.</p>
+<ul>
+<li><b>Springs.</b> A rod bent to curvature $\kappa$ over a length $h$ turns by $\kappa h$ and stores energy $\tfrac12EI\kappa^2h=\tfrac12\frac{EI}{h}(\kappa h)^2$. So a joint behaves like a spring of stiffness $EI/h$ acting on the angle between neighbouring links. The joint at the clamp stands for only half a link, so its stiffness is $2EI/h$; with this one detail the frequencies converge twice as fast (try $N_\ell=2$ below: already within 10%).</li>
+<li><b>Masses.</b> The links carry the backbone's mass $\rho Ah$ each, plus their own small rotary inertia; the disks are point masses with rotary inertia at their joints.</li>
+<li><b>Equations of motion.</b> Writing the kinetic energy and the spring energy and applying Lagrange's equations gives
+\[\mathbf M(\boldsymbol\varphi)\,\ddot{\boldsymbol\varphi}+\mathbf c(\boldsymbol\varphi,\dot{\boldsymbol\varphi})+\mathbf K\boldsymbol\varphi+\mathbf g(\boldsymbol\varphi)=\mathbf Q .\]
+$\mathbf M$ is the mass matrix, $\mathbf c$ collects the "centrifugal" terms that appear because the links swing on each other, $\mathbf K\boldsymbol\varphi$ are the spring moments, $\mathbf g$ the weight, and $\mathbf Q$ the applied loads (a tendon ending at the tip contributes its moment $T\,r_d$ to the last link, exactly as in Part 6, 6.3). This is a pseudo-rigid-body model (Part 6, 6.6) with many links: the same equations used for robot arms.</li>
+<li><b>Damping.</b> Real robots lose energy to air, internal friction and the disks rubbing on tendons. We add a drag that removes momentum at a rate set by a damping ratio $\zeta$ of the first mode, plus a little joint damping that only affects the fastest wiggles.</li>
+</ul>
+<p>To step this forward in time, compute $\ddot{\boldsymbol\varphi}$ from the equation (one linear solve), then update $\boldsymbol\varphi$ and $\dot{\boldsymbol\varphi}$ with a small time step $\Delta t$. The catch is stability. An <b>explicit</b> method (one that computes the new state only from the old one) blows up if $\Delta t$ is longer than about one radian of the <i>fastest</i> vibration of the chain, $\Delta t\lesssim c/\omega_{\max}$, with $c=2$ for semi-implicit Euler and $c\approx2.8$ for RK4. Plain explicit Euler is worse: it adds energy at every step, whatever $\Delta t$. Finer links vibrate faster ($\omega_{\max}$ grows like $N_\ell^2$), so doubling the resolution cuts the time step by four. Stiff contact makes this worse still (8.4). This is why serious simulators use <b>implicit</b> methods, which solve an equation at every step but can take steps hundreds of times longer (Till et al. 2019).</p>
+
+<div class="rig"><h4>Pluck the robot</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Press <b>Release</b>. The course robot, bent 20 mm by a fingertip and let go, swings at about 3.3 Hz and dies out slowly ($\zeta=0.02$). The readout compares the swing frequency measured from the simulation with the frequency from the linear model.</li>
+<li>Press <b>bare wire</b>. Without the disks the wire is 9 times lighter and swings at about 10.6 Hz. The readout also prints the Euler–Bernoulli value $f_1=\frac{1.875^2}{2\pi}\sqrt{EI/(\rho AL^4)}$ from Part 7: the two agree within 0.5% at $N_\ell=10$.</li>
+<li>Back on the course robot, set <b>links</b> to 2, then 4 and 6. The frequency settles quickly (2.7, 3.1, 3.3 Hz): the first mode is smooth, so a few links describe it well.</li>
+<li>Set <b>damping ζ</b> to 0 and the integrator to <b>explicit Euler</b>, then press Release: the energy (lower plot) grows at every step and the swing grows. Switch to <b>semi-implicit Euler</b>: the energy now wobbles but does not grow.</li>
+<li>With <b>RK4</b>, raise the <b>time step</b> past 1.0× the stability limit. The simulation explodes within a fraction of a second, although the motion you see is slow: what blows up is the fastest, invisible wiggle of the chain.</li>
+</ol><p class="then"><b>Then explore:</b> on the bare wire, does a finer chain ($N_\ell=16$) change $f_1$ much? What does it do to the time step and to how fast the simulation runs?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">Hardly at all: on the bare wire, $f_1$ goes from 10.62 Hz ($N_\ell=10$) to 10.65 Hz ($N_\ell=16$), against 10.67 Hz exact. But the fastest vibration grows about 2.6 times (from about 12 700 to 33 000 rad/s), so the stable time step shrinks 2.6 times, and each step costs about $(16/10)^3\approx4$ times more. The simulation runs roughly ten times slower for a 0.3% better first frequency. Fine chains are for fine detail (high modes, contact), not for the first mode.</div></details></div>
+<div class="riggrid">
+<div><div class="fig tall" id="fPl"><canvas></canvas><span class="hint">course robot, side view</span></div><div class="fig short" id="fPlT" style="margin-top:8px;min-height:210px"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Upper: black = backbone (dots = joints between links); grey bars = spacer disks; dashed grey = the straight rest shape. Lower: <span class="sw" style="background:var(--z)"></span>blue = sideways tip position $x_{\text{tip}}$ in mm against time; <span class="sw" style="background:var(--acc)"></span>orange = total energy (kinetic + elastic + weight), scaled so that the starting energy is at the top line; it should stay at or below that line.</p></div>
+<div><div class="row"><button class="play" id="bPl">▶ Release</button><button id="bPlR">Reset</button></div>
+<div class="row"><span class="lab">robot</span><button id="bPlC">course robot</button><button id="bPlW">bare wire</button></div>
+<div class="row"><span class="lab">integrator</span><select id="sPlM" aria-label="time integrator"><option value="rk4">RK4</option><option value="symp">semi-implicit Euler</option><option value="euler">explicit Euler</option></select></div>
+<div id="cPl"></div><div class="readout" id="oPl"></div></div></div>
+</div>
+</div></section>
+
+<section class="band" id="s83"><div class="wrap prose">
+<span class="num">8.3</span>
+<h2>A tendon robot in motion: when is the static model enough?</h2>
+<p>Every model in Parts 5–7 was <b>quasi-static</b>: at each instant the robot is assumed to have the shape it would settle into under the current tensions. Part 7 gave a rule of thumb: this is fine if the motion is much slower than the first natural frequency. Here you can test the rule. Pull the tendon of the course robot from zero to a final tension $T$, either at once (a step) or gradually over a ramp time, and compare the real motion with the quasi-static prediction.</p>
+<div class="rig"><h4>Pull the tendon: step and ramp</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Default: a <b>step</b> to $T=2.89$ N, which statically bends the robot through 90°. Press <b>Pull</b>. The robot overshoots by about 60°, swings back and forth at about 3.3 Hz, and settles after a few seconds. The quasi-static model (dashed orange) jumps straight to 90°.</li>
+<li>Set the <b>ramp time</b> to 1 s (about three periods). The lag behind the quasi-static model and the final swing are now a few degrees.</li>
+<li>Set the ramp time to 0.30 s, about one period of the swinging robot. Almost no swing remains after the ramp. The robot "absorbs" a ramp that lasts exactly one period: the swing started by the start of the ramp is cancelled by the one started at its end. Commercial motion controllers use this trick (input shaping).</li>
+<li>Switch <b>gravity on</b>. The robot stands upright, so its own weight adds to the bend (the final angle grows to about 100°) and lowers the frequency slightly.</li>
+</ol><p class="then"><b>Then explore:</b> for a ramp of 3 s, how large is the largest lag? Halve the damping: what changes more, the lag during the ramp or the swing after it?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">With a 3 s ramp the largest lag is about 1° (0.96°), and the swing after the ramp is under 1°. Halving the damping leaves the lag unchanged (0.95°): it comes from the small swing started when the ramp begins, whose size is about the ramp rate divided by $\omega_1$ (30°/s ÷ 20.5 rad/s), not from damping. With less damping, the leftover swing after the ramp stays small but takes about twice as long to die away.</div></details></div>
+<div class="riggrid">
+<div><div class="fig tall" id="fTd"><canvas></canvas></div><div class="fig short" id="fTdT" style="margin-top:8px;min-height:210px"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Upper: black = robot now; dashed orange = the quasi-static shape for the current tension; <span class="sw" style="background:var(--acc)"></span>orange line along the right of the robot = the pulled tendon. Lower: tip angle in degrees against time: black = simulation; dashed orange = quasi-static model; grey = tension, scaled so that the final tension is at the top.</p></div>
+<div><div class="row"><button class="play" id="bTd">▶ Pull</button><button id="bTdR">Reset</button><button id="bTdG" aria-pressed="false">gravity off</button></div>
+<div id="cTd"></div><div class="readout" id="oTd"></div></div></div>
+</div>
+<p>The general lesson: the quasi-static model is good when the actuation changes over many periods of the first mode. For the course robot one period is 0.3 s, so motions taking a second or more are well described by Parts 5–7. Soft silicone arms swing at a fraction of a hertz (Part 7, 7.5), so for them almost every motion is "fast".</p>
+</div></section>
+
+<section class="band" id="s84"><div class="wrap prose">
+<span class="num">8.4</span>
+<h2>Contact: leaning on a wall</h2>
+<p>Robots in the body or in pipes touch their surroundings, and contact changes the shape completely: the wall pushes back exactly as hard as needed to stop the robot passing through, but never pulls. That one-sided rule ("push, never pull; push only where touching") is what makes contact hard. Statics with contact needs a solver that finds which points touch (a complementarity problem). In a dynamic simulation the simplest model is a <b>penalty</b>: wherever a joint passes the wall by a depth $\delta$, the wall pushes it back with a force $k_c\delta$ plus a damper, like a very stiff cushion. A stiffer cushion is more realistic but vibrates faster, so it shrinks the stable time step (8.2).</p>
+<div class="rig"><h4>Bend the robot into a wall</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Default: a wall 60 mm to the right of the robot, tension ramped to 5 N in 1 s. Press <b>Pull</b>. The tip reaches the wall after about a quarter of a second and then presses on it ever harder; at the end it pushes with 0.27 N.</li>
+<li>Compare the final shape with the free robot at the same tension (dashed): the free robot would curl through about 156°; against the wall the tip angle stays at about 72°. The curvature is no longer constant: it is largest at the tip, falls along the robot, and near the base the robot even bends slightly the other way. The wall force has a lever arm that grows toward the base, and it cancels more and more of the tendon's moment $T\,r_d$.</li>
+<li>Raise the <b>final tension</b> to 8 N: the tip slides down the frictionless wall (to about 137 mm high) and turns to 127°, pressing with 0.68 N.</li>
+<li>Lower the <b>contact stiffness</b> to about 50 N/m. The tip sinks more than 5 mm into the wall: a penalty contact always lets the body penetrate a little, and a soft one a lot.</li>
+</ol><p class="then"><b>Then explore:</b> move the wall from 20 mm to 100 mm at 5 N. The tip angle changes a lot, but the wall force hardly changes. Why?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">About $s\approx30$ mm from the base. Cut the robot and its tendon together above the station $s$: the tendon contributes $T r_d=0.040$ N·m, and the wall force $F_w=0.274$ N, acting at the tip, contributes $-F_w(z_{\text{tip}}-z(s))$. These cancel where $z_{\text{tip}}-z=0.040/0.274=0.146$ m, which is about 29 mm above the base, since the tip is at $z=175$ mm. Below that point the robot curves backward; the simulation's joint angles change sign between the second and third joints (25 and 37 mm). That is why the wall pushes the base region the "wrong" way.</div></details></div>
+<div class="riggrid">
+<div><div class="fig tall" id="fWl"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Black = robot; grey hatched band = wall; <span class="sw" style="background:var(--x)"></span>red arrows = contact forces on the joints touching the wall (length proportional to force); dashed grey = the free robot (no wall) at the same tension.</p></div>
+<div><div class="row"><button class="play" id="bWl">▶ Pull</button><button id="bWlR">Reset</button></div>
+<div id="cWl"></div><div class="readout" id="oWl"></div></div></div>
+</div>
+<p><b>Applicable to</b> catheters and endoscopes guided by vessel or airway walls, robots threading through pipes and engines, whole-arm grasping, and plant stems pushing past obstacles. For static contact problems, see the complementarity formulations used for continuum robots, and for dynamic ones the penalty and constraint methods in soft-robot simulators.</p>
+</div></section>
+
+<section class="band" id="s85"><div class="wrap prose">
+<span class="num">8.5</span>
+<h2>Friction in the tendon: why the robot does not come back the same way</h2>
+<div class="need">You need: <details><summary>the capstan (rope-around-a-post) law</summary><div class="ref">A rope wrapped by an angle $\beta$ around a post, sliding, has tensions related by $T_{\text{far}}=T_{\text{near}}\,e^{-\mu\beta}$: friction eats a fixed fraction of tension per radian of wrap.</div></details><details><summary>cut the tendon and backbone together (Part 6, 6.3)</summary><div class="ref">Cutting backbone and tendon together, the internal tendon–hole forces cancel, so the backbone moment at $s$ is set by the tendon tension at the cut: $m=r_d\,T(s)$ for a straight lumen tendon.</div></details></div>
+<p>In Part 6 the tendon slid through frictionless holes, so its tension was the same everywhere. Real tendons rub. Where the robot is bent, the tendon presses against the inside of each hole, and friction resists the tendon sliding. While the motor <b>pulls</b>, the tendon slides toward the base, friction acts toward the tip, and the tension falls along the robot. Each radian the tendon turns through costs the same fraction of tension, which is the capstan law:</p>
+<div class="eqbox">\[T(s)=T_0\,e^{-\mu\,\theta(s)}\quad\text{(pulling)},\qquad T(s)=T_0\,e^{+\mu\,\theta(s)}\quad\text{(releasing)},\]</div>
+<p>with $\theta(s)$ the angle the backbone has turned through between the base and $s$. Part 6's composite cut still holds, because friction is an internal force between tendon and backbone: the bending moment is $EI\,\theta'=r_d\,T(s)$. Put the two together: $\theta'=a\,e^{-\mu\theta}$ with $a=r_dT_0/EI$. Multiply by $e^{\mu\theta}$ and integrate:</p>
+<div class="eqbox">\[\text{pulling: }\theta(s)=\frac{1}{\mu}\ln(1+\mu a s),\qquad\text{releasing: }\theta(s)=-\frac{1}{\mu}\ln(1-\mu a s).\]</div>
+<p>When pulling, the curvature $\theta'$ decreases toward the tip: friction has spent some of the tension before it gets there. When releasing, the tension near the tip is <i>higher</i> than what the motor holds, so the robot stays more bent than it should. The same motor tension gives two shapes depending on the direction you came from: <b>hysteresis</b>. If $\mu a L\ge1$ while releasing, the formula breaks down: friction is strong enough to hold the whole bend, and the tendon cannot slide back at all.</p>
+<div class="rig"><h4>Pulling and releasing a tendon with friction</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Default: $\mu=0.1$, $T_0=2.89$ N. Without friction (dashed grey) the robot bends through 90°. Pulling (black) it reaches only about 84°; releasing to the same $T_0$ (orange), it stays at about 98°. At the tip, only 86% of the motor's tension remains when pulling.</li>
+<li>Drag $T_0$ up and down and watch the cursor travel along the lower plot. The two curves are the boundaries of the hysteresis loop.</li>
+<li>Set $\mu=0$: the three shapes coincide. Set $\mu=0.3$ (a dry braided tendon in a plastic tube): the loop becomes wide, and above about 6.1 N the release branch disappears, because friction holds the bend.</li>
+</ol><p class="then"><b>Then explore:</b> with $\mu=0.2$, what tension is needed to reach 90° when pulling? What is the tip angle after releasing back to that tension?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">Pulling: $\theta(L)=\ln(1+\mu aL)/\mu=\pi/2$ with $\mu=0.2$ gives $\mu aL=e^{0.1\pi}-1=0.369$, so $aL=1.85$ and $T_0=aEI/r_d\approx3.40$ N (18% more than without friction). Releasing back to 3.40 N: $\theta(L)=-\ln(1-0.369)/0.2\approx2.30$ rad, about 132°. The same motor tension gives 90° or 132° depending on the direction you came from.</div></details></div>
+<div class="riggrid">
+<div><div class="fig tall" id="fFr"><canvas></canvas></div><div class="fig short" id="fFrH" style="margin-top:8px;min-height:220px"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Upper: dashed grey = no friction; black = while pulling; <span class="sw" style="background:var(--acc)"></span>orange = after releasing to the same tension. Lower: tip angle against motor tension $T_0$: grey = no friction; black = pulling branch; orange = releasing branch; <span class="sw" style="background:var(--x)"></span>red line = your $T_0$.</p></div>
+<div><div id="cFr"></div><div class="readout" id="oFr"></div></div></div>
+</div>
+<p><b>Two honest limits of this model.</b> It assumes the tendon slides along its whole length. When you reverse direction, the tendon first sticks near the tip and slips only near the base, so the real path between the two branches is a gradual crossover, not a jump. It also ignores the extra friction where a disk hole has sharp edges. Kato et al. (2015) measured and modelled this tension loss along a tendon-driven continuum robot; tension-propagation models like theirs are used to compensate it in control.</p>
+</div></section>
+
+<section class="band" id="s86"><div class="wrap prose">
+<span class="num">8.6</span>
+<h2>The models used in control papers</h2>
+<p>A controller has to evaluate its model hundreds of times a second, so control papers rarely use the full Cosserat rod. They describe the robot with a few numbers instead, chosen so that the shape is still reasonable:</p>
+<ul>
+<li><b>Constant curvature (CC) and piecewise constant curvature (PCC).</b> One curvature per segment (Part 1b, 1.9–1.10). As a dynamic model the curvatures become the coordinates of a Lagrangian, exactly like the link angles above (Della Santina et al. 2020).</li>
+<li><b>Piecewise constant strain (PCS)</b> or <b>discrete Cosserat</b>: all six strains of Part 2 are constant on each piece; with enough pieces this converges to the Cosserat rod, and it handles shear, stretch and twist (Renda et al. 2018).</li>
+<li><b>Link chains</b> (pseudo-rigid-body models): the simulator of 8.2.</li>
+</ul>
+<p>Each is a choice of which shapes the robot is allowed to take. A shape the model cannot take costs accuracy. A clean way to see the cost is the first natural frequency. PCC is a true restriction of the continuous rod (every PCC shape is a possible rod shape, with the rod's own mass and stiffness), and a restricted model is artificially stiff: it always predicts the frequency too high (the Rayleigh–Ritz principle). A link chain is not a restriction (it concentrates the stiffness in joints), so its error can have either sign.</p>
+<div class="rig"><h4>How many numbers does a robot need?</h4>
+<div class="look"><b>Start here</b><ol>
+<li>Default: the bare wire. One constant curvature (CC, $n=1$) predicts a first frequency 27% too high: a cantilever does not vibrate in an arc; its curvature is largest at the base and zero at the tip.</li>
+<li>Read the PCC curve: with 2 pieces the error is 5%, with 4 pieces 1.2%. The link chain (purple) starts too low (one link: 30% too low) and needs about 6 links for 1.2%, but each of its coordinates is cheaper to evaluate.</li>
+<li>Press <b>course robot</b>: the disks concentrate the mass along the robot and CC is still 24% too high.</li>
+</ol><p class="then"><b>Then explore:</b> why does an error in $f_1$ matter for a controller? Think of what a controller tuned on a model that is 27% too stiff does when it moves the real robot quickly.</p><details class="ans"><summary>Show a worked answer</summary><div class="a">A controller tuned on that model believes the robot is quicker and stiffer than it is. Feed-forward commands then arrive at the wrong time; an input-shaped ramp (8.3) designed for the model's period leaves the real robot swinging; and feedback gains chosen for a stiffer system can make the real, slower one overshoot or even oscillate. This is why dynamic controllers use PCC with several pieces, or strain-based models, and identify their parameters on the real robot.</div></details></div>
+<div class="riggrid">
+<div><div class="fig" id="fLm" style="min-height:320px"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Error of the predicted first frequency (in %, log scale) against the number of coordinates: <span class="sw" style="background:var(--z)"></span>blue = piecewise constant curvature with $n$ pieces ($n=1$ is CC); <span class="sw" style="background:var(--vio)"></span>purple = chain of $n$ rigid links; red line = your $n$. The reference is a 40-link chain.</p></div>
+<div><div class="row"><button id="bLmW">bare wire</button><button id="bLmC">course robot</button></div><div id="cLm"></div><div class="readout" id="oLm"></div></div></div>
+</div>
+</div></section>
+
+<section class="band" id="s87"><div class="wrap prose">
+<span class="num">8.7</span>
+<h2>Real data: test the theory on a rod you can hold</h2>
+<p>A model is only as good as its agreement with measurement. This experiment needs a steel ruler (or a strip of spring steel, or a hacksaw blade), a table edge, a clamp, a few known masses and a second ruler.</p>
+<ol>
+<li>Clamp the ruler flat on the table so that a free length $L$ (for example 250 mm) sticks out horizontally. Measure the width $b$ and thickness $t$ (a vernier calliper helps; the thickness matters most, since $EI$ grows with $t^3$).</li>
+<li>With nothing on the tip, mark the tip height. This is your zero: the ruler's own weight already bends it a little, and the page accounts for that.</li>
+<li>Hang masses from the tip (a bag on a thread, a bulldog clip with coins) and measure how far the tip drops, from small loads up to a drop of a third of the length or more. Measure the drop vertically.</li>
+<li>Type your numbers below. The page fits $EI$ to your <b>small</b> loads using the Euler–Bernoulli result of Part 7, $\delta=PL^3/(3EI)$, then predicts the large loads with Euler–Bernoulli and with the large-deflection elastica (solved here as an 80-link chain with self-weight).</li>
+</ol>
+<div class="rig"><h4>Your cantilever measurements</h4>
+<div class="look"><b>Start here</b><ol>
+<li>No measurements yet? Press <b>example (simulated)</b> to see what the page does with typical numbers. These are <b>not measurements</b>: they were generated by the elastica itself for a 0.8 mm steel ruler, with ±0.5 mm of noise added. Replace them with your own.</li>
+<li>Look at the plot: at small loads all three agree. As the load grows, Euler–Bernoulli (straight line) predicts too much deflection, and the elastica bends over, because the ruler's tip swings inward and the load's lever arm shrinks.</li>
+<li>The readout gives the Young's modulus implied by the fitted $EI$. For steel expect about 200 GPa; a value far off usually means the thickness was measured wrongly or the clamp is not rigid.</li>
+</ol><p class="then"><b>Then explore:</b> with your data, at what tip drop (in % of $L$) does Euler–Bernoulli first miss your measurement by more than the measurement error?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">It depends on your data. With the simulated example, Euler–Bernoulli is still within the 0.5 mm noise at 100 g (a drop of 24 mm, 10% of the length) but misses by 1.3 mm at 150 g (35 mm, 14%). The error of the linear theory grows with the square of the tip rotation (Part 7, 7.4), so for any ruler expect trouble once the drop passes about a tenth of the length.</div></details></div>
+<div class="riggrid">
+<div><div class="fig" id="fLab" style="min-height:330px"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Tip drop (mm) against tip mass (g): <span class="sw" style="background:var(--ink)"></span>black dots = your measurements (circled dots were used for the fit); grey line = Euler–Bernoulli with the fitted $EI$; <span class="sw" style="background:var(--z)"></span>blue curve = elastica with the same $EI$ and self-weight.</p></div>
+<div>
+<div class="labin"><label>free length L (mm) <input id="lL" type="number" step="1" value="250"></label><label>width b (mm) <input id="lB" type="number" step="0.1" value="25"></label><label>thickness t (mm) <input id="lT" type="number" step="0.01" value="0.8"></label><label>density (kg/m³) <input id="lR" type="number" step="10" value="7850"></label></div>
+<p class="small" style="margin:6px 0 2px">Measurements: one pair per line, <b>tip mass in g, tip drop in mm</b> (for example <code>50, 4.6</code>).</p>
+<textarea id="lD" rows="8" aria-label="measurements: mass in grams and drop in millimetres, one pair per line" style="width:100%;font:13.5px/1.5 'IBM Plex Mono',monospace;background:var(--bg);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:8px"></textarea>
+<div class="row"><button class="play" id="bLab">Fit and compare</button><button id="bLabX">example (simulated)</button><button id="bLabC">clear</button></div>
+<div class="readout" id="oLab">Type or paste measurements, then press "Fit and compare".</div></div></div>
+</div>
+<p>This is also a small lesson in <b>identification</b>. The material constants in a model are never known exactly: thickness tolerances, heat treatment and the clamp all change the effective stiffness. Rao et al. note that fitting each model's parameters to experiments reduces its error considerably (Part 6, 6.6), and Rucker and Webster (2011) found their backbone stiffer than the manufacturer's value. Fit on a few simple measurements, then predict the rest: if the prediction holds, the model has earned some trust.</p>
+</div></section>
+
+<section class="band" id="sum"><div class="wrap prose">
+<h2>Part 8 in six lines</h2>
+<ol>
+<li>Dynamics replaces "forces balance" by "forces = mass × acceleration": $\mathbf n'+\mathbf f=\rho A\ddot{\mathbf p}$, and the same for moments.</li>
+<li>Small flat motions give Timoshenko, then Rayleigh (no shear), then Euler–Bernoulli (no rotary inertia).</li>
+<li>A chain of links and springs turns the rod into $\mathbf M\ddot{\boldsymbol\varphi}+\dots=\mathbf Q$; explicit time steps must stay below about $2.8/\omega_{\max}$, which shrinks like $1/N_\ell^2$.</li>
+<li>Quasi-static models are fine when the actuation changes over many periods of the first mode (0.3 s for the course robot).</li>
+<li>Contact pushes but never pulls; tendon friction makes tension fall exponentially with the bend angle, and makes the robot hysteretic.</li>
+<li>Lumped models predict frequencies too high; CC alone misses the first frequency of a cantilever by about 25%.</li>
+</ol>
+<p><b>Explore further in Python.</b> Every computation of this part is in the companion Jupyter notebook, <a href="rods_python_examples.ipynb" download>rods_python_examples.ipynb</a>, under "Part 8". Open it in Jupyter, VS Code or Google Colab, change the numbers, and take the models beyond what the sliders allow.</p>
+<h3>Where to go after this course</h3>
+<p>You can now read the modelling sections of most continuum- and soft-robotics papers and see which assumptions each makes. Natural next steps: implicit real-time Cosserat dynamics (Till et al. 2019); strain-parametrised models for control (Renda et al. 2018; Della Santina et al. 2020); contact-rich simulation (SoRoSim, Elastica and other open-source codes); and identifying model parameters from experiments.</p>
+</div></section>
+
+<section class="band" id="ex"><div class="wrap prose">
+<h2>Exercises</h2>
+<div class="exlist"><ol><li>Show that letting $kGA\to\infty$ in Timoshenko's equations gives Rayleigh's.<details><summary>Show the solution</summary><div class="a">A finite shear force $V=kGA(w'-\psi)$ with $kGA\to\infty$ forces $\psi\to w'$. The moment balance $\rho I\ddot\psi=(EI\psi')'+V$ then gives $V=\rho I\ddot w'-EIw'''$, and the force balance $\rho A\ddot w=V'+q$ becomes $\rho A\ddot w-\rho I\ddot w''+EIw''''=q$.</div></details></li><li>Estimate the largest stable RK4 time step for the course robot as a 20-link chain, and the number of steps for 1 s of motion.<details><summary>Show the solution</summary><div class="a">$\omega_{\max}\approx1.0\times10^4$ rad/s (8.2), so $\Delta t<2.78/\omega_{\max}=0.28$ ms, about 3600 steps per second of motion (each with a 20×20 linear solve, four times over).</div></details></li><li>The course robot is bent through 180° with $\mu=0.15$. What fraction of the motor's tension reaches the tip when pulling?<details><summary>Show the solution</summary><div class="a">$e^{-\mu\theta}=e^{-0.15\pi}=0.62$: only 62%.</div></details></li><li>A soft arm with $f_1=0.4$ Hz is moved by a ramp lasting 1 s. Is the quasi-static model adequate? How long should the ramp be?<details><summary>Show the solution</summary><div class="a">1 s is only 0.4 periods: no, it will swing noticeably. A ramp of three or more periods, about 7.5 s, keeps the lag within a few percent; or use a ramp of exactly one period (2.5 s) to cancel the residual swing (8.3).</div></details></li></ol></div>
+</div></section>
+
+<section class="band" id="refs"><div class="wrap prose">
+<h3>References for Part 8</h3>
+<ul class="small reflist">
+<li>Till, J., Aloi, V., &amp; Rucker, C. (2019). Real-time dynamics of soft and continuum robots based on Cosserat rod models. <i>International Journal of Robotics Research</i> 38(6), 723–746.</li>
+<li>Renda, F., Boyer, F., Dias, J., &amp; Seneviratne, L. (2018). Discrete Cosserat approach for multisection soft manipulator dynamics. <i>IEEE Transactions on Robotics</i> 34(6), 1518–1533.</li>
+<li>Della Santina, C., Katzschmann, R. K., Bicchi, A., &amp; Rus, D. (2020). Model-based dynamic feedback control of a planar soft robot: trajectory tracking and interaction with the environment. <i>International Journal of Robotics Research</i> 39(4), 490–513.</li>
+<li>Kato, T., Okumura, I., Song, S.-E., Golby, A. J., &amp; Hata, N. (2015). Tendon-driven continuum robot for endoscopic surgery: preclinical development and validation of a tension propagation model. <i>IEEE/ASME Transactions on Mechatronics</i> 20(5), 2252–2263 (online 2014).</li>
+<li>Rao, P., Peyron, Q., Lilge, S., &amp; Burgner-Kahrs, J. (2021). How to model tendon-driven continuum robots and benchmark modelling performance. <i>Frontiers in Robotics and AI</i> 7, 630245.</li>
+<li>Rucker, D. C., &amp; Webster, R. J. (2011). Statics and dynamics of continuum robots with general tendon routing and external loading. <i>IEEE Transactions on Robotics</i> 27(6), 1033–1044.</li>
+<li>Singer, N. C., &amp; Seering, W. P. (1990). Preshaping command inputs to reduce system vibration. <i>Journal of Dynamic Systems, Measurement, and Control</i> 112(1), 76–82.</li>
+<li>Bisshopp, K. E., &amp; Drucker, D. C. (1945). Large deflection of cantilever beams. <i>Quarterly of Applied Mathematics</i> 3(3), 272–275.</li>
+</ul>
+<footer><p>© 2026 Suraj Borate and Madhu Vadali. Authors: Suraj Borate, Madhu Vadali, Claude.</p><p>Every interactive figure is computed live in your browser. Each was checked against exact formulas before publishing. The same computations are available in Python in the companion notebook.</p></footer>
+</div></section>
+</main>
+<script>{
+// ===== math core (no DOM) =====
+const M = (() => {
+  const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, k) => a.map(v => v * k);
+  const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), norm = a => Math.sqrt(dot(a, a));
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = a => { const n = norm(a); return n > 1e-300 ? mul(a, 1 / n) : a.slice(); };
+  const I3 = () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const mm = (A, B) => A.map((r, i) => B[0].map((_, j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+  const mv = (A, v) => A.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+  const T = A => A[0].map((_, j) => A.map(r => r[j]));
+  const hat = u => [[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]];
+  const det = A => A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+  const Rx = a => { const c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, -s], [0, s, c]]; };
+  const Ry = a => { const c = Math.cos(a), s = Math.sin(a); return [[c, 0, s], [0, 1, 0], [-s, 0, c]]; };
+  const Rz = a => { const c = Math.cos(a), s = Math.sin(a); return [[c, -s, 0], [s, c, 0], [0, 0, 1]]; };
+  const col = (A, j) => [A[0][j], A[1][j], A[2][j]];
+  // exact step of p' = R e3, R' = R hat(u) for constant u over length h (exponential map of SE(3))
+  function stepSE3(R, p, u, h, v = [0, 0, 1]) {
+    const w = mul(u, h), th = norm(w), W = hat(w), W2 = mm(W, W);
+    let A, B, C;
+    if (th < 1e-8) { A = 1 - th * th / 6; B = 0.5 - th * th / 24; C = 1 / 6 - th * th / 120; }
+    else { A = Math.sin(th) / th; B = (1 - Math.cos(th)) / (th * th); C = (th - Math.sin(th)) / (th * th * th); }
+    const E = I3().map((r, i) => r.map((v, j) => v + A * W[i][j] + B * W2[i][j]));     // Rodrigues: exp(W)
+    const V = I3().map((r, i) => r.map((v, j) => v + B * W[i][j] + C * W2[i][j]));
+    const dp = mv(R, mv(V, mul(v, h)));
+    return [mm(R, E), add(p, dp)];
+  }
+  // integrate a rod from body curvature u(s) (midpoint value per step); returns arrays of s, p, R
+  function rodFromU(uFun, L, N) {
+    let R = I3(), p = [0, 0, 0]; const S = [0], P = [p], RR = [R], h = L / N;
+    for (let i = 0; i < N; i++) { [R, p] = stepSE3(R, p, uFun((i + 0.5) * h), h); S.push((i + 1) * h); P.push(p); RR.push(R); }
+    return { S, P, R: RR };
+  }
+  // integrate a rod from body strains: u(s) angular, v(s) linear (p' = R v, R' = R hat(u)); vFun optional
+  function rodFromUV(uFun, vFun, L, N, R0, p0) {
+    let R = R0 || I3(), p = p0 || [0, 0, 0]; const S = [0], P = [p], RR = [R], h = L / N;
+    for (let i = 0; i < N; i++) { const s = (i + 0.5) * h; [R, p] = stepSE3(R, p, uFun(s), h, vFun ? vFun(s) : [0, 0, 1]); S.push((i + 1) * h); P.push(p); RR.push(R); }
+    return { S, P, R: RR };
+  }
+  // plane curve in the x-z plane from curvature k(s): theta from +z toward +x, x' = sin(theta), z' = cos(theta)
+  function planeFromKappa(kFun, L, N) {
+    let x = 0, z = 0, th = 0; const out = [{ s: 0, x, z, th, k: kFun(0) }], h = L / N;
+    for (let i = 0; i < N; i++) {
+      const s0 = i * h, k0 = kFun(s0), km = kFun(s0 + h / 2), k1 = kFun(s0 + h);
+      const thm = th + h / 2 * (k0 + km) / 2, th1 = th + h * (k0 + 4 * km + k1) / 6;   // Simpson for theta
+      x += h / 6 * (Math.sin(th) + 4 * Math.sin(thm) + Math.sin(th1)); z += h / 6 * (Math.cos(th) + 4 * Math.cos(thm) + Math.cos(th1));
+      th = th1; out.push({ s: s0 + h, x, z, th, k: k1 });
+    }
+    return out;
+  }
+  // curvature and torsion of a sampled 3D curve by central differences
+  function kappaTau(P, h, i) {
+    const d1 = mul(sub(P[i + 1], P[i - 1]), 1 / (2 * h));
+    const d2 = mul(add(sub(P[i + 1], mul(P[i], 2)), P[i - 1]), 1 / (h * h));
+    const d3 = mul(add(sub(sub(P[i + 2], mul(P[i + 1], 2)), P[i - 2]), mul(P[i - 1], 2)), 1 / (2 * h * h * h));
+    const c = cross(d1, d2), nc = norm(c);
+    return { k: nc / Math.pow(norm(d1), 3), t: nc > 1e-12 ? dot(c, d3) / (nc * nc) : 0 };
+  }
+  return { add, sub, mul, dot, norm, cross, unit, I3, mm, mv, T, hat, det, Rx, Ry, Rz, col, stepSE3, rodFromU, rodFromUV, planeFromKappa, kappaTau };
+})();
+if (typeof module !== 'undefined') module.exports = M;
+// ===== UI helpers =====
+const $ = id => document.getElementById(id);
+const DEG = 180 / Math.PI;
+const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
+const C = {};
+function readC() { for (const n of ['ink', 'ink2', 'rule', 'panel', 'panel2', 'bg', 'x', 'y', 'z', 'acc', 'vio', 'curve', 'lookr']) { probe.style.color = `var(--${n})`; C[n] = getComputedStyle(probe).color; } }
+readC();
+const REDRAW = [];
+const redrawAll = () => { readC(); REDRAW.forEach(f => { try { f(); } catch (e) { console.error(e); } }); };
+new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const alpha = (col, a) => col.replace('rgb(', 'rgba(').replace(')', `,${a})`);
+const fmt = (v, d = 3) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d);
+
+function canv(fig) {
+  const cv = fig.querySelector('canvas'), r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
+  const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+  if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d; }
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  return { g, W, H, cv };
+}
+function onResize(fig, draw) { new ResizeObserver(() => draw()).observe(fig); REDRAW.push(draw); }
+
+// 2D world (x right, z up) -> screen, keeping aspect ratio
+function view2d(W, H, b, pad = 28) {
+  const k = Math.min((W - 2 * pad) / (b.x1 - b.x0), (H - 2 * pad) / (b.z1 - b.z0));
+  const ox = W / 2 - k * (b.x0 + b.x1) / 2, oy = H / 2 + k * (b.z0 + b.z1) / 2;
+  return { k, S: (x, z) => [ox + k * x, oy - k * z], inv: (px, py) => [(px - ox) / k, (oy - py) / k] };
+}
+function arrow(g, p0, p1, col, w = 2.5, hs = 9, dash) {
+  const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy); if (L < 1e-6) return;
+  const ux = dx / L, uy = dy / L, h = Math.min(hs, L * 0.45);
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = w; g.setLineDash(dash || []);
+  g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0] - ux * h * 0.7, p1[1] - uy * h * 0.7); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p1[0] - ux * h - uy * h * 0.5, p1[1] - uy * h + ux * h * 0.5); g.lineTo(p1[0] - ux * h + uy * h * 0.5, p1[1] - uy * h - ux * h * 0.5); g.closePath(); g.fill();
+}
+function poly(g, pts, col, w = 2, dash) { if (!pts.length) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]); }
+function dotP(g, p, r, col) { g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], r, 0, 2 * Math.PI); g.fill(); }
+function label(g, txt, p, col, size = 13, align = 'left') { g.fillStyle = col; g.font = `${size}px "IBM Plex Sans", system-ui, sans-serif`; g.textAlign = align; g.fillText(txt, p[0], p[1]); g.textAlign = 'left'; }
+function badge2d(g, W, H) {
+  const o = [16, H - 14];
+  arrow(g, o, [o[0] + 30, o[1]], C.x, 2, 6); arrow(g, o, [o[0], o[1] - 30], C.z, 2, 6);
+  label(g, 'x', [o[0] + 33, o[1] + 4], C.x, 12); label(g, 'z', [o[0] - 4, o[1] - 34], C.z, 12);
+  g.strokeStyle = C.y; g.lineWidth = 1.4; g.beginPath(); g.arc(o[0], o[1], 4.5, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(o[0] - 3, o[1] - 3); g.lineTo(o[0] + 3, o[1] + 3); g.moveTo(o[0] + 3, o[1] - 3); g.lineTo(o[0] - 3, o[1] + 3); g.stroke();
+}
+
+// 3D orthographic view: at yaw = pitch = 0 we look along +y (x right, z up), as in 2D
+class View3D {
+  constructor(fig, draw, yaw = -0.55, pitch = 0.32) {
+    this.yaw = yaw; this.pitch = pitch; this.fig = fig; this.draw = draw;
+    const cv = fig.querySelector('canvas'); let d = null;
+    cv.addEventListener('pointerdown', e => { d = [e.clientX, e.clientY, this.yaw, this.pitch]; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!d) return; this.yaw = d[2] - (e.clientX - d[0]) * 0.01; this.pitch = Math.max(-1.45, Math.min(1.45, d[3] + (e.clientY - d[1]) * 0.01)); draw(); });
+    cv.addEventListener('pointerup', () => d = null); cv.addEventListener('pointercancel', () => d = null);
+    onResize(fig, draw);
+  }
+  rot(p) { const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    const x1 = p[0] * cy + p[1] * sy, y1 = -p[0] * sy + p[1] * cy; return [x1, y1 * sp + p[2] * cp, y1 * cp - p[2] * sp]; }
+  frame(W, H, center, radius) { this.W = W; this.H = H; this.c = center; this.k = Math.min(W, H) * 0.42 / radius; }
+  P(p) { const q = this.rot(M.sub(p, this.c)); return [this.W / 2 + this.k * q[0], this.H / 2 - this.k * q[1], q[2]]; }
+  badge(g) {
+    const o = [34, this.H - 34];
+    [[1, 0, 0, C.x, 'x'], [0, 1, 0, C.y, 'y'], [0, 0, 1, C.z, 'z']].forEach(([a, b, c, col, n]) => {
+      const q = this.rot([a, b, c]); const e = [o[0] + 24 * q[0], o[1] - 24 * q[1]]; arrow(g, o, e, col, 2, 6); label(g, n, [e[0] + 3, e[1] - 2], col, 12);
+    });
+  }
+}
+function bounds(P) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; P.forEach(p => p.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }));
+  const c = lo.map((v, i) => (v + hi[i]) / 2); const r = Math.max(0.05, ...hi.map((v, i) => (v - lo[i]) / 2)); return { c, r: r * 1.15 }; }
+
+// a simple line chart on a canvas; series: [{x:[],y:[],col,w}], cursor x, labels
+function chart(fig, o) {
+  const { g, W, H } = canv(fig); const m = { l: 52, r: 12, t: 12, b: 30 };
+  const xs = o.series.flatMap(s => s.x), ys = o.series.flatMap(s => s.y).filter(isFinite);
+  let x0 = o.x0 ?? Math.min(...xs), x1 = o.x1 ?? Math.max(...xs), y0 = o.y0 ?? Math.min(0, ...ys), y1 = o.y1 ?? Math.max(...ys);
+  if (o.logy) { y0 = Math.log10(Math.max(o.y0 ?? Math.min(...ys), 1e-300)); y1 = Math.log10(Math.max(...ys)); y0 = Math.floor(y0); y1 = Math.ceil(y1); }
+  if (y1 - y0 < 1e-9) { y1 += 1; y0 -= 1; }
+  const tx = o.logx ? Math.log10 : (v => v); const X0 = tx(x0), X1 = tx(x1);
+  const X = v => m.l + (tx(v) - X0) / (X1 - X0) * (W - m.l - m.r), Y = v => H - m.b - ((o.logy ? Math.log10(Math.max(v, 1e-300)) : v) - y0) / (y1 - y0) * (H - m.t - m.b);
+  g.font = '11.5px "IBM Plex Sans", sans-serif'; g.fillStyle = C.ink2; g.strokeStyle = C.rule; g.lineWidth = 1;
+  const ticks = o.logy ? Array.from({ length: y1 - y0 + 1 }, (_, i) => 10 ** (y0 + i)) : niceTicks(y0, y1, 4);
+  ticks.forEach(v => { const yy = Y(v); g.beginPath(); g.moveTo(m.l, yy); g.lineTo(W - m.r, yy); g.stroke(); g.textAlign = 'right'; g.fillText(o.logy ? '1e' + Math.round(Math.log10(v)) : +v.toFixed(3), m.l - 5, yy + 4); });
+  (o.xticks || niceTicks(x0, x1, 5)).forEach(v => { g.textAlign = 'center'; g.fillText(+v.toFixed(3), X(v), H - m.b + 15); });
+  g.textAlign = 'center'; g.fillText(o.xlabel || '', (m.l + W - m.r) / 2, H - 2);
+  g.save(); g.translate(12, (m.t + H - m.b) / 2); g.rotate(-Math.PI / 2); g.fillText(o.ylabel || '', 0, 0); g.restore(); g.textAlign = 'left';
+  if (!o.logy && y0 < 0 && y1 > 0) { g.strokeStyle = C.ink2; g.beginPath(); g.moveTo(m.l, Y(0)); g.lineTo(W - m.r, Y(0)); g.stroke(); }
+  for (const s of o.series) { if (!s.noline) poly(g, s.x.map((x, i) => [X(x), Y(s.y[i])]).filter(p => isFinite(p[1])), s.col, s.w || 2, s.dash); if (s.marks) s.x.forEach((x, i) => dotP(g, [X(x), Y(s.y[i])], 3.5, s.col)); }
+  if (o.cursor != null) { g.strokeStyle = C.x; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(o.cursor), m.t); g.lineTo(X(o.cursor), H - m.b); g.stroke(); g.setLineDash([]); if (o.cursorY != null) dotP(g, [X(o.cursor), Y(o.cursorY)], 5, C.x); }
+}
+function niceTicks(a, b, n) { const r = (b - a) / n, p = 10 ** Math.floor(Math.log10(r || 1)), f = r / p, st = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9 * st; v += st) out.push(+v.toFixed(10)); return out; }
+
+function slider(host, o) {
+  const row = document.createElement('div'); row.className = 'ctl';
+  row.innerHTML = `<label for="${o.id}">${o.label}</label><input type="range" id="${o.id}" min="${o.min}" max="${o.max}" step="${o.step}" value="${o.value}"><output for="${o.id}"></output>`;
+  host.appendChild(row);
+  const inp = row.querySelector('input'), out = row.querySelector('output');
+  const show = () => out.textContent = o.fmt ? o.fmt(+inp.value) : inp.value;
+  inp.addEventListener('input', () => { show(); o.on && o.on(+inp.value); }); show();
+  return { get v() { return +inp.value; }, set(x) { inp.value = x; show(); }, row, inp };
+}
+// play / pause animation helper: f(progress 0..1) is called each frame
+function player(btn, dur, f, done) {
+  let raf = 0, t0 = 0, running = false, prog = 0;
+  const stop = () => { running = false; cancelAnimationFrame(raf); btn.textContent = '▶ ' + (btn.dataset.lab || 'Play'); };
+  btn.dataset.lab = btn.textContent.replace('▶ ', '');
+  const tick = now => { prog = Math.max(0, Math.min(1, (now - t0) / dur)); f(prog); if (prog < 1 && running) raf = requestAnimationFrame(tick); else { stop(); done && done(); } };
+  btn.addEventListener('click', () => {
+    if (running) { stop(); return; }
+    running = true; btn.textContent = '❚❚ Pause'; t0 = performance.now() - (prog >= 1 ? 0 : prog * dur); if (prog >= 1) prog = 0; raf = requestAnimationFrame(tick);
+  });
+  return { stop, reset() { stop(); prog = 0; } };
+}
+
+// ===== in-browser Python (Pyodide), loaded on first Run =====
+const PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/';
+let pyReady = null;
+function getPy(status) {
+  if (!pyReady) pyReady = (async () => {
+    status('downloading Python (first run only, about 20 MB)…');
+    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = PYODIDE_URL + 'pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not load Pyodide')); document.head.appendChild(s); });
+    const py = await loadPyodide({ indexURL: PYODIDE_URL });
+    status('loading numpy and matplotlib…');
+    await py.loadPackage(['numpy', 'matplotlib'], { messageCallback: () => {} });
+    await py.runPythonAsync(`
+import io, base64, warnings
+warnings.filterwarnings('ignore')
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+plt.show = lambda *a, **k: None
+def _grab_figures():
+    out = []
+    for n in plt.get_fignums():
+        b = io.BytesIO(); plt.figure(n).savefig(b, format='png', dpi=90, bbox_inches='tight')
+        out.append(base64.b64encode(b.getvalue()).decode())
+    plt.close('all')
+    return out
+`);
+    return py;
+  })();
+  return pyReady;
+}
+document.querySelectorAll('button[data-run]').forEach(btn => {
+  const box = btn.closest('details'), ta = $(btn.dataset.run), out = box.querySelector('.pyout'), img = box.querySelector('.pyimg'), st = box.querySelector('.pystat');
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; out.textContent = ''; img.innerHTML = '';
+    const status = s => st.textContent = s;
+    try {
+      const py = await getPy(status); status('running…');
+      const lines = []; py.setStdout({ batched: s => lines.push(s) }); py.setStderr({ batched: s => lines.push(s) });
+      try { await py.loadPackagesFromImports(ta.value, { messageCallback: () => {} }); await py.runPythonAsync(ta.value); }
+      catch (e) { lines.push(String(e.message || e).split('\n').slice(-6).join('\n')); }
+      out.textContent = lines.join('\n') || '(no printed output)';
+      const figs = py.runPython('_grab_figures()').toJs();
+      figs.forEach(b64 => { const im = document.createElement('img'); im.alt = 'figure produced by the Python code'; im.src = 'data:image/png;base64,' + b64; img.appendChild(im); });
+      status('done');
+    } catch (e) { status(''); out.textContent = 'Python could not start: ' + e.message + '\nYou can still copy this code into Jupyter or Colab.'; pyReady = null; }
+    btn.disabled = false;
+  });
+});
+// ===== accessibility: give every figure a text alternative (rig title + its key) and announce readouts =====
+document.querySelectorAll('.rig').forEach(rig => {
+  const title = (rig.querySelector('h4') || {}).textContent || 'Interactive figure';
+  const key = ((rig.querySelector('.key') || {}).textContent || '').replace(/\s+/g, ' ').trim();
+  rig.querySelectorAll('.fig canvas').forEach((cv, i, all) => {
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('aria-label', `${title}${all.length > 1 ? ` (panel ${i + 1} of ${all.length})` : ''}. ${key} The numbers shown are also given in the text readout next to the figure.`);
+  });
+  rig.querySelectorAll('.readout').forEach(r => { r.setAttribute('aria-live', 'polite'); r.setAttribute('role', 'status'); });
+});
+// ===== planar rod dynamics: N rigid links + rotational springs (a discretized Kirchhoff rod) =====
+// Coordinates: absolute link angles phi_j measured from +z toward +x (positive = clockwise on screen, like kappa > 0).
+// The base is clamped pointing up (+z). Link j spans node j to node j+1, nodes at s = j h.
+const D = (() => {
+  function solve(A, b) {              // Gaussian elimination with partial pivoting (A, b are copied)
+    const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+    for (let c = 0; c < n; c++) {
+      let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      [M[c], M[p]] = [M[p], M[c]]; const d = M[c][c];
+      for (let r = c + 1; r < n; r++) { const f = M[r][c] / d; if (f) for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+    }
+    const x = new Array(n).fill(0);
+    for (let r = n - 1; r >= 0; r--) { let s = M[r][n]; for (let k = r + 1; k < n; k++) s -= M[r][k] * x[k]; x[r] = s / M[r][r]; }
+    return x;
+  }
+  // P: {L, EI, rhoA, rhoI, N, disks: [{s, m, J}], beta (stiffness-proportional damping), g:[gx,gz]}
+  function makeRod(P) {
+    const N = P.N, h = P.L / N, mL = P.rhoA * h, JL = (P.rhoI || 0) * h + P.rhoA * h * h * h / 12;
+    const a = (i, j) => j < i ? h : j === i ? h / 2 : 0;          // lever of link j in the position of link i's centre
+    const B = Array.from({ length: N }, () => new Array(N).fill(0));
+    const w = new Array(N).fill(0);                               // mass "seen" beyond each joint, weighted by lever (for gravity)
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { w[j] += mL * a(i, j) / h; for (let k = 0; k < N; k++) B[j][k] += mL * a(i, j) * a(i, k); }
+    for (let j = 0; j < N; j++) B[j][j] += JL;
+    const pm = new Array(N + 1).fill(0), pJ = new Array(N + 1).fill(0);
+    (P.disks || []).forEach(dk => { const i = Math.max(1, Math.min(N, Math.round(dk.s / h))); pm[i] += dk.m; pJ[i] += dk.J || 0; });
+    for (let i = 1; i <= N; i++) { if (!pm[i] && !pJ[i]) continue; for (let j = 0; j < i; j++) { w[j] += pm[i]; for (let k = 0; k < i; k++) B[j][k] += pm[i] * h * h; } B[i - 1][i - 1] += pJ[i]; }
+    // joint stiffnesses: EI/h between links, 2EI/h at the clamp (the first joint stands for half a link)
+    const k = new Array(N).fill(P.EI / h); k[0] = 2 * P.EI / h;
+    const mass = P.rhoA * P.L + pm.reduce((s, v) => s + v, 0);
+    return { ...P, N, h, B, w, k, pm, mass };
+  }
+  // elastic + damping + gravity + loads -> generalized force (right-hand side without inertia)
+  function forces(R, phi, dphi, ext) {
+    const N = R.N, h = R.h, Q = new Array(N).fill(0), beta = R.beta || 0;   // beta: joint (internal) damping time constant
+    for (let i = 0; i < N; i++) {           // spring i joins link i-1 (or the clamp) and link i
+      const rel = phi[i] - (i ? phi[i - 1] : 0) - (ext.rest ? ext.rest[i] : 0), relv = dphi[i] - (i ? dphi[i - 1] : 0);
+      const tq = R.k[i] * (rel + beta * relv);
+      Q[i] -= tq; if (i) Q[i - 1] += tq;
+    }
+    const g = R.g || [0, 0];
+    for (let j = 0; j < N; j++) Q[j] += R.w[j] * h * (g[0] * Math.cos(phi[j]) - g[1] * Math.sin(phi[j]));
+    if (ext.M) Q[N - 1] += ext.M;           // pure moment at the tip (a lumen tendon ending at the tip)
+    if (ext.F) for (let j = 0; j < N; j++) Q[j] += h * (ext.F[0] * Math.cos(phi[j]) - ext.F[1] * Math.sin(phi[j]));
+    if (ext.wall != null) {                  // frictionless vertical wall x = wall, penalty spring + damper on every node
+      let x = 0, vx = 0; ext.contact = [];
+      for (let i = 1; i <= N; i++) {
+        x += h * Math.sin(phi[i - 1]); vx += h * Math.cos(phi[i - 1]) * dphi[i - 1];
+        const pen = x - ext.wall;
+        if (pen > 0) {
+          const f = -Math.max(0, ext.kc * pen + ext.cc * vx); ext.contact.push([i, f]);
+          for (let j = 0; j < i; j++) Q[j] += f * h * Math.cos(phi[j]);
+        }
+      }
+    }
+    return Q;
+  }
+  function accel(R, phi, dphi, ext) {
+    const N = R.N, Q = forces(R, phi, dphi, ext), A = [];
+    for (let j = 0; j < N; j++) {
+      const row = new Array(N); let cor = 0;
+      for (let k = 0; k < N; k++) { const dj = phi[j] - phi[k]; row[k] = R.B[j][k] * Math.cos(dj); cor += R.B[j][k] * Math.sin(dj) * dphi[k] * dphi[k]; }
+      A.push(row); Q[j] -= cor;
+    }
+    const acc = solve(A, Q), al = R.alpha || 0;   // drag: force = -alpha x momentum, so acceleration -= alpha x velocity
+    return al ? acc.map((v, i) => v - al * dphi[i]) : acc;
+  }
+  // damping: drag alpha sets the damping ratio zeta of mode 1; a small joint damping beta = c/omega_max
+  // removes the fastest (purely numerical) wiggles without limiting the time step
+  function setDamping(R, zeta, md) { R.alpha = 2 * zeta * md.w1; R.beta = 0.5 / md.wmax; return R; }
+  function tipAngle(R, phi) { const N = R.N; return N > 1 ? 1.5 * phi[N - 1] - 0.5 * phi[N - 2] : phi[0] * 2; }
+  // one time step; method: 'rk4' | 'euler' (explicit) | 'symp' (semi-implicit Euler)
+  function step(R, st, dt, extAt, method = 'rk4') {
+    const { phi, dphi, t } = st, N = R.N;
+    if (method === 'euler') { const a = accel(R, phi, dphi, extAt(t)); return { t: t + dt, phi: phi.map((v, i) => v + dt * dphi[i]), dphi: dphi.map((v, i) => v + dt * a[i]) }; }
+    if (method === 'symp') { const a = accel(R, phi, dphi, extAt(t)); const v1 = dphi.map((v, i) => v + dt * a[i]); return { t: t + dt, phi: phi.map((v, i) => v + dt * v1[i]), dphi: v1 }; }
+    const f = (p, v, tt) => accel(R, p, v, extAt(tt));
+    const a1 = f(phi, dphi, t);
+    const p2 = phi.map((v, i) => v + dt / 2 * dphi[i]), v2 = dphi.map((v, i) => v + dt / 2 * a1[i]), a2 = f(p2, v2, t + dt / 2);
+    const p3 = phi.map((v, i) => v + dt / 2 * v2[i]), v3 = dphi.map((v, i) => v + dt / 2 * a2[i]), a3 = f(p3, v3, t + dt / 2);
+    const p4 = phi.map((v, i) => v + dt * v3[i]), v4 = dphi.map((v, i) => v + dt * a3[i]), a4 = f(p4, v4, t + dt);
+    return { t: t + dt,
+      phi: phi.map((v, i) => v + dt / 6 * (dphi[i] + 2 * v2[i] + 2 * v3[i] + v4[i])),
+      dphi: dphi.map((v, i) => v + dt / 6 * (a1[i] + 2 * a2[i] + 2 * a3[i] + a4[i])) };
+  }
+  function nodes(R, phi) { const P = [[0, 0]]; let x = 0, z = 0; for (let j = 0; j < R.N; j++) { x += R.h * Math.sin(phi[j]); z += R.h * Math.cos(phi[j]); P.push([x, z]); } return P; }
+  function energy(R, st) {           // kinetic + elastic + gravity potential
+    const { phi, dphi } = st, N = R.N; let T = 0, V = 0;
+    for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) T += 0.5 * R.B[j][k] * Math.cos(phi[j] - phi[k]) * dphi[j] * dphi[k];
+    for (let i = 0; i < N; i++) { const rel = phi[i] - (i ? phi[i - 1] : 0); V += 0.5 * R.k[i] * rel * rel; }
+    const g = R.g || [0, 0]; for (let j = 0; j < N; j++) V -= R.w[j] * R.h * (g[0] * Math.sin(phi[j]) + g[1] * Math.cos(phi[j]));
+    return { T, V, E: T + V };
+  }
+  // static equilibrium by Newton with a finite-difference Jacobian and step halving: forces(phi, 0) = 0
+  function statics(R, ext, phi0) {
+    const N = R.N; let phi = phi0 ? phi0.slice() : new Array(N).fill(0); const z = new Array(N).fill(0);
+    const res = p => forces(R, p, z, { ...ext });
+    let r = res(phi), nr = Math.hypot(...r);
+    for (let it = 0; it < 60 && nr > 1e-12 * (1 + R.EI / R.h); it++) {
+      const J = Array.from({ length: N }, () => new Array(N));
+      for (let c = 0; c < N; c++) { const e = 1e-7, p = phi.slice(); p[c] += e; const rc = res(p); for (let r2 = 0; r2 < N; r2++) J[r2][c] = (rc[r2] - r[r2]) / e; }
+      const dx = solve(J, r.map(v => -v)); let lam = 1, ok = false;
+      for (let ls = 0; ls < 20; ls++) { const p = phi.map((v, i) => v + lam * dx[i]), rr = res(p), n2 = Math.hypot(...rr); if (n2 < nr) { phi = p; r = rr; nr = n2; ok = true; break; } lam /= 2; }
+      if (!ok) break;
+    }
+    return { phi, res: nr };
+  }
+  // linearized modes about the straight state (no gravity): returns omega_1 (inverse iteration) and omega_max (power iteration)
+  function modes(R) {
+    const N = R.N, K = Array.from({ length: N }, () => new Array(N).fill(0));
+    for (let i = 0; i < N; i++) { K[i][i] += R.k[i]; if (i) { K[i - 1][i - 1] += R.k[i]; K[i][i - 1] -= R.k[i]; K[i - 1][i] -= R.k[i]; } }
+    const mv = (A, v) => A.map(r => r.reduce((s, x, k) => s + x * v[k], 0));
+    let v = new Array(N).fill(1), lmax = 0;
+    for (let it = 0; it < 300; it++) { const u = solve(R.B, mv(K, v)); const n = Math.hypot(...u); lmax = n / Math.hypot(...v); v = u.map(x => x / n); }
+    let q = new Array(N).fill(1), lmin = 0;
+    for (let it = 0; it < 200; it++) { const u = solve(K, mv(R.B, q)); const n = Math.hypot(...u); lmin = Math.hypot(...q) / n; q = u.map(x => x / n); }
+    return { w1: Math.sqrt(lmin), wmax: Math.sqrt(lmax), K, shape1: q };
+  }
+  return { setDamping, tipAngle, solve, makeRod, forces, accel, step, nodes, energy, statics, modes };
+})();
+if (typeof module !== 'undefined') module.exports = D;
+// ===== Part 8 rigs =====
+const CR = (() => {   // the course robot (Part 0)
+  const E = 60e9, d = 1e-3, A = Math.PI * d * d / 4, I = Math.PI * d ** 4 / 64, L = 0.2, rho = 6450, rd = 0.008;
+  const disks = []; for (let k = 1; k <= 10; k++) disks.push({ s: k * L / 10, m: 0.8e-3, J: 0.8e-3 * 0.01 ** 2 / 4 });
+  return { E, d, A, I, EI: E * I, L, rho, rhoA: rho * A, rhoI: rho * I, rd, disks };
+})();
+function makeCR(N, o = {}) {
+  const R = D.makeRod({ L: CR.L, EI: CR.EI, rhoA: CR.rhoA, rhoI: CR.rhoI, N, disks: o.bare ? [] : CR.disks, g: o.g ? [0, -9.81] : [0, 0] });
+  const md = D.modes(R); D.setDamping(R, o.zeta ?? 0.02, md); return { R, md };
+}
+// draw robot (nodes in metres) with disks
+function drawRobot(g, V, P, R, col, w = 3, dash, withDisks = true, rd = CR.rd) {
+  poly(g, P.map(p => V.S(p[0], p[1])), col, w, dash);
+  if (withDisks && !dash) {
+    const N = R.N;
+    for (let i = 1; i <= N; i++) if (R.pm[i]) {
+      const a = P[i], b = P[i - 1], tx = a[0] - b[0], tz = a[1] - b[1], L = Math.hypot(tx, tz), nx = tz / L, nz = -tx / L, half = rd * 1.25;
+      poly(g, [V.S(a[0] - nx * half, a[1] - nz * half), V.S(a[0] + nx * half, a[1] + nz * half)], C.ink2, 3.5);
+    }
+  }
+}
+function rodRect(P) { const xs = P.map(p => p[0]), zs = P.map(p => p[1]); return { x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs) }; }
+// simulation loop: run as many steps as fit in ~10 ms of compute per frame, up to real time
+function simLoop(stepFn, frameFn) {
+  let raf = 0, running = false, last = 0, simAhead = 0;
+  const tick = now => {
+    if (!running) return;
+    const dtReal = Math.min(0.05, (now - last) / 1000); last = now;
+    const t0 = performance.now(); const r = stepFn(dtReal, () => performance.now() - t0 < 10);
+    frameFn(r); if (r && r.stop) { running = false; return; }
+    raf = requestAnimationFrame(tick);
+  };
+  return { start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(tick); }, stop() { running = false; cancelAnimationFrame(raf); }, get running() { return running; } };
+}
+
+// ===== 8.2 pluck =====
+(() => {
+  const fig = $('fPl'), figT = $('fPlT'), host = $('cPl'), btn = $('bPl'), out = $('oPl');
+  let bare = false, R, md, st, hist, E0, dt, crossings, speed = 1, blown = false;
+  const o = {};
+  const rebuild = () => { loop.stop(); btn.textContent = '▶ Release'; setup(); draw(); };
+  o.N = slider(host, { id: 'plN', label: 'links N_ℓ', min: 2, max: 16, step: 1, value: 10, fmt: v => v, on: rebuild });
+  o.z = slider(host, { id: 'plZ', label: 'damping ζ', min: 0, max: 0.2, step: 0.005, value: 0.02, fmt: v => fmt(v, 3), on: rebuild });
+  o.dt = slider(host, { id: 'plD', label: 'time step (× limit)', min: 0.1, max: 1.5, step: 0.05, value: 0.3, fmt: v => fmt(v, 2) + '×', on: rebuild });
+  o.p = slider(host, { id: 'plP', label: 'initial pull (mm)', min: 2, max: 60, step: 1, value: 20, fmt: v => v, on: rebuild });
+  const method = () => $('sPlM').value;
+  $('sPlM').addEventListener('change', rebuild);
+  $('bPlC').onclick = () => { bare = false; rebuild(); }; $('bPlW').onclick = () => { bare = true; rebuild(); };
+  $('bPlR').onclick = rebuild;
+  function setup() {
+    ({ R, md } = makeCR(o.N.v, { bare, zeta: o.z.v }));
+    // static pre-bend by a sideways tip force that gives the requested tip displacement (Newton on the force)
+    let F = o.p.v / 1000 * 3 * CR.EI / CR.L ** 3, s = null;
+    for (let it = 0; it < 8; it++) { s = D.statics(R, { F: [F, 0] }, s && s.phi); const x = D.nodes(R, s.phi)[R.N][0]; F *= (o.p.v / 1000) / Math.max(1e-9, x); }
+    st = { t: 0, phi: s.phi, dphi: new Array(R.N).fill(0) };
+    const lim = method() === 'symp' ? 2 / md.wmax : method() === 'euler' ? 2 / md.wmax : 2.78 / md.wmax;
+    dt = o.dt.v * lim; E0 = D.energy(R, st).E; hist = { t: [0], x: [D.nodes(R, st.phi)[R.N][0] * 1000], e: [1] }; crossings = []; blown = false; speed = 1;
+  }
+  function step(dtReal, more) {
+    const target = st.t + dtReal; let n = 0, prevX = D.nodes(R, st.phi)[R.N][0];
+    while (st.t < target && more()) {
+      st = D.step(R, st, dt, () => ({}), method()); n++;
+      const x = D.nodes(R, st.phi)[R.N][0];
+      if (!isFinite(x) || Math.abs(x) > 1) { blown = true; break; }
+      if (prevX > 0 && x <= 0) crossings.push(st.t); prevX = x;
+    }
+    speed = Math.min(1, (n * dt) / Math.max(1e-6, dtReal));
+    if (!blown) { hist.t.push(st.t); hist.x.push(D.nodes(R, st.phi)[R.N][0] * 1000); hist.e.push(D.energy(R, st).E / E0); }
+    return { stop: blown || st.t > 6 };
+  }
+  const loop = simLoop(step, r => { draw(); if (r.stop) btn.textContent = '▶ Release'; });
+  btn.onclick = () => { if (loop.running) { loop.stop(); btn.textContent = '▶ Release'; } else { if (st.t > 6 || blown) setup(); loop.start(); btn.textContent = '❚❚ Pause'; } };
+  function draw() {
+    const P = blown ? null : D.nodes(R, st.phi);
+    { const { g, W, H } = canv(fig); const V = view2d(W, H, { x0: -0.09, x1: 0.09, z0: -0.01, z1: 0.215 }, 22);
+      poly(g, [V.S(0, 0), V.S(0, CR.L)], C.ink2, 1.2, [4, 4]);
+      g.fillStyle = C.ink2; g.fillRect(V.S(-0.03, 0)[0], V.S(0, 0)[1], V.S(0.03, 0)[0] - V.S(-0.03, 0)[0], 8);
+      if (P) { drawRobot(g, V, P, R, C.ink, 3); P.slice(1, -1).forEach(p => dotP(g, V.S(...p), 2.5, C.ink)); }
+      else label(g, 'the simulation blew up (numbers became infinite)', [12, 24], C.x, 14);
+      label(g, `t = ${fmt(st.t, 2)} s`, [W - 92, H - 12], C.ink2, 13); badge2d(g, W, H);
+    }
+    const tm = Math.max(2, st.t);
+    const xs = hist.x, amp = Math.max(1, ...xs.map(Math.abs));
+    chart(figT, { series: [{ x: hist.t, y: xs, col: C.z, w: 2 }, { x: hist.t, y: hist.e.map(e => Math.min(2, e) * amp), col: C.acc, w: 1.5 }, { x: [0, tm], y: [amp, amp], col: C.rule, w: 1, dash: [3, 3] }], x0: 0, x1: tm, y0: -amp * 1.05, y1: amp * 2.1, xlabel: 'time t (s)', ylabel: 'x_tip (mm)' });
+    const fsim = crossings.length > 2 ? (crossings.length - 1) / (crossings[crossings.length - 1] - crossings[0]) : null;
+    const feb = 1.8751 ** 2 / (2 * Math.PI) * Math.sqrt(CR.EI / (CR.rhoA * CR.L ** 4));
+    out.innerHTML = `${bare ? 'bare NiTi wire' : 'course robot (wire + 10 disks)'}, N_ℓ = ${R.N}, mass ${fmt(R.mass * 1000, 2)} g<br>` +
+      `f₁ from the linear model: ${fmt(md.w1 / 2 / Math.PI, 3)} Hz<br>` +
+      `f₁ measured in the simulation: ${fsim ? fmt(fsim, 3) + ' Hz' : '(press Release)'}<br>` +
+      (bare ? `f₁ Euler–Bernoulli (Part 7): ${fmt(feb, 3)} Hz<br>` : '') +
+      `fastest vibration of the chain: ${fmt(md.wmax / 2 / Math.PI, 0)} Hz<br>` +
+      `Δt = ${(dt * 1e6).toFixed(1)} µs (${fmt(o.dt.v, 2)}× the stability limit of ${method() === 'rk4' ? 'RK4, 2.78' : 'Euler, 2'}/ω_max)<br>` +
+      `energy now / at start: ${blown ? '<span class="bad">∞</span>' : fmt(hist.e[hist.e.length - 1], 4)}` + (loop.running ? `<br>running at ${fmt(speed, 2)}× real time` : '');
+  }
+  setup(); onResize(fig, draw); onResize(figT, draw);
+})();
+
+// ===== 8.3 tendon step and ramp =====
+(() => {
+  const fig = $('fTd'), figT = $('fTdT'), host = $('cTd'), btn = $('bTd'), out = $('oTd'), bG = $('bTdG');
+  let grav = false, R, md, st, grid, hist, Tf, Tr, maxLag, over, tset, fin;
+  const o = {}, N = 10, TEND = 6;
+  const rebuild = () => { loop.stop(); btn.textContent = '▶ Pull'; setup(); draw(); };
+  o.T = slider(host, { id: 'tdT', label: 'final tension T (N)', min: 0.2, max: 6, step: 0.01, value: 2.89, fmt: v => fmt(v, 2), on: rebuild });
+  o.r = slider(host, { id: 'tdR', label: 'ramp time (s)', min: 0, max: 3, step: 0.01, value: 0, fmt: v => v ? fmt(v, 2) : 'step', on: rebuild });
+  o.z = slider(host, { id: 'tdZ', label: 'damping ζ', min: 0.005, max: 0.3, step: 0.005, value: 0.03, fmt: v => fmt(v, 3), on: rebuild });
+  bG.onclick = () => { grav = !grav; bG.textContent = grav ? 'gravity on' : 'gravity off'; bG.setAttribute('aria-pressed', grav); rebuild(); };
+  $('bTdR').onclick = rebuild;
+  const Tof = t => Tr > 0 ? Tf * Math.min(1, t / Tr) : Tf;
+  function qsPhi(T) { const x = T / Tf * 40, i = Math.min(39, Math.floor(x)), f = x - i; return grid[i].phi.map((v, k) => v * (1 - f) + grid[i + 1].phi[k] * f); }
+  function setup() {
+    ({ R, md } = makeCR(N, { g: grav, zeta: o.z.v })); Tf = o.T.v; Tr = o.r.v;
+    grid = []; for (let i = 0; i <= 40; i++) grid.push(D.statics(R, { M: Tf * i / 40 * CR.rd }, i ? grid[i - 1].phi : null));
+    st = { t: 0, phi: grid[0].phi.slice(), dphi: new Array(N).fill(0) };
+    fin = D.tipAngle(R, grid[40].phi); hist = { t: [0], a: [D.tipAngle(R, st.phi) * DEG], q: [D.tipAngle(R, st.phi) * DEG], T: [0] };
+    maxLag = 0; over = 0; tset = 0;
+  }
+  const dt = () => 0.5 / md.wmax;
+  function step(dtReal, more) {
+    const target = Math.min(TEND, st.t + dtReal), h = dt();
+    while (st.t < target && more()) {
+      st = D.step(R, st, h, t => ({ M: Tof(t) * CR.rd }));
+      const a = D.tipAngle(R, st.phi), q = D.tipAngle(R, qsPhi(Tof(st.t)));
+      maxLag = Math.max(maxLag, Math.abs(a - q)); if (st.t > Tr) over = Math.max(over, Math.sign(fin) * (a - fin)); if (Math.abs(a - fin) > 0.02 * Math.abs(fin)) tset = st.t;
+    }
+    hist.t.push(st.t); hist.a.push(D.tipAngle(R, st.phi) * DEG); hist.q.push(D.tipAngle(R, qsPhi(Tof(st.t))) * DEG); hist.T.push(Tof(st.t));
+    return { stop: st.t >= TEND };
+  }
+  const loop = simLoop(step, r => { draw(); if (r.stop) btn.textContent = '▶ Pull'; });
+  btn.onclick = () => { if (loop.running) { loop.stop(); btn.textContent = '▶ Pull'; } else { if (st.t >= TEND) setup(); loop.start(); btn.textContent = '❚❚ Pause'; } };
+  function draw() {
+    const P = D.nodes(R, st.phi), Q = D.nodes(R, qsPhi(Tof(st.t)));
+    { const { g, W, H } = canv(fig); const V = view2d(W, H, { x0: -0.1, x1: 0.2, z0: -0.02, z1: 0.215 }, 18);
+      g.fillStyle = C.ink2; g.fillRect(V.S(-0.03, 0)[0], V.S(0, 0)[1], V.S(0.03, 0)[0] - V.S(-0.03, 0)[0], 8);
+      poly(g, Q.map(p => V.S(...p)), C.acc, 2, [7, 5]);
+      // tendon on the right side (offset +rd toward +x of each link)
+      const tend = P.map((p, i) => { const j = Math.min(R.N - 1, Math.max(0, i - (i ? 1 : 0))); const ph = st.phi[j]; return V.S(p[0] + CR.rd * Math.cos(ph), p[1] - CR.rd * Math.sin(ph)); });
+      poly(g, tend, C.acc, 1.6);
+      drawRobot(g, V, P, R, C.ink, 3);
+      label(g, `t = ${fmt(st.t, 2)} s   T = ${fmt(Tof(st.t), 2)} N`, [12, 20], C.ink2, 13); badge2d(g, W, H);
+    }
+    const amax = Math.max(10, ...hist.a, ...hist.q) * 1.1;
+    chart(figT, { series: [{ x: hist.t, y: hist.T.map(T => T / Tf * amax / 1.1), col: C.rule, w: 1.5 }, { x: hist.t, y: hist.q, col: C.acc, w: 2, dash: [6, 4] }, { x: hist.t, y: hist.a, col: C.ink, w: 2.2 }], x0: 0, x1: TEND, y0: Math.min(0, ...hist.a), y1: amax, xlabel: 'time t (s)', ylabel: 'tip angle (°)' });
+    const f1 = md.w1 / 2 / Math.PI;
+    out.innerHTML = `first natural frequency f₁ = ${fmt(f1, 2)} Hz (period ${fmt(1 / f1, 3)} s)<br>` +
+      `final angle (quasi-static): ${fmt(fin * DEG, 1)}°${grav ? ' (with weight)' : ''}<br>` +
+      `ramp time = ${Tr ? fmt(Tr * f1, 2) + ' periods' : 'step'}<br>` +
+      `largest lag behind quasi-static: ${fmt(maxLag * DEG, 1)}°<br>` +
+      `largest overshoot past the final angle: ${fmt(over * DEG, 1)}°<br>` +
+      `settled within 2% after: ${st.t > 0 ? (tset < st.t - 0.5 ? fmt(tset, 2) + ' s' : '(not yet)') : '–'}`;
+  }
+  setup(); onResize(fig, draw); onResize(figT, draw);
+})();
+
+// ===== 8.4 contact with a wall =====
+(() => {
+  const fig = $('fWl'), host = $('cWl'), btn = $('bWl'), out = $('oWl');
+  let R, md, st, ext, free, dtc, Tf, wall, kc, cc;
+  const o = {}, N = 16, TR = 1, TEND = 3;
+  const rebuild = () => { loop.stop(); btn.textContent = '▶ Pull'; setup(); draw(); };
+  o.w = slider(host, { id: 'wlW', label: 'wall distance (mm)', min: 15, max: 150, step: 1, value: 60, fmt: v => v, on: rebuild });
+  o.T = slider(host, { id: 'wlT', label: 'final tension T (N)', min: 0.5, max: 8, step: 0.1, value: 5, fmt: v => fmt(v, 1), on: rebuild });
+  o.k = slider(host, { id: 'wlK', label: 'contact stiffness (N/m)', min: 1.5, max: 3.5, step: 0.05, value: 3, fmt: v => fmt(10 ** v, 0), on: rebuild });
+  $('bWlR').onclick = rebuild;
+  const Tof = t => Tf * Math.min(1, t / TR);
+  function setup() {
+    ({ R, md } = makeCR(N, { zeta: 0.15 })); Tf = o.T.v; wall = o.w.v / 1000; kc = 10 ** o.k.v;
+    const mnode = 0.8e-3 + CR.rhoA * R.h; cc = 2 * 0.7 * Math.sqrt(kc * mnode);
+    const wc = Math.sqrt(kc / mnode) + 2 * 0.7 * Math.sqrt(kc / mnode);
+    dtc = 0.5 / Math.max(md.wmax, wc);
+    st = { t: 0, phi: new Array(N).fill(0), dphi: new Array(N).fill(0) }; ext = { contact: [] };
+    free = D.statics(R, { M: Tf * CR.rd });
+  }
+  function step(dtReal, more) {
+    const target = Math.min(TEND, st.t + dtReal);
+    while (st.t < target && more()) st = D.step(R, st, dtc, t => (ext = { M: Tof(t) * CR.rd, wall, kc, cc }));
+    D.forces(R, st.phi, st.dphi, ext);
+    return { stop: st.t >= TEND };
+  }
+  const loop = simLoop(step, r => { draw(); if (r.stop) btn.textContent = '▶ Pull'; });
+  btn.onclick = () => { if (loop.running) { loop.stop(); btn.textContent = '▶ Pull'; } else { if (st.t >= TEND) setup(); loop.start(); btn.textContent = '❚❚ Pause'; } };
+  function draw() {
+    const P = D.nodes(R, st.phi), Fp = D.nodes(R, free.phi);
+    const { g, W, H } = canv(fig); const V = view2d(W, H, { x0: -0.12, x1: 0.18, z0: -0.02, z1: 0.215 }, 18);
+    g.fillStyle = C.ink2; g.fillRect(V.S(-0.03, 0)[0], V.S(0, 0)[1], V.S(0.03, 0)[0] - V.S(-0.03, 0)[0], 8);
+    const xw = V.S(wall, 0)[0]; g.fillStyle = alpha(C.ink2, 0.18); g.fillRect(xw, 0, W - xw, H); poly(g, [[xw, 0], [xw, H]], C.ink2, 2);
+    for (let y = -W; y < H; y += 14) poly(g, [[xw, y + 20], [xw + 20, y]], alpha(C.ink2, 0.5), 1);
+    poly(g, Fp.map(p => V.S(...p)), C.ink2, 1.6, [6, 5]);
+    drawRobot(g, V, P, R, C.ink, 3);
+    let Ftot = 0, fmax = 0, imax = 0; (ext.contact || []).forEach(([i, f]) => { Ftot += -f; if (-f > fmax) { fmax = -f; imax = i; } });
+    (ext.contact || []).forEach(([i, f]) => { const p = V.S(...P[i]); arrow(g, [p[0] + 8 + Math.min(80, -f * 120), p[1]], [p[0] + 2, p[1]], C.x, 2.2, 8); });
+    label(g, `t = ${fmt(st.t, 2)} s   T = ${fmt(Tof(st.t), 2)} N`, [12, 20], C.ink2, 13); badge2d(g, W, H);
+    const tip = P[N], ang = D.tipAngle(R, st.phi) * DEG, fang = D.tipAngle(R, free.phi) * DEG;
+    const pen = Math.max(0, ...P.map(p => p[0] - wall)) * 1000;
+    out.innerHTML = `joints touching the wall: ${(ext.contact || []).length}<br>total wall force: ${fmt(Ftot, 3)} N` + (fmax ? `, largest at s = ${fmt(imax * R.h * 1000, 0)} mm` : '') +
+      `<br>tip angle: ${fmt(ang, 1)}° (free robot: ${fmt(fang, 1)}°)<br>tip at x = ${fmt(tip[0] * 1000, 1)} mm, z = ${fmt(tip[1] * 1000, 1)} mm<br>deepest penetration into the wall: ${fmt(pen, 2)} mm<br>time step Δt = ${(dtc * 1e6).toFixed(1)} µs`;
+  }
+  setup(); onResize(fig, draw);
+})();
+
+// ===== 8.5 tendon friction (capstan law, closed form) =====
+(() => {
+  const fig = $('fFr'), figH = $('fFrH'), host = $('cFr'), out = $('oFr');
+  const o = {}, L = CR.L, EI = CR.EI, rd = CR.rd;
+  o.m = slider(host, { id: 'frM', label: 'friction μ', min: 0, max: 0.3, step: 0.005, value: 0.1, fmt: v => fmt(v, 3), on: () => draw() });
+  o.T = slider(host, { id: 'frT', label: 'motor tension T₀ (N)', min: 0, max: 8, step: 0.01, value: 2.89, fmt: v => fmt(v, 2), on: () => draw() });
+  // theta(s) for pulling (+1) or releasing (-1); null if friction locks the tendon
+  function theta(s, T, mu, dir) { const a = rd * T / EI; if (mu < 1e-9) return a * s; const x = mu * a * s; if (dir > 0) return Math.log(1 + x) / mu; return x >= 1 ? null : -Math.log(1 - x) / mu; }
+  function shape(T, mu, dir) { const n = 200, P = [[0, 0]]; let x = 0, z = 0; for (let i = 0; i < n; i++) { const s0 = i * L / n, s1 = (i + 1) * L / n, th = theta((s0 + s1) / 2, T, mu, dir); if (th == null) return null; x += (s1 - s0) * Math.sin(th); z += (s1 - s0) * Math.cos(th); P.push([x, z]); } return P; }
+  function draw() {
+    const mu = o.m.v, T = o.T.v;
+    const P0 = shape(T, 0, 1), Pp = shape(T, mu, 1), Pr = shape(T, mu, -1);
+    { const { g, W, H } = canv(fig); const V = view2d(W, H, { x0: -0.14, x1: 0.2, z0: -0.1, z1: 0.215 }, 18);
+      g.fillStyle = C.ink2; g.fillRect(V.S(-0.03, 0)[0], V.S(0, 0)[1], V.S(0.03, 0)[0] - V.S(-0.03, 0)[0], 8);
+      poly(g, P0.map(p => V.S(...p)), C.ink2, 2, [6, 5]);
+      if (Pr) poly(g, Pr.map(p => V.S(...p)), C.acc, 3); poly(g, Pp.map(p => V.S(...p)), C.ink, 3);
+      if (!Pr) label(g, 'releasing: friction holds the bend (no slip possible)', [12, 22], C.acc, 13);
+      badge2d(g, W, H); }
+    const Ts = Array.from({ length: 161 }, (_, i) => i * 8 / 160);
+    const tip = (TT, m, dir) => { const t = theta(L, TT, m, dir); return t == null ? NaN : t * DEG; };
+    chart(figH, { series: [{ x: Ts, y: Ts.map(t => tip(t, 0, 1)), col: C.ink2, w: 1.5, dash: [5, 4] }, { x: Ts, y: Ts.map(t => tip(t, mu, 1)), col: C.ink, w: 2.5 }, { x: Ts, y: Ts.map(t => tip(t, mu, -1)), col: C.acc, w: 2.5 }], cursor: T, x0: 0, x1: 8, y0: 0, y1: 360, xlabel: 'motor tension T₀ (N)', ylabel: 'tip angle (°)' });
+    const thp = theta(L, T, mu, 1), thr = theta(L, T, mu, -1);
+    const lockT = mu > 0 ? EI / (rd * mu * L) : Infinity;
+    out.innerHTML = `tip angle, no friction: ${fmt(theta(L, T, 0, 1) * DEG, 1)}°<br>tip angle, pulling: ${fmt(thp * DEG, 1)}°<br>tip angle, releasing: ${thr == null ? 'locked by friction' : fmt(thr * DEG, 1) + '°'}<br>` +
+      `tension left at the tip when pulling: ${fmt(T * Math.exp(-mu * thp), 3)} N (${fmt(100 * Math.exp(-mu * thp), 1)}%)<br>` +
+      `releasing locks above T₀ = ${isFinite(lockT) ? fmt(lockT, 2) + ' N' : '–'} (μ a L = 1)`;
+  }
+  onResize(fig, draw); onResize(figH, draw);
+})();
+
+// ===== 8.6 lumped models: first frequency of PCC-n and of an n-link chain =====
+(() => {
+  const fig = $('fLm'), host = $('cLm'), out = $('oLm'); let bare = true; const cache = {};
+  const o = {}; o.n = slider(host, { id: 'lmN', label: 'coordinates n', min: 1, max: 12, step: 1, value: 1, fmt: v => v, on: () => draw() });
+  $('bLmW').onclick = () => { bare = true; draw(); }; $('bLmC').onclick = () => { bare = false; draw(); };
+  // lowest generalized eigenvalue of K q = w^2 M q by inverse iteration
+  function lowest(K, Mm) { const n = K.length; let q = new Array(n).fill(1), lam = 0; for (let it = 0; it < 300; it++) { const u = D.solve(K, Mm.map(r => r.reduce((s, x, k) => s + x * q[k], 0))); const nu = Math.hypot(...u); lam = Math.hypot(...q) / nu; q = u.map(x => x / nu); } return Math.sqrt(lam); }
+  function pcc(n) {   // linearized PCC model: coordinates = curvature of each of n equal pieces
+    const L = CR.L, l = L / n, Qn = 1200, ds = L / Qn; const Mm = Array.from({ length: n }, () => new Array(n).fill(0)), K = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => i === j ? CR.EI * l : 0));
+    const th = s => Array.from({ length: n }, (_, i) => Math.min(l, Math.max(0, s - i * l)));
+    const xs = s => Array.from({ length: n }, (_, i) => s <= i * l ? 0 : s <= (i + 1) * l ? (s - i * l) ** 2 / 2 : l * l / 2 + l * (s - (i + 1) * l));
+    const add = (v, w) => { for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) Mm[i][j] += w * v[i] * v[j]; };
+    for (let k = 0; k < Qn; k++) { const s = (k + 0.5) * ds; add(xs(s), CR.rhoA * ds); add(th(s), CR.rhoI * ds); }
+    if (!bare) CR.disks.forEach(dk => { add(xs(dk.s), dk.m); add(th(dk.s), dk.J); });
+    return lowest(K, Mm);
+  }
+  function chainW(n) { const R = D.makeRod({ L: CR.L, EI: CR.EI, rhoA: CR.rhoA, rhoI: CR.rhoI, N: n, disks: bare ? [] : CR.disks }); return D.modes(R).w1; }
+  function data() {
+    const key = bare ? 'b' : 'c'; if (cache[key]) return cache[key];
+    const ref = chainW(40), ns = Array.from({ length: 12 }, (_, i) => i + 1);
+    return cache[key] = { ref, ns, p: ns.map(n => pcc(n)), c: ns.map(n => chainW(n)) };
+  }
+  function draw() {
+    const d = data(), n = o.n.v, err = w => Math.max(1e-3, 100 * Math.abs(w / d.ref - 1));
+    chart(fig, { series: [{ x: d.ns, y: d.p.map(err), col: C.z, w: 2.5, marks: true }, { x: d.ns, y: d.c.map(err), col: C.vio, w: 2.5, marks: true }], logy: true, y0: 0.01, cursor: n, x0: 1, x1: 12, xlabel: 'number of coordinates n', ylabel: 'error in f₁ (%)' });
+    const f = w => fmt(w / 2 / Math.PI, 3);
+    out.innerHTML = `${bare ? 'bare NiTi wire' : 'course robot'}: reference f₁ = ${f(d.ref)} Hz<br>PCC with ${n} piece${n > 1 ? 's' : ''}: ${f(d.p[n - 1])} Hz (${fmt(100 * (d.p[n - 1] / d.ref - 1), 2)}%)<br>chain of ${n} link${n > 1 ? 's' : ''}: ${f(d.c[n - 1])} Hz (${fmt(100 * (d.c[n - 1] / d.ref - 1), 2)}%)` + (bare ? `<br>Euler–Bernoulli exact: ${fmt(1.8751 ** 2 / (2 * Math.PI) * Math.sqrt(CR.EI / (CR.rhoA * CR.L ** 4)), 3)} Hz` : '');
+  }
+  onResize(fig, draw);
+})();
+
+// ===== 8.7 lab: measured cantilever vs Euler-Bernoulli and elastica =====
+(() => {
+  const fig = $('fLab'), out = $('oLab'), ta = $('lD'); let res = null;
+  const num = id => parseFloat($(id).value);
+  function parse() { return ta.value.split(/\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(l => l.split(/[\s,;\t]+/).map(Number)).filter(r => r.length >= 2 && isFinite(r[0]) && isFinite(r[1])).map(r => ({ m: r[0], d: r[1] })); }
+  // horizontal cantilever modelled as a rod standing up with "gravity" along -x; returns tip drop (m) for tip load P (N)
+  function rod(L, EI, q) {
+    const N = 80; const R = D.makeRod({ L, EI, rhoA: q / 9.81, N, g: [-9.81, 0] });
+    let base = null; const drop = P => { const s = D.statics(R, { F: [-P, 0] }, base); return [-D.nodes(R, s.phi)[N][0], s]; };
+    const [d0, s0] = drop(0); base = s0.phi; return { drop: P => drop(P)[0] - d0 };
+  }
+  function fit() {
+    const L = num('lL') / 1000, b = num('lB') / 1000, t = num('lT') / 1000, rho = num('lR');
+    const pts = parse(); if (!(L > 0 && b > 0 && t > 0) || pts.length < 2) { out.innerHTML = 'Need the three dimensions and at least two measurements.'; res = null; draw(); return; }
+    const q = rho * b * t * 9.81, P = pts.map(p => p.m / 1000 * 9.81), dl = pts.map(p => p.d / 1000);
+    // fit on small-deflection points (drop < 10% of L); if fewer than 2, use the 2 smallest loads
+    let idx = pts.map((p, i) => i).filter(i => dl[i] < 0.1 * L && P[i] > 0); if (idx.length < 2) idx = pts.map((p, i) => i).filter(i => P[i] > 0).sort((a, c) => P[a] - P[c]).slice(0, 2);
+    let sPP = 0, sPd = 0; idx.forEach(i => { sPP += P[i] * P[i]; sPd += P[i] * dl[i]; });
+    const EI = L ** 3 * sPP / (3 * sPd), E = EI / (b * t ** 3 / 12);
+    const model = rod(L, EI, q), Pmax = Math.max(...P) * 1.15;
+    const curve = Array.from({ length: 31 }, (_, i) => { const Pi = Pmax * i / 30; return [Pi, model.drop(Pi)]; });
+    const rows = pts.map((p, i) => ({ m: p.m, d: p.d, eb: P[i] * L ** 3 / (3 * EI) * 1000, el: model.drop(P[i]) * 1000, fit: idx.includes(i) }));
+    res = { L, EI, E, curve, rows };
+    const rms = a => Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length);
+    const big = rows.filter(r => !r.fit);
+    out.innerHTML = `fitted EI = ${EI.toExponential(3)} N·m² from ${idx.length} small-load points<br>implied Young's modulus E = ${fmt(E / 1e9, 1)} GPa<br>self-weight ${fmt(q, 3)} N/m (already in your zero)<br>` +
+      (big.length ? `on the ${big.length} larger loads, RMS miss: Euler–Bernoulli ${fmt(rms(big.map(r => r.eb - r.d)), 2)} mm, elastica ${fmt(rms(big.map(r => r.el - r.d)), 2)} mm` : 'add larger loads to test the models') +
+      '<div class="scroll"><table style="font-size:13px;margin:6px 0 0"><thead><tr><th>mass g</th><th>drop mm</th><th>E–B</th><th>elastica</th></tr></thead><tbody>' +
+      rows.map(r => `<tr><td>${fmt(r.m, 1)}${r.fit ? ' ◦' : ''}</td><td>${fmt(r.d, 2)}</td><td>${fmt(r.eb, 2)}</td><td>${fmt(r.el, 2)}</td></tr>`).join('') + '</tbody></table></div>';
+    draw();
+  }
+  function draw() {
+    if (!res) { const { g, W, H } = canv(fig); label(g, 'no measurements yet', [W / 2, H / 2], C.ink2, 14, 'center'); return; }
+    const r = res, g9 = 9.81, ms = r.curve.map(c => c[0] / g9 * 1000), mx = Math.max(...ms);
+    const ebY = ms.map(m => m / 1000 * g9 * r.L ** 3 / (3 * r.EI) * 1000), elY = r.curve.map(c => c[1] * 1000);
+    const ymax = Math.max(...elY, ...r.rows.map(q => q.d)) * 1.2;
+    chart(fig, { series: [{ x: ms, y: ebY, col: C.ink2, w: 2 }, { x: ms, y: elY, col: C.z, w: 2.5 }, { x: r.rows.map(q => q.m), y: r.rows.map(q => q.d), col: C.ink, noline: true, marks: true }], x0: 0, x1: mx, y0: 0, y1: ymax, xlabel: 'tip mass (g)', ylabel: 'tip drop (mm)' });
+  }
+  $('bLab').onclick = fit;
+  $('bLabC').onclick = () => { ta.value = ''; res = null; out.innerHTML = 'Type or paste measurements, then press "Fit and compare".'; draw(); };
+  $('bLabX').onclick = () => {   // simulated example: elastica of a 250 x 25 x 0.8 mm steel ruler, E = 200 GPa, with deterministic noise of up to 0.5 mm
+    $('lL').value = 250; $('lB').value = 25; $('lT').value = 0.8; $('lR').value = 7850;
+    const L = 0.25, EI = 200e9 * 0.025 * 0.0008 ** 3 / 12, q = 7850 * 0.025 * 0.0008 * 9.81, model = rod(L, EI, q);
+    const masses = [20, 40, 60, 100, 150, 200, 300, 400, 500], noise = [0.3, -0.4, 0.2, 0.5, -0.3, 0.1, -0.5, 0.4, -0.2];
+    ta.value = '# SIMULATED example (not measured): elastica, E = 200 GPa, ±0.5 mm noise\n' + masses.map((m, i) => `${m}, ${fmt(model.drop(m / 1000 * 9.81) * 1000 + noise[i], 1)}`).join('\n');
+    fit();
+  };
+  onResize(fig, draw);
+})();
+}</script>
+<script>
+
+/* Companion-notebook download: plain links work offline and on a normal website; in the published viewer the file is offered through the downloads capability as a .zip. */
+(function(){
+  // only inside the Claude artifact viewer (an iframe with the claude runtime); on a normal website or from a folder the plain link works
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;
+  var links = Array.prototype.slice.call(document.querySelectorAll('a[href$="rods_python_examples.ipynb"]'));
+  if (!links.length) return;
+
+  function crc32(u){var t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}}
+    var x=0xFFFFFFFF;for(var i=0;i<u.length;i++)x=t[(x^u[i])&255]^(x>>>8);return (x^0xFFFFFFFF)>>>0;}
+  function makeZip(name,data){ /* single stored (uncompressed) entry */
+    var nm=new TextEncoder().encode(name), crc=crc32(data), sz=data.length;
+    var d=new Date(), dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,
+        dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+    var L=new DataView(new ArrayBuffer(30)), C=new DataView(new ArrayBuffer(46)), E=new DataView(new ArrayBuffer(22));
+    L.setUint32(0,0x04034b50,true);L.setUint16(4,20,true);L.setUint16(6,0x0800,true);L.setUint16(8,0,true);
+    L.setUint16(10,dt,true);L.setUint16(12,dd,true);L.setUint32(14,crc,true);L.setUint32(18,sz,true);L.setUint32(22,sz,true);
+    L.setUint16(26,nm.length,true);L.setUint16(28,0,true);
+    C.setUint32(0,0x02014b50,true);C.setUint16(4,20,true);C.setUint16(6,20,true);C.setUint16(8,0x0800,true);C.setUint16(10,0,true);
+    C.setUint16(12,dt,true);C.setUint16(14,dd,true);C.setUint32(16,crc,true);C.setUint32(20,sz,true);C.setUint32(24,sz,true);
+    C.setUint16(28,nm.length,true);C.setUint32(42,0,true);
+    var cdOff=30+nm.length+sz, cdSize=46+nm.length;
+    E.setUint32(0,0x06054b50,true);E.setUint16(8,1,true);E.setUint16(10,1,true);E.setUint32(12,cdSize,true);E.setUint32(16,cdOff,true);
+    return new Blob([L.buffer,nm,data,C.buffer,nm,E.buffer],{type:'application/zip'});
+  }
+  function note(a, text){
+    var s = a.nextElementSibling;
+    if (!s || !s.classList || !s.classList.contains('nbnote')) {
+      s = document.createElement('span'); s.className = 'nbnote small';
+      a.parentNode.insertBefore(s, a.nextSibling);
+    }
+    s.textContent = text;
+  }
+  links.forEach(function(a){ a.removeAttribute('download'); });
+  var ready = (window.claude && typeof window.claude.use === 'function')
+    ? window.claude.use('downloads') : Promise.resolve(null);
+  ready.then(function(dl){
+    links.forEach(function(a){
+      if (!dl) {
+        a.addEventListener('click', function(e){ e.preventDefault(); });
+        note(a, ' (downloading is not available in this view; open the course page in a web browser to get the notebook)');
+        return;
+      }
+      note(a, ' (saved as rods_python_examples.zip; unzip it to get the .ipynb)');
+      a.addEventListener('click', function(e){
+        e.preventDefault();
+        note(a, ' (preparing the file…)');
+        fetch('rods_python_examples.json').then(function(r){
+          if (!r.ok) throw {code:'fetch', message:'HTTP ' + r.status};
+          return r.arrayBuffer();
+        }).then(function(b){
+          return dl.save({filename:'rods_python_examples.zip', data:makeZip('rods_python_examples.ipynb', new Uint8Array(b))});
+        }).then(function(){
+          note(a, ' (saved: unzip rods_python_examples.zip to get the .ipynb)');
+        }).catch(function(err){
+          var c = err && err.code;
+          note(a, c === 'declined' ? ' (download cancelled; click again to retry)'
+            : c === 'rate_limited' ? ' (a download prompt is already open; try again in a moment)'
+            : c === 'host_unavailable' ? ' (this app cannot save files; open the page in a web browser)'
+            : ' (download is not available here; open the page in a web browser)');
+        });
+      });
+    });
+  });
+})();
+
+// Course links: local file names work when the pages are opened from a folder; on the published pages they are mapped to each part's address.
+(function(){
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;   // folder or normal website: keep the relative file names
+  var MAP = {"rods_course_index.html": "https://claude.ai/artifact/DUgftL3zrcstMFRL2sehKi", "rods_part1_curves.html": "https://claude.ai/artifact/Poq3CCmexbXeVeirbdE646", "rods_part2_strains.html": "https://claude.ai/artifact/GGEfqs32jcJjTqhFUshsLc", "rods_part3_internal_forces.html": "https://claude.ai/artifact/MpsLhARjTui6qr3wNWMF21", "rods_part4_material_law.html": "https://claude.ai/artifact/217bsFGfpxqbZ1NADnZg4X", "rods_part5_cosserat_rod.html": "https://claude.ai/artifact/EmxvYJHdpprJaw4ya4ZGUu", "rods_part6_actuation.html": "https://claude.ai/artifact/39GHAwsZfrCLHVP7JLFXfQ", "rods_part7_simpler_theories.html": "https://claude.ai/artifact/4Na6GJe4qJyKhbABkzcWLP", "rods_part0_why_model.html": "https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi", "rods_part1b_frames.html": "https://claude.ai/artifact/SuWDam6nLAvgGUqVuFSnH1", "rods_part8_dynamics.html": "https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw"};
+  document.querySelectorAll('a[href]').forEach(function(a){
+    var h = a.getAttribute('href'), m = h.match(/^(rods_[a-z0-9_]+\.html)(#.*)?$/);
+    if (m && MAP[m[1]]) { a.setAttribute('href', MAP[m[1]]); a.setAttribute('target', '_top'); }
+  });
+})();
+</script>
+</body></html>

@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rods from first principles · Part 0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>
+window.MathJax={tex:{inlineMath:[['$','$'],['\\(','\\)']],displayMath:[['\\[','\\]']]},svg:{fontCache:'global'},options:{skipHtmlTags:['script','noscript','style','textarea','pre','code']}};
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"></script>
+<style>
+/*
+VOICE: a patient lab notebook: every idea is something you can grab and move.
+IDEA: a drafting table with a bent wire on it: curves, rulers, little frames riding along.
+PICTURE: each section is built around one live drawing that you drag, scrub or play.
+COLOUR and TYPE: paper white / ink, frame colours fixed everywhere (d1/x red, d2/y teal, d3/z and tangent blue; checked for colour-blind separation), one warm accent; IBM Plex.
+LAYOUT: reading column 820px; rigs widen to 1180px; sticky section links above 900px.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1218);--panel:light-dark(#f4f5f7,#171b24);--panel2:light-dark(#e9ebf0,#202634);
+--ink:light-dark(#141821,#e7eaf0);--ink2:light-dark(#4d5466,#a3abbb);--rule:light-dark(#d7dae2,#2d3445);
+--x:light-dark(#d8322a,#ff6b5e);--y:light-dark(#0f9d8a,#22b89b);--z:light-dark(#1f66d1,#5c9dff);
+--acc:light-dark(#c96a00,#ffa53a);--vio:light-dark(#8f2f8f,#d27fd2);--curve:light-dark(#141821,#e7eaf0);
+--q:light-dark(#fff6ea,#2a2216);--qr:light-dark(#e8a23a,#a8741e);--ans:light-dark(#eef5ff,#15202f);--look:light-dark(#eef8f1,#14251a);--lookr:light-dark(#3aa364,#2f8a54)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.62 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;font-weight:600;line-height:1.12;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,50px);margin:0 0 .3em}h2{font-size:clamp(26px,3.2vw,36px);margin:0 0 .4em}h3{font-size:21px;margin:1.5em 0 .4em}h4{font-size:17px;margin:0 0 .4em}
+p,li{max-width:72ch}a{color:var(--z)}
+code,.mono{font-family:"IBM Plex Mono",monospace;font-size:.92em}
+.band{padding:clamp(28px,4.5vw,60px) max(4.5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}.prose{max-width:820px}
+section.band:nth-of-type(even){background:var(--panel)}
+section.band:nth-of-type(even) .rig{background:var(--bg)}
+.num{font-family:"IBM Plex Mono",monospace;color:var(--acc);font-size:15px;display:block;margin-bottom:4px}
+nav.toc{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 93%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--rule)}
+nav.toc .scroll{display:flex;gap:4px;padding:8px max(4.5vw,16px);overflow-x:auto}
+nav.toc a{flex:none;text-decoration:none;color:var(--ink2);font-size:14px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+nav.toc a:hover{background:var(--panel2);color:var(--ink)}
+@media(max-width:900px){nav.toc{position:static}}
+.roadmap{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.roadmap span{font-size:13.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);color:var(--ink2)}
+.roadmap span.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.need{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 14px;font-size:14px;color:var(--ink2)}
+.need details{display:inline-block}
+.need summary{list-style:none;cursor:pointer;border:1px dashed var(--ink2);border-radius:20px;padding:2px 10px;color:var(--ink)}
+.need summary::-webkit-details-marker{display:none}
+.need details[open]{display:block;width:100%}
+.need details[open] summary{display:inline-block;margin-bottom:6px}
+.need .ref{background:var(--panel2);border-radius:10px;padding:10px 14px;color:var(--ink);font-size:15px}
+.treegrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}@media(max-width:700px){.treegrid{grid-template-columns:minmax(0,1fr)}}
+.warn{border-left:4px solid var(--x);background:var(--panel2);padding:12px 16px;border-radius:0 10px 10px 0;max-width:820px}
+.q{border-left:4px solid var(--qr);background:var(--q);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;max-width:820px}
+.q>b:first-child{display:block;font-family:"IBM Plex Sans Condensed";font-size:15px;color:light-dark(#8a5300,#f0b860)}
+.q summary{cursor:pointer;font-weight:600;color:var(--z);min-height:32px;display:flex;align-items:center}
+.q .a{background:var(--ans);padding:10px 14px;border-radius:8px;margin-top:6px}
+.look{border-left:4px solid var(--lookr);background:var(--look);padding:10px 16px;border-radius:0 10px 10px 0;margin:4px 0 14px}
+.look .then{margin:.4em 0 0;font-size:15px}
+.key{font-size:14px;line-height:1.5;color:var(--ink2);margin:8px 2px 0}
+.key b{color:var(--ink);font-weight:600}
+.key .sw{width:12px;height:12px}
+.cc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}@media(max-width:700px){.cc{grid-template-columns:minmax(0,1fr)}}
+.cc>div{border:1px solid var(--rule);border-radius:10px;padding:10px 14px;background:var(--bg)}
+.cc h4{margin:0 0 4px}.cc ul{margin:.2em 0;padding-left:1.1em}.cc li{font-size:15px;margin:.2em 0}
+.look>b:first-child{display:block;margin-bottom:2px;letter-spacing:.01em}
+.look ol{margin:.3em 0;padding-left:1.2em}.look li{margin:.25em 0}
+.eqbox{border:1px solid var(--rule);border-radius:10px;padding:4px 16px;margin:14px 0;max-width:820px;overflow-x:auto}
+.rig{border:1px solid var(--rule);border-radius:14px;padding:16px;margin:22px 0;background:var(--panel)}
+.rig>h4{margin-bottom:8px}
+.riggrid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+@media(max-width:860px){.riggrid{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;min-height:360px;border-radius:10px;background:var(--bg);border:1px solid var(--rule)}
+.fig.short{min-height:170px}.fig.tall{min-height:440px}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.fig .hint{position:absolute;right:8px;top:6px;font-size:12px;color:var(--ink2);pointer-events:none}
+.ctl{display:grid;grid-template-columns:9.5em minmax(0,1fr) 5.2em;gap:8px;align-items:center;margin:3px 0;font-size:14.5px}
+.ctl output{font-family:"IBM Plex Mono",monospace;font-size:13.5px;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:30px;accent-color:var(--z)}
+button,select{font:inherit;font-size:14.5px;min-height:38px;padding:5px 12px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button.play{background:var(--z);color:#fff;border-color:transparent;min-width:6.5em}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--z);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.row .lab{font-size:13.5px;color:var(--ink2);margin-right:2px}
+.readout{font-family:"IBM Plex Mono",monospace;font-size:13.5px;background:var(--panel2);border-radius:8px;padding:9px 12px;line-height:1.6;overflow-x:auto;margin-top:8px}
+.ok{color:var(--lookr);font-weight:600}.bad{color:var(--x);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13.5px;color:var(--ink2);margin:6px 0}
+.legend i{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.mat{display:inline-grid;grid-template-columns:repeat(3,auto);gap:2px 14px;font-family:"IBM Plex Mono",monospace;font-size:13.5px;padding:6px 12px;border-left:2px solid var(--ink2);border-right:2px solid var(--ink2);border-radius:6px}
+.mat span{text-align:right}
+.py{margin-top:12px}
+.py>summary{cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14.5px;border:1px solid var(--rule);border-radius:8px;padding:6px 12px;background:var(--bg)}
+.py textarea{width:100%;min-height:220px;font:13.5px/1.5 "IBM Plex Mono",monospace;background:light-dark(#fbfbfc,#0b0e14);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:10px;margin-top:8px;tab-size:4;white-space:pre;overflow:auto}
+.py .pyout{font:13px/1.5 "IBM Plex Mono",monospace;white-space:pre-wrap;background:var(--panel2);border-radius:8px;padding:8px 10px;margin-top:6px;min-height:1.5em}
+.py .pyimg img{max-width:100%;background:#fff;border-radius:8px;margin-top:6px}
+.conv{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:600px){.conv{grid-template-columns:minmax(0,1fr)}.ctl{grid-template-columns:7em minmax(0,1fr) 4.6em;font-size:13.5px}}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left;vertical-align:top}
+th{font-family:"IBM Plex Sans Condensed";font-weight:600}
+.scroll{overflow-x:auto}
+mjx-container[jax="SVG"]:not([display="true"]){display:inline-block;max-width:100%;overflow-x:auto;overflow-y:hidden;vertical-align:middle}
+mjx-container[display="true"]{overflow-x:auto;overflow-y:hidden;max-width:100%}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+footer{font-size:14px;color:var(--ink2)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}@media(max-width:560px){.pair{grid-template-columns:minmax(0,1fr)}.pair .fig{min-height:300px}}
+.robotbox{border-left:4px solid var(--z);background:var(--ans);padding:12px 16px;border-radius:0 10px 10px 0;margin:12px 0;max-width:820px} .robotbox>b:first-child{display:block;font-family:"IBM Plex Sans Condensed";font-size:16px;margin-bottom:4px} .objectives li{margin:.25em 0} .look details.ans{margin-top:6px}.look details.ans summary{cursor:pointer;color:var(--z);font-weight:600;font-size:14.5px;min-height:30px;display:flex;align-items:center} .look details.ans .a{background:var(--bg);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;margin-top:4px;font-size:15px} .exlist ol>li{margin:.9em 0}.exlist details summary{cursor:pointer;color:var(--z);font-weight:600;min-height:30px;display:flex;align-items:center} .exlist details .a{background:var(--ans);border-radius:8px;padding:10px 14px;margin-top:4px} .labin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px}.labin input{width:100%;font:inherit;min-height:34px;padding:4px 8px;border:1px solid var(--rule);border-radius:6px;background:var(--bg);color:var(--ink)} .roadmap a{font-size:13.5px;padding:4px 10px;border-radius:20px;border:1px solid var(--rule);color:var(--ink2);text-decoration:none} .roadmap a:hover{background:var(--panel2);color:var(--ink)} .roadmap a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)} .small{font-size:14px} 
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:28px">
+<div class="wrap prose">
+<p class="small" style="color:var(--ink2);margin:0 0 8px">Rods from first principles · an interactive course for undergraduates</p>
+<h1>Part 0 · Why model a rod?</h1>
+<p class="small" style="color:var(--ink2);margin:6px 0 12px"><b>Authors:</b> Suraj Borate, Madhu Vadali, Claude</p>
+<p style="font-size:18px;color:var(--ink2)">Before any equation: what question are we trying to answer, why can't we just measure or learn the answer, and what does a "model" buy us? This short part sets up the whole course around one robot, which we will follow from the first curve in Part 1 to the vibrating, rubbing, wall-touching robot of Part 8.</p>
+<div class="roadmap" aria-label="course roadmap"><a href="rods_course_index.html">Contents</a><a href="rods_part0_why_model.html" class="on" aria-current="page">0 Why model</a><a href="rods_part1_curves.html">1a Curves</a><a href="rods_part1b_frames.html">1b Frames</a><a href="rods_part2_strains.html">2 Strains</a><a href="rods_part3_internal_forces.html">3 Internal forces</a><a href="rods_part4_material_law.html">4 Material law</a><a href="rods_part5_cosserat_rod.html">5 Cosserat rod</a><a href="rods_part6_actuation.html">6 Actuation</a><a href="rods_part7_simpler_theories.html">7 Simpler theories</a><a href="rods_part8_dynamics.html">8 Motion, contact, friction</a></div>
+</div></header>
+
+<nav class="toc" aria-label="sections"><div class="scroll">
+<a href="#obj">Goals</a><a href="#s01">0.1 The question</a><a href="#s02">0.2 Three ways to answer</a><a href="#s03">0.3 What a model is</a><a href="#s04">0.4 Why rods</a><a href="#s05">0.5 The course robot</a><a href="#sum">Summary</a><a href="#ex">Exercises</a>
+</div></nav>
+
+<main>
+<section class="band" id="obj"><div class="wrap prose">
+<h2>What you will be able to do</h2>
+<ul class="objectives">
+<li>State what a model of a robot is for, in terms of its inputs, outputs, parameters and assumptions.</li>
+<li>Compare measuring, learning from data and modelling from physics, and say when each fails.</li>
+<li>Explain what makes a body a "rod", and why one-dimensional rod models describe so many soft and continuum robots.</li>
+<li>Describe the course robot that every later part returns to.</li>
+</ul>
+</div></section>
+
+<section class="band" id="s01"><div class="wrap prose">
+<span class="num">0.1</span>
+<h2>A question you cannot answer by looking</h2>
+<p>Here is a robot: a thin flexible wire standing up from a base, with small disks threaded along it and four strings (tendons) running through holes in the disks, tied off at the top. Pull one tendon and the robot bends toward it. Robots like this steer catheters and endoscopes inside the body, inspect jet engines through a borescope port, and reach into places a rigid arm cannot.</p>
+<p>A surgeon at the controls, or the computer helping her, keeps asking the same kinds of questions:</p>
+<ul>
+<li><b>Where?</b> If I pull this tendon with 2 N, where does the tip go? (<i>kinematics and statics</i>)</li>
+<li><b>How hard?</b> How much must I pull to reach that target, and will the wire survive the bend? (<i>inverse problem, strength</i>)</li>
+<li><b>What if?</b> What happens when the tip picks up a 5 g instrument, or presses on tissue? (<i>external loads, contact</i>)</li>
+<li><b>How fast?</b> If I pull quickly, does it swing past the target? (<i>dynamics</i>)</li>
+<li><b>Which design?</b> Would a thicker wire, more disks, or tendons farther out be better? (<i>design</i>)</li>
+</ul>
+<p>The answer to each is a <b>shape</b>: the curve the robot takes. Unlike a rigid arm, whose shape is fixed by a few joint angles that we can read off encoders, a flexible robot's shape is decided by a contest between the pull of the tendons, its own elasticity, gravity and whatever it touches. You cannot read it off; you have to <i>predict</i> it.</p>
+</div></section>
+
+<section class="band" id="s02"><div class="wrap prose">
+<span class="num">0.2</span>
+<h2>Three ways to answer</h2>
+<ol>
+<li><b>Try it and measure.</b> Build the robot, pull, and photograph the tip. Honest and exact, but only for this robot, these loads and these tensions. You cannot do it before the robot exists, you cannot do it inside a patient, and every design change means new experiments.</li>
+<li><b>Learn from data.</b> Measure the tip for many tensions and fit a curve (or train a neural network) from tension to tip position. Fast to evaluate and often very accurate, <i>inside the conditions you measured</i>. Outside them (a larger pull, a payload, the robot turned on its side) the fit has no reason to be right, and it does not know that it is wrong.</li>
+<li><b>Model from physics.</b> Write down what the robot is made of and the laws it obeys (geometry, balance of forces, elasticity) and solve them. A model needs only a few physical numbers (length, stiffness, tendon offset), and it answers "what if" questions it was never shown, because it encodes <i>why</i> the robot bends. Its price: assumptions, which may be wrong, and mathematics, which this course teaches.</li>
+</ol>
+<p>In practice the three are combined: physics gives the structure, a few experiments fix the uncertain numbers (identification, Part 8, 8.7), and data-driven corrections mop up what the physics leaves out. But physics comes first, because it is what lets you trust a prediction you have not measured.</p>
+<div class="rig"><h4>A data fit and a simple model against the robot</h4>
+<div class="look"><b>Start here</b><ol>
+<li>In this demo the "robot" is played by the full rod model of Parts 5–8 (with gravity and payload); a real robot would differ from it by a few percent. The <b>data fit</b> (blue) is a smooth curve fitted to 8 measurements of the tip, taken at tensions from 0 to 2 N with no payload. The <b>simple model</b> (orange) is the constant-curvature arc of Part 1b with the tendon moment of Part 6, which ignores gravity.</li>
+<li>At $T=1.5$ N the fit is within 0.1 mm of the robot. The simple model misses by about 15 mm: the robot stands upright and its own weight bends it further.</li>
+<li>Raise $T$ to 4 N, beyond the measurements. The fit, extrapolating, misses by about 23 mm, and nothing in it warns you.</li>
+<li>Back at 1.5 N, add a <b>payload</b> of 5 g at the tip. The fit never saw a payload and misses by 35 mm. The simple model misses too, but for a reason you can name (it has no gravity at all), and Part 5 shows how to add it.</li>
+</ol><p class="then"><b>Then explore:</b> find a tension above 2 N where the fit is still within 1 mm. Why does a fit sometimes extrapolate well for a little way?</p><details class="ans"><summary>Show a worked answer</summary><div class="a">Up to about 2.5 N: the fit misses by 0.7 mm at 2.4 N and 1.4 mm at 2.6 N. Just outside its data, a smooth fit simply continues the trend it learned, and the true curve is smooth too, so the two stay close for a while. The error then grows quickly (23 mm at 4 N), and nothing in the fit tells you where that happens.</div></details></div>
+<div class="riggrid">
+<div><div class="fig tall" id="fWhy"><canvas></canvas></div>
+<p class="key"><b>Key.</b> Black = the robot (with disks as grey bars); <span class="sw" style="background:var(--z)"></span>blue dot = tip predicted by the data fit; <span class="sw" style="background:var(--acc)"></span>orange dashed = simple constant-curvature model; small grey circles = the 8 measured tip positions the fit was trained on.</p></div>
+<div><div id="cWhy"></div><div class="readout" id="oWhy"></div></div></div>
+</div>
+</div></section>
+
+<section class="band" id="s03"><div class="wrap prose">
+<span class="num">0.3</span>
+<h2>What a model is</h2>
+<p>A model is a machine that turns <b>inputs</b> into <b>outputs</b> using <b>parameters</b>, and it is valid only where its <b>assumptions</b> hold. For our robot:</p>
+<div class="scroll"><table><thead><tr><th>part of the model</th><th>for the tendon robot</th></tr></thead><tbody>
+<tr><td>inputs (what we control or know)</td><td>tendon tensions, payload, gravity, contact with surroundings</td></tr>
+<tr><td>outputs (what we want)</td><td>the shape: position and orientation of every cross-section; also internal forces, tendon lengths</td></tr>
+<tr><td>parameters (fixed numbers)</td><td>length, wire diameter, Young's modulus, disk spacing, tendon offset</td></tr>
+<tr><td>assumptions (what we neglect)</td><td>the wire is slender; it does not stretch or shear much; the material is linearly elastic; the tendons slide without friction; the robot moves slowly</td></tr></tbody></table></div>
+<p>Every part of this course adds a piece of the machine and states the assumption it makes. Part 7 then switches assumptions off and on to show which simpler models remain, and Part 8 removes the last three on the list (slow motion, no contact, no friction).</p>
+<figure style="margin:18px 0">
+<svg viewBox="0 0 760 190" role="img" aria-label="The modelling loop: question, assumptions, equations, solve, compare with experiment, and back to assumptions if the comparison fails" style="width:100%;max-width:760px;font-family:'IBM Plex Sans',sans-serif">
+<defs><marker id="ma" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
+<g font-size="14" text-anchor="middle" fill="var(--ink)">
+<rect x="6" y="40" width="120" height="56" rx="10" fill="var(--panel2)" stroke="var(--rule)"/><text x="66" y="64">question</text><text x="66" y="82" font-size="12" fill="var(--ink2)">where is the tip?</text>
+<rect x="158" y="40" width="120" height="56" rx="10" fill="var(--panel2)" stroke="var(--rule)"/><text x="218" y="64">assumptions</text><text x="218" y="82" font-size="12" fill="var(--ink2)">slender, elastic…</text>
+<rect x="310" y="40" width="120" height="56" rx="10" fill="var(--panel2)" stroke="var(--rule)"/><text x="370" y="64">equations</text><text x="370" y="82" font-size="12" fill="var(--ink2)">Parts 1–4</text>
+<rect x="462" y="40" width="120" height="56" rx="10" fill="var(--panel2)" stroke="var(--rule)"/><text x="522" y="64">solve</text><text x="522" y="82" font-size="12" fill="var(--ink2)">Parts 5, 8</text>
+<rect x="614" y="40" width="140" height="56" rx="10" fill="var(--panel2)" stroke="var(--rule)"/><text x="684" y="64">compare with</text><text x="684" y="82">experiment</text>
+</g>
+<g stroke="var(--ink2)" stroke-width="2" fill="none" marker-end="url(#ma)"><path d="M126 68H156"/><path d="M278 68H308"/><path d="M430 68H460"/><path d="M582 68H612"/><path d="M684 98V150H218V100"/></g>
+<text x="450" y="170" font-size="13" text-anchor="middle" fill="var(--ink2)">if the comparison fails, revisit the assumptions (Part 7 shows which ones matter)</text>
+</svg></figure>
+</div></section>
+
+<section class="band" id="s04"><div class="wrap prose">
+<span class="num">0.4</span>
+<h2>Why rods?</h2>
+<p>The robot is a 3D solid, and in principle we could model every cubic millimetre of it (finite elements do exactly that). But it is <b>slender</b>: 200 mm long and 1 mm thick. Its cross-sections are tiny compared with its length, so each cross-section moves almost like a rigid coin. That suggests a big simplification: describe the body by a <b>curve</b> (where the coins' centres are) and a small <b>frame</b> on each coin (how it is turned). Instead of a function of three coordinates we need functions of one, the distance $s$ along the rod. That is a <b>rod model</b>, and the most general one, which allows the coins to bend, twist, stretch and shear, is the <b>Cosserat rod</b> (Part 5).</p>
+<p>Rods are everywhere slender things bend: tendon-driven and concentric-tube robots, soft pneumatic arms, catheters and guidewires, magnetic microrobots, snake robots, cables and ropes, drill strings and offshore risers, plant stems, hair and DNA. Learning the rod once pays off across all of them.</p>
+<div class="q"><b>Pause and predict</b>Which of these can a rod model describe well: a 5 cm diameter, 50 cm long silicone arm; a 30 cm long, 2 mm thick guidewire; a 3 cm long, 2 cm thick finger joint?
+<details><summary>Open the answer</summary><div class="a">The guidewire (length/thickness = 150) certainly; the silicone arm (10) usually, if shear and stretch are kept (Part 2, Part 7); the stubby finger joint (1.5) is not a rod: its cross-sections do not move like rigid coins, and a 3D model (finite elements) is the honest choice.</div></details></div>
+</div></section>
+
+<section class="band" id="s05"><div class="wrap prose">
+<span class="num">0.5</span>
+<h2>The course robot</h2>
+<p>We follow one robot through the whole course. Its numbers are those of a typical laboratory tendon-driven continuum robot; every part has a box labelled <b>"Course robot"</b> that applies the part's new idea to it.</p>
+<div class="scroll"><table><thead><tr><th>property</th><th>value</th></tr></thead><tbody>
+<tr><td>backbone</td><td>superelastic nickel–titanium (NiTi) wire, diameter $d=1.0$ mm, length $L=200$ mm, standing up along z</td></tr>
+<tr><td>material</td><td>Young's modulus $E=60$ GPa (austenite, nominal), Poisson's ratio $\nu=0.33$, density 6450 kg/m³</td></tr>
+<tr><td>spacer disks</td><td>10 disks, 20 mm diameter, 0.8 g each, every 20 mm; the last one at the tip</td></tr>
+<tr><td>tendons</td><td>4, straight, in holes $r_d=8$ mm from the axis, at 0°, 90°, 180° and 270° around it, tied to the tip disk</td></tr>
+<tr><td>total mass</td><td>9.0 g (1.0 g wire + 8 g disks)</td></tr></tbody></table></div>
+<p>And here is what the course will compute for it:</p>
+<div class="scroll"><table><thead><tr><th>part</th><th>question about the course robot</th><th>answer</th></tr></thead><tbody>
+<tr><td>1a, 1b</td><td>shape of a 90° bend; tip position</td><td>arc of radius 127 mm; tip at (127, 0, 127) mm</td></tr>
+<tr><td>2</td><td>largest strain in the wire at 90°</td><td>0.39% (fine for NiTi; a steel wire would be near its limit)</td></tr>
+<tr><td>3</td><td>internal moment from a 2.89 N tendon pull</td><td>0.023 N·m everywhere along the robot</td></tr>
+<tr><td>4</td><td>bending and twisting stiffness</td><td>$EI=2.95\times10^{-3}$ N·m², $GJ=2.21\times10^{-3}$ N·m²</td></tr>
+<tr><td>5</td><td>robot mounted sideways: how far does it sag under its own weight?</td><td>33 mm at the tip (linear theory: 34 mm)</td></tr>
+<tr><td>6</td><td>tension for a 90° bend; effect of the 10 disks</td><td>2.89 N with the tendon in a lumen; with 10 spacer disks the tip lands 4.5 mm (2% of L) farther round</td></tr>
+<tr><td>7</td><td>can it stand up? how fast can it move quasi-statically?</td><td>buckling needs 0.18 N, its weight is 0.09 N; first frequency 3.3 Hz</td></tr>
+<tr><td>8</td><td>swing after a sudden pull; friction; contact</td><td>overshoots by about 60°; friction μ = 0.1 costs 6° of bend</td></tr></tbody></table></div>
+</div></section>
+
+<section class="band" id="sum"><div class="wrap prose">
+<h2>Part 0 in four lines</h2>
+<ol>
+<li>A flexible robot's shape cannot be read off its actuators; it has to be predicted.</li>
+<li>Measuring and learning from data are exact or accurate only inside the conditions tried; a physics model generalizes because it encodes why.</li>
+<li>A model has inputs, outputs, parameters and assumptions; the assumptions set where it can be trusted.</li>
+<li>Slender bodies are rods: a curve plus a frame on each cross-section, functions of one coordinate $s$.</li>
+</ol>
+<p><b>Next, <a href="rods_part1_curves.html">Part 1a</a>:</b> the language of curves: how to describe a bent shape with numbers.</p>
+</div></section>
+
+<section class="band" id="ex"><div class="wrap prose">
+<h2>Exercises</h2>
+<div class="exlist"><ol><li>A pneumatic soft finger bends when its chamber is pressurized. List its inputs, outputs, parameters and two assumptions a first model would make.<details><summary>Show the solution</summary><div class="a">Inputs: chamber pressure, contact forces, gravity. Outputs: the finger's shape and tip position (and contact force). Parameters: length, wall thicknesses, material stiffness, chamber geometry. Typical first assumptions: the material is linearly elastic; the finger bends in one plane with constant curvature; it moves slowly (quasi-static).</div></details></li><li>A guidewire is 1.5 m long and 0.4 mm in diameter. Is a rod model appropriate? What about a 30 mm long, 25 mm wide soft gripper finger?<details><summary>Show the solution</summary><div class="a">The guidewire's length is 3750 times its diameter: an excellent rod. The finger's length is only 1.2 times its width; its cross-sections do not move like rigid coins, so a 3D (finite element) model is the honest choice.</div></details></li><li>The data fit of 0.2 is accurate up to 2 N. Suggest two ways to make a data-driven predictor trustworthy at 4 N.<details><summary>Show the solution</summary><div class="a">(1) Measure there: extend the data to cover the conditions of use. (2) Combine with physics: let a physics model (Parts 5–6) do the extrapolation and train the data-driven part only on its residual error, which is smaller and smoother, so it extrapolates more safely.</div></details></li></ol></div>
+</div></section>
+
+<section class="band" id="refs"><div class="wrap prose">
+<h3>References for Part 0</h3>
+<ul class="small reflist">
+<li>Burgner-Kahrs, J., Rucker, D. C., &amp; Choset, H. (2015). Continuum robots for medical applications: a survey. <i>IEEE Transactions on Robotics</i> 31(6), 1261–1280.</li>
+<li>Webster, R. J., &amp; Jones, B. A. (2010). Design and kinematic modeling of constant curvature continuum robots: a review. <i>International Journal of Robotics Research</i> 29(13), 1661–1683.</li>
+<li>Rus, D., &amp; Tolley, M. T. (2015). Design, fabrication and control of soft robots. <i>Nature</i> 521(7553), 467–475.</li>
+<li>Armanini, C., Boyer, F., Mathew, A. T., Duriez, C., &amp; Renda, F. (2023). Soft robots modeling: a structured overview. <i>IEEE Transactions on Robotics</i> 39(3), 1728–1748.</li>
+</ul>
+<footer><p>© 2026 Suraj Borate and Madhu Vadali. Authors: Suraj Borate, Madhu Vadali, Claude.</p><p>Every interactive figure is computed live in your browser. Each was checked against exact formulas before publishing. The same computations are available in Python in the companion notebook.</p></footer>
+</div></section>
+</main>
+<script>{
+// ===== math core (no DOM) =====
+const M = (() => {
+  const add = (a, b) => a.map((v, i) => v + b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), mul = (a, k) => a.map(v => v * k);
+  const dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0), norm = a => Math.sqrt(dot(a, a));
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = a => { const n = norm(a); return n > 1e-300 ? mul(a, 1 / n) : a.slice(); };
+  const I3 = () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const mm = (A, B) => A.map((r, i) => B[0].map((_, j) => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+  const mv = (A, v) => A.map(r => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+  const T = A => A[0].map((_, j) => A.map(r => r[j]));
+  const hat = u => [[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]];
+  const det = A => A[0][0] * (A[1][1] * A[2][2] - A[1][2] * A[2][1]) - A[0][1] * (A[1][0] * A[2][2] - A[1][2] * A[2][0]) + A[0][2] * (A[1][0] * A[2][1] - A[1][1] * A[2][0]);
+  const Rx = a => { const c = Math.cos(a), s = Math.sin(a); return [[1, 0, 0], [0, c, -s], [0, s, c]]; };
+  const Ry = a => { const c = Math.cos(a), s = Math.sin(a); return [[c, 0, s], [0, 1, 0], [-s, 0, c]]; };
+  const Rz = a => { const c = Math.cos(a), s = Math.sin(a); return [[c, -s, 0], [s, c, 0], [0, 0, 1]]; };
+  const col = (A, j) => [A[0][j], A[1][j], A[2][j]];
+  // exact step of p' = R e3, R' = R hat(u) for constant u over length h (exponential map of SE(3))
+  function stepSE3(R, p, u, h, v = [0, 0, 1]) {
+    const w = mul(u, h), th = norm(w), W = hat(w), W2 = mm(W, W);
+    let A, B, C;
+    if (th < 1e-8) { A = 1 - th * th / 6; B = 0.5 - th * th / 24; C = 1 / 6 - th * th / 120; }
+    else { A = Math.sin(th) / th; B = (1 - Math.cos(th)) / (th * th); C = (th - Math.sin(th)) / (th * th * th); }
+    const E = I3().map((r, i) => r.map((v, j) => v + A * W[i][j] + B * W2[i][j]));     // Rodrigues: exp(W)
+    const V = I3().map((r, i) => r.map((v, j) => v + B * W[i][j] + C * W2[i][j]));
+    const dp = mv(R, mv(V, mul(v, h)));
+    return [mm(R, E), add(p, dp)];
+  }
+  // integrate a rod from body curvature u(s) (midpoint value per step); returns arrays of s, p, R
+  function rodFromU(uFun, L, N) {
+    let R = I3(), p = [0, 0, 0]; const S = [0], P = [p], RR = [R], h = L / N;
+    for (let i = 0; i < N; i++) { [R, p] = stepSE3(R, p, uFun((i + 0.5) * h), h); S.push((i + 1) * h); P.push(p); RR.push(R); }
+    return { S, P, R: RR };
+  }
+  // integrate a rod from body strains: u(s) angular, v(s) linear (p' = R v, R' = R hat(u)); vFun optional
+  function rodFromUV(uFun, vFun, L, N, R0, p0) {
+    let R = R0 || I3(), p = p0 || [0, 0, 0]; const S = [0], P = [p], RR = [R], h = L / N;
+    for (let i = 0; i < N; i++) { const s = (i + 0.5) * h; [R, p] = stepSE3(R, p, uFun(s), h, vFun ? vFun(s) : [0, 0, 1]); S.push((i + 1) * h); P.push(p); RR.push(R); }
+    return { S, P, R: RR };
+  }
+  // plane curve in the x-z plane from curvature k(s): theta from +z toward +x, x' = sin(theta), z' = cos(theta)
+  function planeFromKappa(kFun, L, N) {
+    let x = 0, z = 0, th = 0; const out = [{ s: 0, x, z, th, k: kFun(0) }], h = L / N;
+    for (let i = 0; i < N; i++) {
+      const s0 = i * h, k0 = kFun(s0), km = kFun(s0 + h / 2), k1 = kFun(s0 + h);
+      const thm = th + h / 2 * (k0 + km) / 2, th1 = th + h * (k0 + 4 * km + k1) / 6;   // Simpson for theta
+      x += h / 6 * (Math.sin(th) + 4 * Math.sin(thm) + Math.sin(th1)); z += h / 6 * (Math.cos(th) + 4 * Math.cos(thm) + Math.cos(th1));
+      th = th1; out.push({ s: s0 + h, x, z, th, k: k1 });
+    }
+    return out;
+  }
+  // curvature and torsion of a sampled 3D curve by central differences
+  function kappaTau(P, h, i) {
+    const d1 = mul(sub(P[i + 1], P[i - 1]), 1 / (2 * h));
+    const d2 = mul(add(sub(P[i + 1], mul(P[i], 2)), P[i - 1]), 1 / (h * h));
+    const d3 = mul(add(sub(sub(P[i + 2], mul(P[i + 1], 2)), P[i - 2]), mul(P[i - 1], 2)), 1 / (2 * h * h * h));
+    const c = cross(d1, d2), nc = norm(c);
+    return { k: nc / Math.pow(norm(d1), 3), t: nc > 1e-12 ? dot(c, d3) / (nc * nc) : 0 };
+  }
+  return { add, sub, mul, dot, norm, cross, unit, I3, mm, mv, T, hat, det, Rx, Ry, Rz, col, stepSE3, rodFromU, rodFromUV, planeFromKappa, kappaTau };
+})();
+if (typeof module !== 'undefined') module.exports = M;
+// ===== UI helpers =====
+const $ = id => document.getElementById(id);
+const DEG = 180 / Math.PI;
+const probe = document.createElement('span'); probe.style.display = 'none'; document.body.appendChild(probe);
+const C = {};
+function readC() { for (const n of ['ink', 'ink2', 'rule', 'panel', 'panel2', 'bg', 'x', 'y', 'z', 'acc', 'vio', 'curve', 'lookr']) { probe.style.color = `var(--${n})`; C[n] = getComputedStyle(probe).color; } }
+readC();
+const REDRAW = [];
+const redrawAll = () => { readC(); REDRAW.forEach(f => { try { f(); } catch (e) { console.error(e); } }); };
+new MutationObserver(redrawAll).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawAll);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const alpha = (col, a) => col.replace('rgb(', 'rgba(').replace(')', `,${a})`);
+const fmt = (v, d = 3) => (Math.abs(v) < 0.5 * 10 ** -d ? 0 : v).toFixed(d);
+
+function canv(fig) {
+  const cv = fig.querySelector('canvas'), r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
+  const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+  if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d; }
+  const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  return { g, W, H, cv };
+}
+function onResize(fig, draw) { new ResizeObserver(() => draw()).observe(fig); REDRAW.push(draw); }
+
+// 2D world (x right, z up) -> screen, keeping aspect ratio
+function view2d(W, H, b, pad = 28) {
+  const k = Math.min((W - 2 * pad) / (b.x1 - b.x0), (H - 2 * pad) / (b.z1 - b.z0));
+  const ox = W / 2 - k * (b.x0 + b.x1) / 2, oy = H / 2 + k * (b.z0 + b.z1) / 2;
+  return { k, S: (x, z) => [ox + k * x, oy - k * z], inv: (px, py) => [(px - ox) / k, (oy - py) / k] };
+}
+function arrow(g, p0, p1, col, w = 2.5, hs = 9, dash) {
+  const dx = p1[0] - p0[0], dy = p1[1] - p0[1], L = Math.hypot(dx, dy); if (L < 1e-6) return;
+  const ux = dx / L, uy = dy / L, h = Math.min(hs, L * 0.45);
+  g.strokeStyle = col; g.fillStyle = col; g.lineWidth = w; g.setLineDash(dash || []);
+  g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0] - ux * h * 0.7, p1[1] - uy * h * 0.7); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.moveTo(p1[0], p1[1]); g.lineTo(p1[0] - ux * h - uy * h * 0.5, p1[1] - uy * h + ux * h * 0.5); g.lineTo(p1[0] - ux * h + uy * h * 0.5, p1[1] - uy * h - ux * h * 0.5); g.closePath(); g.fill();
+}
+function poly(g, pts, col, w = 2, dash) { if (!pts.length) return; g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); g.setLineDash([]); }
+function dotP(g, p, r, col) { g.fillStyle = col; g.beginPath(); g.arc(p[0], p[1], r, 0, 2 * Math.PI); g.fill(); }
+function label(g, txt, p, col, size = 13, align = 'left') { g.fillStyle = col; g.font = `${size}px "IBM Plex Sans", system-ui, sans-serif`; g.textAlign = align; g.fillText(txt, p[0], p[1]); g.textAlign = 'left'; }
+function badge2d(g, W, H) {
+  const o = [16, H - 14];
+  arrow(g, o, [o[0] + 30, o[1]], C.x, 2, 6); arrow(g, o, [o[0], o[1] - 30], C.z, 2, 6);
+  label(g, 'x', [o[0] + 33, o[1] + 4], C.x, 12); label(g, 'z', [o[0] - 4, o[1] - 34], C.z, 12);
+  g.strokeStyle = C.y; g.lineWidth = 1.4; g.beginPath(); g.arc(o[0], o[1], 4.5, 0, 7); g.stroke();
+  g.beginPath(); g.moveTo(o[0] - 3, o[1] - 3); g.lineTo(o[0] + 3, o[1] + 3); g.moveTo(o[0] + 3, o[1] - 3); g.lineTo(o[0] - 3, o[1] + 3); g.stroke();
+}
+
+// 3D orthographic view: at yaw = pitch = 0 we look along +y (x right, z up), as in 2D
+class View3D {
+  constructor(fig, draw, yaw = -0.55, pitch = 0.32) {
+    this.yaw = yaw; this.pitch = pitch; this.fig = fig; this.draw = draw;
+    const cv = fig.querySelector('canvas'); let d = null;
+    cv.addEventListener('pointerdown', e => { d = [e.clientX, e.clientY, this.yaw, this.pitch]; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!d) return; this.yaw = d[2] - (e.clientX - d[0]) * 0.01; this.pitch = Math.max(-1.45, Math.min(1.45, d[3] + (e.clientY - d[1]) * 0.01)); draw(); });
+    cv.addEventListener('pointerup', () => d = null); cv.addEventListener('pointercancel', () => d = null);
+    onResize(fig, draw);
+  }
+  rot(p) { const cy = Math.cos(this.yaw), sy = Math.sin(this.yaw), cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
+    const x1 = p[0] * cy + p[1] * sy, y1 = -p[0] * sy + p[1] * cy; return [x1, y1 * sp + p[2] * cp, y1 * cp - p[2] * sp]; }
+  frame(W, H, center, radius) { this.W = W; this.H = H; this.c = center; this.k = Math.min(W, H) * 0.42 / radius; }
+  P(p) { const q = this.rot(M.sub(p, this.c)); return [this.W / 2 + this.k * q[0], this.H / 2 - this.k * q[1], q[2]]; }
+  badge(g) {
+    const o = [34, this.H - 34];
+    [[1, 0, 0, C.x, 'x'], [0, 1, 0, C.y, 'y'], [0, 0, 1, C.z, 'z']].forEach(([a, b, c, col, n]) => {
+      const q = this.rot([a, b, c]); const e = [o[0] + 24 * q[0], o[1] - 24 * q[1]]; arrow(g, o, e, col, 2, 6); label(g, n, [e[0] + 3, e[1] - 2], col, 12);
+    });
+  }
+}
+function bounds(P) { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; P.forEach(p => p.forEach((v, i) => { lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }));
+  const c = lo.map((v, i) => (v + hi[i]) / 2); const r = Math.max(0.05, ...hi.map((v, i) => (v - lo[i]) / 2)); return { c, r: r * 1.15 }; }
+
+// a simple line chart on a canvas; series: [{x:[],y:[],col,w}], cursor x, labels
+function chart(fig, o) {
+  const { g, W, H } = canv(fig); const m = { l: 52, r: 12, t: 12, b: 30 };
+  const xs = o.series.flatMap(s => s.x), ys = o.series.flatMap(s => s.y).filter(isFinite);
+  let x0 = o.x0 ?? Math.min(...xs), x1 = o.x1 ?? Math.max(...xs), y0 = o.y0 ?? Math.min(0, ...ys), y1 = o.y1 ?? Math.max(...ys);
+  if (o.logy) { y0 = Math.log10(Math.max(o.y0 ?? Math.min(...ys), 1e-300)); y1 = Math.log10(Math.max(...ys)); y0 = Math.floor(y0); y1 = Math.ceil(y1); }
+  if (y1 - y0 < 1e-9) { y1 += 1; y0 -= 1; }
+  const tx = o.logx ? Math.log10 : (v => v); const X0 = tx(x0), X1 = tx(x1);
+  const X = v => m.l + (tx(v) - X0) / (X1 - X0) * (W - m.l - m.r), Y = v => H - m.b - ((o.logy ? Math.log10(Math.max(v, 1e-300)) : v) - y0) / (y1 - y0) * (H - m.t - m.b);
+  g.font = '11.5px "IBM Plex Sans", sans-serif'; g.fillStyle = C.ink2; g.strokeStyle = C.rule; g.lineWidth = 1;
+  const ticks = o.logy ? Array.from({ length: y1 - y0 + 1 }, (_, i) => 10 ** (y0 + i)) : niceTicks(y0, y1, 4);
+  ticks.forEach(v => { const yy = Y(v); g.beginPath(); g.moveTo(m.l, yy); g.lineTo(W - m.r, yy); g.stroke(); g.textAlign = 'right'; g.fillText(o.logy ? '1e' + Math.round(Math.log10(v)) : +v.toFixed(3), m.l - 5, yy + 4); });
+  (o.xticks || niceTicks(x0, x1, 5)).forEach(v => { g.textAlign = 'center'; g.fillText(+v.toFixed(3), X(v), H - m.b + 15); });
+  g.textAlign = 'center'; g.fillText(o.xlabel || '', (m.l + W - m.r) / 2, H - 2);
+  g.save(); g.translate(12, (m.t + H - m.b) / 2); g.rotate(-Math.PI / 2); g.fillText(o.ylabel || '', 0, 0); g.restore(); g.textAlign = 'left';
+  if (!o.logy && y0 < 0 && y1 > 0) { g.strokeStyle = C.ink2; g.beginPath(); g.moveTo(m.l, Y(0)); g.lineTo(W - m.r, Y(0)); g.stroke(); }
+  for (const s of o.series) { if (!s.noline) poly(g, s.x.map((x, i) => [X(x), Y(s.y[i])]).filter(p => isFinite(p[1])), s.col, s.w || 2, s.dash); if (s.marks) s.x.forEach((x, i) => dotP(g, [X(x), Y(s.y[i])], 3.5, s.col)); }
+  if (o.cursor != null) { g.strokeStyle = C.x; g.lineWidth = 1.5; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(X(o.cursor), m.t); g.lineTo(X(o.cursor), H - m.b); g.stroke(); g.setLineDash([]); if (o.cursorY != null) dotP(g, [X(o.cursor), Y(o.cursorY)], 5, C.x); }
+}
+function niceTicks(a, b, n) { const r = (b - a) / n, p = 10 ** Math.floor(Math.log10(r || 1)), f = r / p, st = (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; const out = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9 * st; v += st) out.push(+v.toFixed(10)); return out; }
+
+function slider(host, o) {
+  const row = document.createElement('div'); row.className = 'ctl';
+  row.innerHTML = `<label for="${o.id}">${o.label}</label><input type="range" id="${o.id}" min="${o.min}" max="${o.max}" step="${o.step}" value="${o.value}"><output for="${o.id}"></output>`;
+  host.appendChild(row);
+  const inp = row.querySelector('input'), out = row.querySelector('output');
+  const show = () => out.textContent = o.fmt ? o.fmt(+inp.value) : inp.value;
+  inp.addEventListener('input', () => { show(); o.on && o.on(+inp.value); }); show();
+  return { get v() { return +inp.value; }, set(x) { inp.value = x; show(); }, row, inp };
+}
+// play / pause animation helper: f(progress 0..1) is called each frame
+function player(btn, dur, f, done) {
+  let raf = 0, t0 = 0, running = false, prog = 0;
+  const stop = () => { running = false; cancelAnimationFrame(raf); btn.textContent = '▶ ' + (btn.dataset.lab || 'Play'); };
+  btn.dataset.lab = btn.textContent.replace('▶ ', '');
+  const tick = now => { prog = Math.max(0, Math.min(1, (now - t0) / dur)); f(prog); if (prog < 1 && running) raf = requestAnimationFrame(tick); else { stop(); done && done(); } };
+  btn.addEventListener('click', () => {
+    if (running) { stop(); return; }
+    running = true; btn.textContent = '❚❚ Pause'; t0 = performance.now() - (prog >= 1 ? 0 : prog * dur); if (prog >= 1) prog = 0; raf = requestAnimationFrame(tick);
+  });
+  return { stop, reset() { stop(); prog = 0; } };
+}
+
+// ===== in-browser Python (Pyodide), loaded on first Run =====
+const PYODIDE_URL = 'https://cdn.jsdelivr.net/pyodide/v0.29.5/full/';
+let pyReady = null;
+function getPy(status) {
+  if (!pyReady) pyReady = (async () => {
+    status('downloading Python (first run only, about 20 MB)…');
+    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = PYODIDE_URL + 'pyodide.js'; s.onload = res; s.onerror = () => rej(new Error('could not load Pyodide')); document.head.appendChild(s); });
+    const py = await loadPyodide({ indexURL: PYODIDE_URL });
+    status('loading numpy and matplotlib…');
+    await py.loadPackage(['numpy', 'matplotlib'], { messageCallback: () => {} });
+    await py.runPythonAsync(`
+import io, base64, warnings
+warnings.filterwarnings('ignore')
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+plt.show = lambda *a, **k: None
+def _grab_figures():
+    out = []
+    for n in plt.get_fignums():
+        b = io.BytesIO(); plt.figure(n).savefig(b, format='png', dpi=90, bbox_inches='tight')
+        out.append(base64.b64encode(b.getvalue()).decode())
+    plt.close('all')
+    return out
+`);
+    return py;
+  })();
+  return pyReady;
+}
+document.querySelectorAll('button[data-run]').forEach(btn => {
+  const box = btn.closest('details'), ta = $(btn.dataset.run), out = box.querySelector('.pyout'), img = box.querySelector('.pyimg'), st = box.querySelector('.pystat');
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; out.textContent = ''; img.innerHTML = '';
+    const status = s => st.textContent = s;
+    try {
+      const py = await getPy(status); status('running…');
+      const lines = []; py.setStdout({ batched: s => lines.push(s) }); py.setStderr({ batched: s => lines.push(s) });
+      try { await py.loadPackagesFromImports(ta.value, { messageCallback: () => {} }); await py.runPythonAsync(ta.value); }
+      catch (e) { lines.push(String(e.message || e).split('\n').slice(-6).join('\n')); }
+      out.textContent = lines.join('\n') || '(no printed output)';
+      const figs = py.runPython('_grab_figures()').toJs();
+      figs.forEach(b64 => { const im = document.createElement('img'); im.alt = 'figure produced by the Python code'; im.src = 'data:image/png;base64,' + b64; img.appendChild(im); });
+      status('done');
+    } catch (e) { status(''); out.textContent = 'Python could not start: ' + e.message + '\nYou can still copy this code into Jupyter or Colab.'; pyReady = null; }
+    btn.disabled = false;
+  });
+});
+// ===== accessibility: give every figure a text alternative (rig title + its key) and announce readouts =====
+document.querySelectorAll('.rig').forEach(rig => {
+  const title = (rig.querySelector('h4') || {}).textContent || 'Interactive figure';
+  const key = ((rig.querySelector('.key') || {}).textContent || '').replace(/\s+/g, ' ').trim();
+  rig.querySelectorAll('.fig canvas').forEach((cv, i, all) => {
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('aria-label', `${title}${all.length > 1 ? ` (panel ${i + 1} of ${all.length})` : ''}. ${key} The numbers shown are also given in the text readout next to the figure.`);
+  });
+  rig.querySelectorAll('.readout').forEach(r => { r.setAttribute('aria-live', 'polite'); r.setAttribute('role', 'status'); });
+});
+// ===== planar rod dynamics: N rigid links + rotational springs (a discretized Kirchhoff rod) =====
+// Coordinates: absolute link angles phi_j measured from +z toward +x (positive = clockwise on screen, like kappa > 0).
+// The base is clamped pointing up (+z). Link j spans node j to node j+1, nodes at s = j h.
+const D = (() => {
+  function solve(A, b) {              // Gaussian elimination with partial pivoting (A, b are copied)
+    const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+    for (let c = 0; c < n; c++) {
+      let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      [M[c], M[p]] = [M[p], M[c]]; const d = M[c][c];
+      for (let r = c + 1; r < n; r++) { const f = M[r][c] / d; if (f) for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k]; }
+    }
+    const x = new Array(n).fill(0);
+    for (let r = n - 1; r >= 0; r--) { let s = M[r][n]; for (let k = r + 1; k < n; k++) s -= M[r][k] * x[k]; x[r] = s / M[r][r]; }
+    return x;
+  }
+  // P: {L, EI, rhoA, rhoI, N, disks: [{s, m, J}], beta (stiffness-proportional damping), g:[gx,gz]}
+  function makeRod(P) {
+    const N = P.N, h = P.L / N, mL = P.rhoA * h, JL = (P.rhoI || 0) * h + P.rhoA * h * h * h / 12;
+    const a = (i, j) => j < i ? h : j === i ? h / 2 : 0;          // lever of link j in the position of link i's centre
+    const B = Array.from({ length: N }, () => new Array(N).fill(0));
+    const w = new Array(N).fill(0);                               // mass "seen" beyond each joint, weighted by lever (for gravity)
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) { w[j] += mL * a(i, j) / h; for (let k = 0; k < N; k++) B[j][k] += mL * a(i, j) * a(i, k); }
+    for (let j = 0; j < N; j++) B[j][j] += JL;
+    const pm = new Array(N + 1).fill(0), pJ = new Array(N + 1).fill(0);
+    (P.disks || []).forEach(dk => { const i = Math.max(1, Math.min(N, Math.round(dk.s / h))); pm[i] += dk.m; pJ[i] += dk.J || 0; });
+    for (let i = 1; i <= N; i++) { if (!pm[i] && !pJ[i]) continue; for (let j = 0; j < i; j++) { w[j] += pm[i]; for (let k = 0; k < i; k++) B[j][k] += pm[i] * h * h; } B[i - 1][i - 1] += pJ[i]; }
+    // joint stiffnesses: EI/h between links, 2EI/h at the clamp (the first joint stands for half a link)
+    const k = new Array(N).fill(P.EI / h); k[0] = 2 * P.EI / h;
+    const mass = P.rhoA * P.L + pm.reduce((s, v) => s + v, 0);
+    return { ...P, N, h, B, w, k, pm, mass };
+  }
+  // elastic + damping + gravity + loads -> generalized force (right-hand side without inertia)
+  function forces(R, phi, dphi, ext) {
+    const N = R.N, h = R.h, Q = new Array(N).fill(0), beta = R.beta || 0;   // beta: joint (internal) damping time constant
+    for (let i = 0; i < N; i++) {           // spring i joins link i-1 (or the clamp) and link i
+      const rel = phi[i] - (i ? phi[i - 1] : 0) - (ext.rest ? ext.rest[i] : 0), relv = dphi[i] - (i ? dphi[i - 1] : 0);
+      const tq = R.k[i] * (rel + beta * relv);
+      Q[i] -= tq; if (i) Q[i - 1] += tq;
+    }
+    const g = R.g || [0, 0];
+    for (let j = 0; j < N; j++) Q[j] += R.w[j] * h * (g[0] * Math.cos(phi[j]) - g[1] * Math.sin(phi[j]));
+    if (ext.M) Q[N - 1] += ext.M;           // pure moment at the tip (a lumen tendon ending at the tip)
+    if (ext.F) for (let j = 0; j < N; j++) Q[j] += h * (ext.F[0] * Math.cos(phi[j]) - ext.F[1] * Math.sin(phi[j]));
+    if (ext.wall != null) {                  // frictionless vertical wall x = wall, penalty spring + damper on every node
+      let x = 0, vx = 0; ext.contact = [];
+      for (let i = 1; i <= N; i++) {
+        x += h * Math.sin(phi[i - 1]); vx += h * Math.cos(phi[i - 1]) * dphi[i - 1];
+        const pen = x - ext.wall;
+        if (pen > 0) {
+          const f = -Math.max(0, ext.kc * pen + ext.cc * vx); ext.contact.push([i, f]);
+          for (let j = 0; j < i; j++) Q[j] += f * h * Math.cos(phi[j]);
+        }
+      }
+    }
+    return Q;
+  }
+  function accel(R, phi, dphi, ext) {
+    const N = R.N, Q = forces(R, phi, dphi, ext), A = [];
+    for (let j = 0; j < N; j++) {
+      const row = new Array(N); let cor = 0;
+      for (let k = 0; k < N; k++) { const dj = phi[j] - phi[k]; row[k] = R.B[j][k] * Math.cos(dj); cor += R.B[j][k] * Math.sin(dj) * dphi[k] * dphi[k]; }
+      A.push(row); Q[j] -= cor;
+    }
+    const acc = solve(A, Q), al = R.alpha || 0;   // drag: force = -alpha x momentum, so acceleration -= alpha x velocity
+    return al ? acc.map((v, i) => v - al * dphi[i]) : acc;
+  }
+  // damping: drag alpha sets the damping ratio zeta of mode 1; a small joint damping beta = c/omega_max
+  // removes the fastest (purely numerical) wiggles without limiting the time step
+  function setDamping(R, zeta, md) { R.alpha = 2 * zeta * md.w1; R.beta = 0.5 / md.wmax; return R; }
+  function tipAngle(R, phi) { const N = R.N; return N > 1 ? 1.5 * phi[N - 1] - 0.5 * phi[N - 2] : phi[0] * 2; }
+  // one time step; method: 'rk4' | 'euler' (explicit) | 'symp' (semi-implicit Euler)
+  function step(R, st, dt, extAt, method = 'rk4') {
+    const { phi, dphi, t } = st, N = R.N;
+    if (method === 'euler') { const a = accel(R, phi, dphi, extAt(t)); return { t: t + dt, phi: phi.map((v, i) => v + dt * dphi[i]), dphi: dphi.map((v, i) => v + dt * a[i]) }; }
+    if (method === 'symp') { const a = accel(R, phi, dphi, extAt(t)); const v1 = dphi.map((v, i) => v + dt * a[i]); return { t: t + dt, phi: phi.map((v, i) => v + dt * v1[i]), dphi: v1 }; }
+    const f = (p, v, tt) => accel(R, p, v, extAt(tt));
+    const a1 = f(phi, dphi, t);
+    const p2 = phi.map((v, i) => v + dt / 2 * dphi[i]), v2 = dphi.map((v, i) => v + dt / 2 * a1[i]), a2 = f(p2, v2, t + dt / 2);
+    const p3 = phi.map((v, i) => v + dt / 2 * v2[i]), v3 = dphi.map((v, i) => v + dt / 2 * a2[i]), a3 = f(p3, v3, t + dt / 2);
+    const p4 = phi.map((v, i) => v + dt * v3[i]), v4 = dphi.map((v, i) => v + dt * a3[i]), a4 = f(p4, v4, t + dt);
+    return { t: t + dt,
+      phi: phi.map((v, i) => v + dt / 6 * (dphi[i] + 2 * v2[i] + 2 * v3[i] + v4[i])),
+      dphi: dphi.map((v, i) => v + dt / 6 * (a1[i] + 2 * a2[i] + 2 * a3[i] + a4[i])) };
+  }
+  function nodes(R, phi) { const P = [[0, 0]]; let x = 0, z = 0; for (let j = 0; j < R.N; j++) { x += R.h * Math.sin(phi[j]); z += R.h * Math.cos(phi[j]); P.push([x, z]); } return P; }
+  function energy(R, st) {           // kinetic + elastic + gravity potential
+    const { phi, dphi } = st, N = R.N; let T = 0, V = 0;
+    for (let j = 0; j < N; j++) for (let k = 0; k < N; k++) T += 0.5 * R.B[j][k] * Math.cos(phi[j] - phi[k]) * dphi[j] * dphi[k];
+    for (let i = 0; i < N; i++) { const rel = phi[i] - (i ? phi[i - 1] : 0); V += 0.5 * R.k[i] * rel * rel; }
+    const g = R.g || [0, 0]; for (let j = 0; j < N; j++) V -= R.w[j] * R.h * (g[0] * Math.sin(phi[j]) + g[1] * Math.cos(phi[j]));
+    return { T, V, E: T + V };
+  }
+  // static equilibrium by Newton with a finite-difference Jacobian and step halving: forces(phi, 0) = 0
+  function statics(R, ext, phi0) {
+    const N = R.N; let phi = phi0 ? phi0.slice() : new Array(N).fill(0); const z = new Array(N).fill(0);
+    const res = p => forces(R, p, z, { ...ext });
+    let r = res(phi), nr = Math.hypot(...r);
+    for (let it = 0; it < 60 && nr > 1e-12 * (1 + R.EI / R.h); it++) {
+      const J = Array.from({ length: N }, () => new Array(N));
+      for (let c = 0; c < N; c++) { const e = 1e-7, p = phi.slice(); p[c] += e; const rc = res(p); for (let r2 = 0; r2 < N; r2++) J[r2][c] = (rc[r2] - r[r2]) / e; }
+      const dx = solve(J, r.map(v => -v)); let lam = 1, ok = false;
+      for (let ls = 0; ls < 20; ls++) { const p = phi.map((v, i) => v + lam * dx[i]), rr = res(p), n2 = Math.hypot(...rr); if (n2 < nr) { phi = p; r = rr; nr = n2; ok = true; break; } lam /= 2; }
+      if (!ok) break;
+    }
+    return { phi, res: nr };
+  }
+  // linearized modes about the straight state (no gravity): returns omega_1 (inverse iteration) and omega_max (power iteration)
+  function modes(R) {
+    const N = R.N, K = Array.from({ length: N }, () => new Array(N).fill(0));
+    for (let i = 0; i < N; i++) { K[i][i] += R.k[i]; if (i) { K[i - 1][i - 1] += R.k[i]; K[i][i - 1] -= R.k[i]; K[i - 1][i] -= R.k[i]; } }
+    const mv = (A, v) => A.map(r => r.reduce((s, x, k) => s + x * v[k], 0));
+    let v = new Array(N).fill(1), lmax = 0;
+    for (let it = 0; it < 300; it++) { const u = solve(R.B, mv(K, v)); const n = Math.hypot(...u); lmax = n / Math.hypot(...v); v = u.map(x => x / n); }
+    let q = new Array(N).fill(1), lmin = 0;
+    for (let it = 0; it < 200; it++) { const u = solve(K, mv(R.B, q)); const n = Math.hypot(...u); lmin = Math.hypot(...q) / n; q = u.map(x => x / n); }
+    return { w1: Math.sqrt(lmin), wmax: Math.sqrt(lmax), K, shape1: q };
+  }
+  return { setDamping, tipAngle, solve, makeRod, forces, accel, step, nodes, energy, statics, modes };
+})();
+if (typeof module !== 'undefined') module.exports = D;
+// ===== Part 0: data fit and simple model against the (simulated) robot =====
+const CR = (() => {
+  const E = 60e9, d = 1e-3, A = Math.PI * d * d / 4, I = Math.PI * d ** 4 / 64, L = 0.2, rho = 6450, rd = 0.008;
+  const disks = []; for (let k = 1; k <= 10; k++) disks.push({ s: k * L / 10, m: 0.8e-3, J: 0.8e-3 * 0.01 ** 2 / 4 });
+  return { E, EI: E * I, L, rhoA: rho * A, rhoI: rho * I, rd, disks };
+})();
+(() => {
+  const fig = $('fWhy'), host = $('cWhy'), out = $('oWhy'), N = 24, o = {}; const cache = new Map();
+  function robot(T, mp) {
+    const key = T.toFixed(2) + '|' + mp.toFixed(4); if (cache.has(key)) return cache.get(key);
+    const ds = CR.disks.slice(); if (mp > 0) ds.push({ s: CR.L, m: mp });
+    const R = D.makeRod({ L: CR.L, EI: CR.EI, rhoA: CR.rhoA, rhoI: CR.rhoI, N, disks: ds, g: [0, -9.81] });
+    let phi = null; const n = Math.max(1, Math.ceil(T / 0.25)); for (let i = 1; i <= n; i++) phi = D.statics(R, { M: T * i / n * CR.rd }, phi).phi;
+    const res = { P: D.nodes(R, phi), R }; if (cache.size > 400) cache.clear(); cache.set(key, res); return res;
+  }
+  // the "measurements": tip positions at 8 tensions, no payload; cubic least-squares fit per coordinate
+  const Ts = [0, 0.29, 0.57, 0.86, 1.14, 1.43, 1.71, 2.0], meas = Ts.map(t => robot(t, 0).P[N]);
+  function fit(ys) { const A = Ts.map(t => [1, t, t * t, t ** 3]), M = [0, 1, 2, 3].map(i => [0, 1, 2, 3].map(j => A.reduce((s, r) => s + r[i] * r[j], 0))), b = [0, 1, 2, 3].map(i => A.reduce((s, r, k) => s + r[i] * ys[k], 0)); return D.solve(M, b); }
+  const cx = fit(meas.map(p => p[0])), cz = fit(meas.map(p => p[1])), pf = (c, t) => c[0] + c[1] * t + c[2] * t * t + c[3] * t ** 3;
+  const arc = T => { const k = T * CR.rd / CR.EI; return Array.from({ length: 41 }, (_, i) => { const s = i / 40 * CR.L; return k < 1e-9 ? [0, s] : [(1 - Math.cos(k * s)) / k, Math.sin(k * s) / k]; }); };
+  o.T = slider(host, { id: 'whT', label: 'tension T (N)', min: 0, max: 5, step: 0.05, value: 1.5, fmt: v => fmt(v, 2), on: () => draw() });
+  o.m = slider(host, { id: 'whM', label: 'payload (g)', min: 0, max: 5, step: 0.25, value: 0, fmt: v => fmt(v, 2), on: () => draw() });
+  function draw() {
+    const T = o.T.v, mp = o.m.v / 1000, rb = robot(T, mp), P = rb.P, tip = P[N], A = arc(T), f = [pf(cx, T), pf(cz, T)];
+    const { g, W, H } = canv(fig); const V = view2d(W, H, { x0: -0.12, x1: 0.2, z0: -0.06, z1: 0.215 }, 18);
+    g.fillStyle = C.ink2; g.fillRect(V.S(-0.03, 0)[0], V.S(0, 0)[1], V.S(0.03, 0)[0] - V.S(-0.03, 0)[0], 8);
+    meas.forEach(p => { g.strokeStyle = C.ink2; g.lineWidth = 1.3; g.beginPath(); g.arc(...V.S(...p), 4, 0, 7); g.stroke(); });
+    poly(g, A.map(p => V.S(...p)), C.acc, 2.5, [7, 5]);
+    poly(g, P.map(p => V.S(...p)), C.ink, 3);
+    for (let i = 1; i <= N; i++) if (rb.R.pm[i] >= 0.8e-3 - 1e-12 || (mp > 0 && i === N)) { const a = P[i], b = P[i - 1], tx = a[0] - b[0], tz = a[1] - b[1], l = Math.hypot(tx, tz), nx = tz / l, nz = -tx / l; poly(g, [V.S(a[0] - nx * 0.01, a[1] - nz * 0.01), V.S(a[0] + nx * 0.01, a[1] + nz * 0.01)], C.ink2, 3.5); }
+    if (mp > 0) { const t = V.S(...tip); g.fillStyle = C.ink; g.fillRect(t[0] - 6, t[1] + 6, 12, 10); poly(g, [t, [t[0], t[1] + 6]], C.ink, 1.5); }
+    dotP(g, V.S(...f), 6, C.z); badge2d(g, W, H);
+    const e = (a, b) => 1000 * Math.hypot(a[0] - b[0], a[1] - b[1]);
+    out.innerHTML = `robot tip: x = ${fmt(tip[0] * 1000, 1)} mm, z = ${fmt(tip[1] * 1000, 1)} mm<br>data fit misses by <b>${fmt(e(f, tip), 1)} mm</b>${T > 2 || mp > 0 ? ' <span class="bad">(outside its data)</span>' : ''}<br>simple model misses by <b>${fmt(e(A[40], tip), 1)} mm</b> (it ignores gravity)`;
+  }
+  onResize(fig, draw);
+})();
+}</script>
+<script>
+
+/* Companion-notebook download: plain links work offline and on a normal website; in the published viewer the file is offered through the downloads capability as a .zip. */
+(function(){
+  // only inside the Claude artifact viewer (an iframe with the claude runtime); on a normal website or from a folder the plain link works
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;
+  var links = Array.prototype.slice.call(document.querySelectorAll('a[href$="rods_python_examples.ipynb"]'));
+  if (!links.length) return;
+
+  function crc32(u){var t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}}
+    var x=0xFFFFFFFF;for(var i=0;i<u.length;i++)x=t[(x^u[i])&255]^(x>>>8);return (x^0xFFFFFFFF)>>>0;}
+  function makeZip(name,data){ /* single stored (uncompressed) entry */
+    var nm=new TextEncoder().encode(name), crc=crc32(data), sz=data.length;
+    var d=new Date(), dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,
+        dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+    var L=new DataView(new ArrayBuffer(30)), C=new DataView(new ArrayBuffer(46)), E=new DataView(new ArrayBuffer(22));
+    L.setUint32(0,0x04034b50,true);L.setUint16(4,20,true);L.setUint16(6,0x0800,true);L.setUint16(8,0,true);
+    L.setUint16(10,dt,true);L.setUint16(12,dd,true);L.setUint32(14,crc,true);L.setUint32(18,sz,true);L.setUint32(22,sz,true);
+    L.setUint16(26,nm.length,true);L.setUint16(28,0,true);
+    C.setUint32(0,0x02014b50,true);C.setUint16(4,20,true);C.setUint16(6,20,true);C.setUint16(8,0x0800,true);C.setUint16(10,0,true);
+    C.setUint16(12,dt,true);C.setUint16(14,dd,true);C.setUint32(16,crc,true);C.setUint32(20,sz,true);C.setUint32(24,sz,true);
+    C.setUint16(28,nm.length,true);C.setUint32(42,0,true);
+    var cdOff=30+nm.length+sz, cdSize=46+nm.length;
+    E.setUint32(0,0x06054b50,true);E.setUint16(8,1,true);E.setUint16(10,1,true);E.setUint32(12,cdSize,true);E.setUint32(16,cdOff,true);
+    return new Blob([L.buffer,nm,data,C.buffer,nm,E.buffer],{type:'application/zip'});
+  }
+  function note(a, text){
+    var s = a.nextElementSibling;
+    if (!s || !s.classList || !s.classList.contains('nbnote')) {
+      s = document.createElement('span'); s.className = 'nbnote small';
+      a.parentNode.insertBefore(s, a.nextSibling);
+    }
+    s.textContent = text;
+  }
+  links.forEach(function(a){ a.removeAttribute('download'); });
+  var ready = (window.claude && typeof window.claude.use === 'function')
+    ? window.claude.use('downloads') : Promise.resolve(null);
+  ready.then(function(dl){
+    links.forEach(function(a){
+      if (!dl) {
+        a.addEventListener('click', function(e){ e.preventDefault(); });
+        note(a, ' (downloading is not available in this view; open the course page in a web browser to get the notebook)');
+        return;
+      }
+      note(a, ' (saved as rods_python_examples.zip; unzip it to get the .ipynb)');
+      a.addEventListener('click', function(e){
+        e.preventDefault();
+        note(a, ' (preparing the file…)');
+        fetch('rods_python_examples.json').then(function(r){
+          if (!r.ok) throw {code:'fetch', message:'HTTP ' + r.status};
+          return r.arrayBuffer();
+        }).then(function(b){
+          return dl.save({filename:'rods_python_examples.zip', data:makeZip('rods_python_examples.ipynb', new Uint8Array(b))});
+        }).then(function(){
+          note(a, ' (saved: unzip rods_python_examples.zip to get the .ipynb)');
+        }).catch(function(err){
+          var c = err && err.code;
+          note(a, c === 'declined' ? ' (download cancelled; click again to retry)'
+            : c === 'rate_limited' ? ' (a download prompt is already open; try again in a moment)'
+            : c === 'host_unavailable' ? ' (this app cannot save files; open the page in a web browser)'
+            : ' (download is not available here; open the page in a web browser)');
+        });
+      });
+    });
+  });
+})();
+
+// Course links: local file names work when the pages are opened from a folder; on the published pages they are mapped to each part's address.
+(function(){
+  if (!((window.self !== window.top) || !!(window.claude && typeof window.claude.use === 'function'))) return;   // folder or normal website: keep the relative file names
+  var MAP = {"rods_course_index.html": "https://claude.ai/artifact/DUgftL3zrcstMFRL2sehKi", "rods_part1_curves.html": "https://claude.ai/artifact/Poq3CCmexbXeVeirbdE646", "rods_part2_strains.html": "https://claude.ai/artifact/GGEfqs32jcJjTqhFUshsLc", "rods_part3_internal_forces.html": "https://claude.ai/artifact/MpsLhARjTui6qr3wNWMF21", "rods_part4_material_law.html": "https://claude.ai/artifact/217bsFGfpxqbZ1NADnZg4X", "rods_part5_cosserat_rod.html": "https://claude.ai/artifact/EmxvYJHdpprJaw4ya4ZGUu", "rods_part6_actuation.html": "https://claude.ai/artifact/39GHAwsZfrCLHVP7JLFXfQ", "rods_part7_simpler_theories.html": "https://claude.ai/artifact/4Na6GJe4qJyKhbABkzcWLP", "rods_part0_why_model.html": "https://claude.ai/artifact/7Gwwt4BnM2GXRk9MchGogi", "rods_part1b_frames.html": "https://claude.ai/artifact/SuWDam6nLAvgGUqVuFSnH1", "rods_part8_dynamics.html": "https://claude.ai/artifact/NyFaZ1g8DcMTpEMoZJ5xSw"};
+  document.querySelectorAll('a[href]').forEach(function(a){
+    var h = a.getAttribute('href'), m = h.match(/^(rods_[a-z0-9_]+\.html)(#.*)?$/);
+    if (m && MAP[m[1]]) { a.setAttribute('href', MAP[m[1]]); a.setAttribute('target', '_top'); }
+  });
+})();
+</script>
+</body></html>
